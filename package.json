@@ -5,7 +5,8 @@
   "main": "index.js",
   "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "build": "vite build",
     "dev": "concurrently \"npm run dev:content\" \"npm run dev:others\"",
     "dev:content": "vite build --watch --config vite.config.content.ts",
@@ -21,7 +22,8 @@
     "concurrently": "^9.2.1",
     "tsx": "^4.20.5",
     "typescript": "^5.9.2",
-    "vite": "^7.1.1"
+    "vite": "^7.1.1",
+    "vitest": "^4.1.10"
   },
   "dependencies": {
     "mark.js": "^8.11.1"
