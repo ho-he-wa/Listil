@@ -1,0 +1,8 @@
+dist
+node_modules
+package-lock.json
+.vscode/chrome-user-data
+.note
+.cursor
+.cursorrules
+*.min.js
