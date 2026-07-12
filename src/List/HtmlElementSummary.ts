@@ -14,8 +14,7 @@ export class HtmlElementSummary {
     console.log("DEBUG", "summary", summary, mostUsedTag, mostUsedClass);
   }
   private summaryCache:
-    | { tagCount: CountMap; classCount: CountMap }
-    | undefined = undefined;
+    { tagCount: CountMap; classCount: CountMap } | undefined = undefined;
 
   /**
    * 推定リスト要素群

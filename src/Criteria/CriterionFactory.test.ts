@@ -12,7 +12,9 @@ describe("CriterionFactory", () => {
   const factory = new CriterionFactory();
 
   it("creates AttrCriterion for *a:", () => {
-    expect(factory.create("*a:data-price <= 100")).toBeInstanceOf(AttrCriterion);
+    expect(factory.create("*a:data-price <= 100")).toBeInstanceOf(
+      AttrCriterion
+    );
   });
 
   it("creates InputCriterion for *i:", () => {
@@ -22,9 +24,9 @@ describe("CriterionFactory", () => {
   });
 
   it("creates SelectorCriterion for *s:", () => {
-    expect(
-      factory.create('*s:div>span=>text <= 100')
-    ).toBeInstanceOf(SelectorCriterion);
+    expect(factory.create("*s:div>span=>text <= 100")).toBeInstanceOf(
+      SelectorCriterion
+    );
   });
 
   it("creates DispCriterion for *d:", () => {

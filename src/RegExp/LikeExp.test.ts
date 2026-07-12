@@ -28,12 +28,12 @@ describe("LikeExp", () => {
   });
 
   it("supports pathSafe so * does not cross /", () => {
-    expect(
-      LikeExp.of("dir/*", { pathSafe: true }).match("dir/file")
-    ).toBe(true);
-    expect(
-      LikeExp.of("dir/*", { pathSafe: true }).match("dir/sub/file")
-    ).toBe(false);
+    expect(LikeExp.of("dir/*", { pathSafe: true }).match("dir/file")).toBe(
+      true
+    );
+    expect(LikeExp.of("dir/*", { pathSafe: true }).match("dir/sub/file")).toBe(
+      false
+    );
   });
 
   it("toRegExp returns an equivalent RegExp", () => {

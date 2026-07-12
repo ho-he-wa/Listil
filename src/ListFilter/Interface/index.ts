@@ -30,9 +30,8 @@ export interface SerializedFilterSettingInterface {
   narrow: boolean;
 }
 export interface FilterSettingList<
-  T extends
-    | FilterSettingInterface
-    | SerializedFilterSettingInterface = FilterSettingInterface
+  T extends FilterSettingInterface | SerializedFilterSettingInterface =
+    FilterSettingInterface,
 > {
   name?: string;
   list: T[];
@@ -41,9 +40,8 @@ export interface FilterSettingList<
  * フィルタ設定セット
  */
 export type FilterSettingSet<
-  T extends
-    | FilterSettingInterface
-    | SerializedFilterSettingInterface = FilterSettingInterface
+  T extends FilterSettingInterface | SerializedFilterSettingInterface =
+    FilterSettingInterface,
 > = {
   [key: string]: FilterSettingList<T>;
 };
@@ -51,9 +49,8 @@ export type FilterSettingSet<
  * リスト設定インタフェース
  */
 export interface ListSettingInterface<
-  T extends
-    | FilterSettingInterface
-    | SerializedFilterSettingInterface = FilterSettingInterface
+  T extends FilterSettingInterface | SerializedFilterSettingInterface =
+    FilterSettingInterface,
 > {
   name?: string;
   listId: string;

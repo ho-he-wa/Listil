@@ -30,6 +30,8 @@ describe("NumberWithUnit", () => {
   });
 
   it("extracts number from surrounding text", () => {
-    expect(NumberWithUnit.of("最安値 ¥12,456.12 ！")?.toNumber()).toBe(12456.12);
+    expect(NumberWithUnit.of("最安値 ¥12,456.12 ！")?.toNumber()).toBe(
+      12456.12
+    );
   });
 });

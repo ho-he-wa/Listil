@@ -1,10 +1,7 @@
 {
   "compilerOptions": {
     "target": "ES2020", // Service Worker対応のため ES2020 以上推奨
-    "lib": [
-      "DOM",
-      "ESNext",
-    ], // DOM操作とES2020のAPI使用可能
+    "lib": ["DOM", "ESNext"], // DOM操作とES2020のAPI使用可能
     "module": "ESNext", // モダンなモジュールシステム
     "moduleResolution": "bundler", // Node風のモジュール解決
     // "outDir": "dist", // 出力先
@@ -21,22 +18,15 @@
     "sourceMap": true,
     "baseUrl": ".",
     "paths": {
-      "@/*": [
-        "./src/*"
-      ]
+      "@/*": ["./src/*"]
     },
     "types": [
       /* `chrome` API 型定義 */
       "chrome",
       /* Vite でクライアント用のコードを使用 */
-      "vite/client",
+      "vite/client"
     ]
   },
-  "include": [
-    "src/**/*.ts"
-  ],
-  "exclude": [
-    "node_modules",
-    "dist"
-  ]
+  "include": ["src/**/*.ts"],
+  "exclude": ["node_modules", "dist"]
 }

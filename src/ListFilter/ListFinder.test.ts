@@ -57,8 +57,7 @@ describe("ListFinder", () => {
   it("finds pseudo lists with 10 or more listitems", () => {
     const items = Array.from(
       { length: 10 },
-      (_, i) =>
-        `<div data-pseudotype="${PseudoType.listitem}">item ${i}</div>`
+      (_, i) => `<div data-pseudotype="${PseudoType.listitem}">item ${i}</div>`
     ).join("");
     root.innerHTML = `<div data-pseudotype="${PseudoType.list}">${items}</div>`;
     const lists = new ListFinder([root]).findLists();

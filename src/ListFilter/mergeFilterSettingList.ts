@@ -9,7 +9,7 @@ import {
  */
 
 export function mergeFilterSettingList<
-  T extends FilterSettingInterface | SerializedFilterSettingInterface
+  T extends FilterSettingInterface | SerializedFilterSettingInterface,
 >(
   baseList: FilterSettingList<T>,
   overrideList: Partial<FilterSettingList<T>>

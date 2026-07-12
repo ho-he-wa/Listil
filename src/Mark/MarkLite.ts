@@ -20,7 +20,10 @@ export class MarkLite implements MarkInterface {
   private highlights = new Map<string, Highlight>();
   private crossNode: boolean;
 
-  constructor(private rootElement: HTMLElement, options?: MarkOption) {
+  constructor(
+    private rootElement: HTMLElement,
+    options?: MarkOption
+  ) {
     this.crossNode = options?.crossNode ?? false;
   }
 

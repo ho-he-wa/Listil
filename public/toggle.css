@@ -55,13 +55,13 @@ button.listil-toggle-button {
   font-size: 12px;
   max-width: 98px;
   max-height: 44px;
-  background-color: #4CAF50;
+  background-color: #4caf50;
   color: white;
   border: none;
 }
 
 input.listil-regex-input {
-  display: block;     
+  display: block;
   margin: 5px 0 10px;
   padding: 4px 10px;
   width: 200px;
@@ -70,7 +70,7 @@ input.listil-regex-input {
 
 .listil-controls {
   margin-bottom: 10px;
-  background-color:whitesmoke;
+  background-color: whitesmoke;
 }
 
 .listil-controls button {
@@ -98,14 +98,14 @@ input.listil-regex-input {
    * - #FF3F3F: Saturation  75, luminance 0.2517389501
    * - #FF7F7F: Saturation  50, luminance 0.3797104984
    */
-  --listil-mark-red: #FF7F7F;
+  --listil-mark-red: #ff7f7f;
   /**
    * yellow
    * - #FFFF00: Saturation 100, luminance 0.9278
    * - #FFFF3F: Saturation  75, luminance 0.9313888141
    * - #FFFF7F: Saturation  50, luminance 0.9431230607
    */
-  --listil-mark-yellow: #FFFF3F;
+  --listil-mark-yellow: #ffff3f;
   /**
    * green
    * - #00FF00: Saturation 100, luminance 0.7152
@@ -113,14 +113,14 @@ input.listil-regex-input {
    * - #7FFF7F: Saturation  50, luminance 0.7756433197
    * - #BFFFBF: Saturation  25, luminance 0.8635795392
    */
-  --listil-mark-green: #3FFF3F;
+  --listil-mark-green: #3fff3f;
   /**
    * cyan
    * - #00FFFF: Saturation 100, luminance 0.7874
    * - #3FFFFF: Saturation  75, luminance 0.7979676159
    * - #7FFFFF: Saturation  50, luminance 0.832520259
    */
-  --listil-mark-cyan: #7FFFFF;
+  --listil-mark-cyan: #7fffff;
   /**
    * blue
    * - #0000FF: Saturation 100, luminance 0.0722
@@ -129,7 +129,7 @@ input.listil-regex-input {
    * - #7F7FFF: Saturation  50, luminance 0.2691076967
    * - #BFBFFF: Saturation  25, luminance 0.5555796928
    */
-  --listil-mark-blue: #7F7FFF;
+  --listil-mark-blue: #7f7fff;
   /**
    * purple
    * - #8000FF: Saturation 100, luminance 0.1180919423 ... Too deep
@@ -138,7 +138,7 @@ input.listil-regex-input {
    * - #EBD8FF: Saturation  15, luminance 0.7399390113
    * - #EFE0FF: Saturation  12, luminance 0.7888203142 ... Too pale
    */
-  --listil-mark-purple: #DFBFFF;
+  --listil-mark-purple: #dfbfff;
 }
 
 mark.listil-custom-mark,
@@ -152,7 +152,7 @@ mark.listil-custom-mark-yellow,
 mark.listil-custom-mark-purple,
 .listil-custom-mark-purple,
 ::highlight(listil-custom-mark-purple) {
-  background-color:var(--listil-mark-purple) !important;
+  background-color: var(--listil-mark-purple) !important;
   color: black !important;
 }
 
@@ -200,9 +200,9 @@ mark.listil-custom-mark-green,
 }
 
 .listil-narrow,
-.listil-narrow>td>*,
-table.listil-narrow tr>td>* {
-  max-height: 3.0rem !important;
+.listil-narrow > td > *,
+table.listil-narrow tr > td > * {
+  max-height: 3rem !important;
   overflow: hidden !important;
 }
 
@@ -219,7 +219,7 @@ table.listil-narrow tr>td>* {
   font-family: sans-serif;
   overflow: visible;
   min-width: 8px;
-  border-radius: 6px;;
+  border-radius: 6px;
 }
 
 .listil-selected {
@@ -291,14 +291,14 @@ select.listil-color-select {
   position: absolute;
   width: 100%;
   height: 100%;
-  background: rgba(0, 0, 0, 0.20);
+  background: rgba(0, 0, 0, 0.2);
 }
 
 .listil-modal-content {
   position: relative;
   /* 左寄せ */
   margin: 2% auto 2% 2%;
-  background: rgba(255, 255, 255, 0.90);
+  background: rgba(255, 255, 255, 0.9);
   padding: 20px;
   height: 85%;
   width: 50%;

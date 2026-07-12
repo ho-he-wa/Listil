@@ -10,7 +10,7 @@ import { mergeFilterSettingList } from "@/ListFilter/mergeFilterSettingList";
  */
 
 export function mergeFilterSettingSet<
-  T extends FilterSettingInterface | SerializedFilterSettingInterface
+  T extends FilterSettingInterface | SerializedFilterSettingInterface,
 >(
   baseSet: FilterSettingSet<T>,
   overrideSet: Partial<FilterSettingSet<T>>
