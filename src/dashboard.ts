@@ -1,8 +1,8 @@
 // dashboard.ts
 
 import { ExportImportStore } from "@/contexts/global-settings/application/ExportImportStore";
-import { GlobalSetting } from "./GlobalSetting/GlobalSetting";
-import { GlobalSettingManager } from "./GlobalSetting/GlobalSettingManager";
+import { GlobalSetting } from "@/contexts/global-settings/domain/GlobalSetting";
+import { GlobalSettingManager } from "@/contexts/global-settings/infrastructure/GlobalSettingRepository";
 
 document.addEventListener("DOMContentLoaded", async () => {
   const toggle = document.getElementById("global-toggle") as HTMLInputElement;

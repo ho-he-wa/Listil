@@ -10,18 +10,18 @@ import {
   PseudoType,
 } from "@/contexts/list-detection/domain/PseudoType";
 import { resolveEnabled } from "@/contexts/page-policy/application/ResolveEnabled";
-import { GlobalSettingManager } from "@/GlobalSetting/GlobalSettingManager";
+import { GlobalSettingManager } from "@/contexts/global-settings/infrastructure/GlobalSettingRepository";
 import { createListSettingStorageKey } from "@/contexts/list-settings/application/CreateStorageKey";
-import { defaultSetting } from "@/ListFilter/defaultSetting";
+import { defaultSetting } from "@/contexts/list-settings/domain/FilterSetting";
 import {
   FilterSettingInterface,
   ListSettingInterface,
-} from "@/ListFilter/Interface";
-import { ListSettingRepository } from "@/ListFilter/ListSettingRepository";
+} from "@/contexts/list-settings/domain/FilterSetting";
+import { ListSettingRepository } from "@/contexts/list-settings/infrastructure/ListSettingRepository";
 import { AsyncQueue } from "@/Misc/AsyncQueue";
-import { cleanUrl } from "@/Misc/MyURL";
-import { PageSettingManager } from "@/PageSetting/PageSettingManager";
-import { PageSettingType } from "@/PageSetting/PageSettingType";
+import { cleanUrl } from "@/shared/domain/CleanUrl";
+import { PageSettingManager } from "@/contexts/page-policy/infrastructure/PageSettingRepository";
+import type { PageSetting } from "@/contexts/page-policy/domain/PageSetting";
 
 console.log("[DEBUG] Content script loaded (mark.js version)");
 
@@ -260,7 +260,7 @@ if (document.readyState === "loading") {
 }
 
 chrome.runtime.onMessage.addListener(
-  (message: { type: string; data: PageSettingType }, sender, sendResponse) => {
+  (message: { type: string; data: PageSetting }, sender, sendResponse) => {
     // NOTE: 非同期で応答する場合、リスナー内で return true; が必要
     switch (message.type) {
       case "enabled_changed":

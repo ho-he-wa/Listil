@@ -3,5 +3,5 @@ export type PageSetting = {
   urlPattern: string;
 };
 
-/** @deprecated Prefer PageSetting */
+/** @deprecated Prefer PageSetting. Kept for gradual migration. */
 export type PageSettingType = PageSetting;

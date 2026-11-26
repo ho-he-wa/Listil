@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CriterionUtility } from "@/Criteria/CriterionUtility";
+import { CriterionUtility } from "./CriterionUtility";
 
 describe("CriterionUtility", () => {
   const util = new CriterionUtility();

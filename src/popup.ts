@@ -3,13 +3,13 @@
 import { ChromeTab } from "@/Chrome/ChromeTab";
 import { migrateKeysOnPatternChange } from "@/contexts/list-settings/application/MigrateKeysOnPatternChange";
 import { resolveEnabled } from "@/contexts/page-policy/application/ResolveEnabled";
-import { cleanUrl } from "@/Misc/MyURL";
-import { LikeExp } from "@/RegExp/LikeExp";
-import { GlobalSettingManager } from "./GlobalSetting/GlobalSettingManager";
-import { ListSettingRepository } from "./ListFilter/ListSettingRepository";
-import { PageSettingKeyManager } from "./PageSetting/PageSettingKeyManager";
-import { PageSettingManager } from "./PageSetting/PageSettingManager";
-import { PageSettingType } from "./PageSetting/PageSettingType";
+import { cleanUrl } from "@/shared/domain/CleanUrl";
+import { LikeExp } from "@/shared/domain/UrlPattern";
+import { GlobalSettingManager } from "@/contexts/global-settings/infrastructure/GlobalSettingRepository";
+import { ListSettingRepository } from "@/contexts/list-settings/infrastructure/ListSettingRepository";
+import { PageSettingKeyManager } from "@/contexts/page-policy/domain/PageSettingKey";
+import { PageSettingManager } from "@/contexts/page-policy/infrastructure/PageSettingRepository";
+import type { PageSetting } from "@/contexts/page-policy/domain/PageSetting";
 
 function getCurrentTabUrl(): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -58,13 +58,13 @@ class ThisDocument {
       "matched-pattern-template"
     ) as HTMLTemplateElement;
   }
-  updateMatchedPatternsDisp(matchedSettings: { [k: string]: PageSettingType }) {
+  updateMatchedPatternsDisp(matchedSettings: { [k: string]: PageSetting }) {
     this.createMatchedPatternElements(matchedSettings).forEach((element) =>
       this.matchedPatternsDisp().appendChild(element)
     );
   }
   createMatchedPatternElements(matchedSettings: {
-    [k: string]: PageSettingType;
+    [k: string]: PageSetting;
   }) {
     if (Object.values(matchedSettings).length === 0) {
       const newPatternElement = this.createMatchedPattern("(新規)");
@@ -82,7 +82,7 @@ class ThisDocument {
     item.textContent = text;
     return newPatternElement;
   }
-  formValues(): PageSettingType {
+  formValues(): PageSetting {
     return {
       enabled: this.enabledToggle().checked,
       urlPattern: this.patternInput().value,

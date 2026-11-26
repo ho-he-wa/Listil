@@ -1,5 +1,5 @@
 import { TextNodeCollector } from "@/Dom/TextNodeCollector";
-import { copyRegExp } from "@/RegExp/copyRegExp";
+import { copyRegExp } from "@/shared/domain/copyRegExp";
 import type { MarkInterface } from "../domain/Marking/MarkInterface";
 import { MarkProven } from "./MarkProven";
 

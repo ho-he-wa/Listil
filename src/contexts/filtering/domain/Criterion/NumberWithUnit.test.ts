@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NumberWithUnit } from "@/Criteria/NumberWithUnit";
+import { NumberWithUnit } from "./NumberWithUnit";
 
 describe("NumberWithUnit", () => {
   it("parses plain numbers", () => {

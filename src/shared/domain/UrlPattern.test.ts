@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LikeExp } from "@/RegExp/LikeExp";
+import { LikeExp } from "./UrlPattern";
 
 describe("LikeExp", () => {
   it("matches wildcard *", () => {

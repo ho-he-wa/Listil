@@ -2,11 +2,11 @@
  * @vitest-environment jsdom
  */
 import { describe, expect, it } from "vitest";
-import { AttrCriterion } from "@/Criteria/AttrCriterion";
-import { CriterionFactory } from "@/Criteria/CriterionFactory";
-import { DispCriterion } from "@/Criteria/DispCriterion";
-import { InputCriterion } from "@/Criteria/InputCriterion";
-import { SelectorCriterion } from "@/Criteria/SelectorCriterion";
+import { AttrCriterion } from "./AttrCriterion";
+import { CriterionFactory } from "./CriterionFactory";
+import { DispCriterion } from "./DispCriterion";
+import { InputCriterion } from "./InputCriterion";
+import { SelectorCriterion } from "./SelectorCriterion";
 
 describe("CriterionFactory", () => {
   const factory = new CriterionFactory();
