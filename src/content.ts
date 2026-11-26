@@ -4,7 +4,8 @@ import {
   addListilControlsToLists,
   cleanListilControls,
 } from "@/ui/content/attachListControls";
-import { startMutationObserverExperiment } from "@/ui/content/mutationObserverExperiment";
+import { listControllerRegistry } from "@/ui/content/ListController";
+import { startListDomObserver } from "@/ui/content/listDomObserver";
 import { resolveEnabled } from "@/contexts/page-policy/application/ResolveEnabled";
 import { GlobalSettingManager } from "@/contexts/global-settings/infrastructure/GlobalSettingRepository";
 import { ListSettingsSession } from "@/contexts/list-settings/application/ListSettingsSession";
@@ -18,6 +19,7 @@ const globalSettingManager = new GlobalSettingManager();
 const pageSettingManager = new PageSettingManager();
 const listSettingsSession = new ListSettingsSession();
 const contentQueue = new AsyncQueue();
+let pageMonitoring = false;
 
 /**
  * 初期化。設定を読み込み、コントロールを追加する。
@@ -34,9 +36,12 @@ async function initialize(
     );
     Logger.debug("loaded globalSetting: ", globalSetting);
     Logger.debug("loaded pageSetting: ", pageSetting);
-    if (resolveEnabled(pageSetting, globalSetting)) {
+    const enabled = resolveEnabled(pageSetting, globalSetting);
+    if (enabled) {
       await addListilControlsToLists(listSettingsSession, skipReload);
+      pageMonitoring = true;
     } else {
+      pageMonitoring = false;
       cleanListilControls();
     }
     Logger.timeEnd(timerName);
@@ -65,6 +70,7 @@ chrome.runtime.onMessage.addListener(
           return true;
         } else {
           void contentQueue.run(async () => {
+            pageMonitoring = false;
             cleanListilControls();
           });
           sendResponse({ success: true, data: {} });
@@ -73,6 +79,7 @@ chrome.runtime.onMessage.addListener(
       case "url_pattern_changed":
         void (async () => {
           await contentQueue.run(async () => {
+            pageMonitoring = false;
             cleanListilControls();
           });
           await initialize();
@@ -83,4 +90,9 @@ chrome.runtime.onMessage.addListener(
   }
 );
 
-startMutationObserverExperiment(initialize);
+startListDomObserver({
+  queue: contentQueue,
+  registry: listControllerRegistry,
+  session: listSettingsSession,
+  isMonitoring: () => pageMonitoring,
+});

@@ -2,9 +2,11 @@
  * @vitest-environment jsdom
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AsyncQueue } from "@/Misc/AsyncQueue";
 import { ListSettingsSession } from "@/contexts/list-settings/application/ListSettingsSession";
 import { defaultSetting } from "@/contexts/list-settings/domain/FilterSetting";
 import { ListControllerRegistry } from "./ListController";
+import { startListDomObserver } from "./listDomObserver";
 
 function makeLis(count: number): string {
   return Array.from({ length: count }, (_, i) => `<li>item ${i}</li>`).join("");
@@ -131,5 +133,48 @@ describe("ListControllerRegistry", () => {
     expect(list.style.display).toBe("none");
     registry.disposeAll();
     expect(list.style.display).toBe("");
+  });
+});
+
+describe("listDomObserver", () => {
+  beforeEach(() => {
+    installChromeStorageMock();
+    document.body.innerHTML = "";
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("追加 mutation 後に reconcile が走り遅延リストへ root が付く", async () => {
+    const main = document.createElement("main");
+    document.body.appendChild(main);
+    const registry = new ListControllerRegistry();
+    const session = new ListSettingsSession();
+    const queue = new AsyncQueue();
+    let monitoring = true;
+
+    const stop = startListDomObserver({
+      queue,
+      registry,
+      session,
+      isMonitoring: () => monitoring,
+    });
+
+    const ul = document.createElement("ul");
+    ul.innerHTML = makeLis(10);
+    main.appendChild(ul);
+
+    await vi.advanceTimersByTimeAsync(60);
+    await queue.run(async () => undefined);
+
+    expect(registry.size()).toBe(1);
+    expect(document.querySelectorAll(".listil-root")).toHaveLength(1);
+
+    monitoring = false;
+    stop();
+    registry.disposeAll();
   });
 });
