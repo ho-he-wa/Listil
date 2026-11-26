@@ -206,6 +206,31 @@ export class MarkLite implements MarkInterface {
     this.highlights.clear();
   }
 
+  /** Listil が使う Highlight レジストリキー（色クラス名） */
+  public static readonly LISTIL_HIGHLIGHT_KEYS = [
+    "listil-custom-mark",
+    "listil-custom-mark-red",
+    "listil-custom-mark-yellow",
+    "listil-custom-mark-green",
+    "listil-custom-mark-cyan",
+    "listil-custom-mark-blue",
+    "listil-custom-mark-purple",
+    "default",
+  ] as const;
+
+  /**
+   * ページ上の Listil マーカーをレジストリから一掃する。
+   * 所有 Range を失った孤児ハイライト（再読込前の残骸など）も消す。
+   */
+  public static clearAllListilHighlights() {
+    if (!MarkLite.isHighlightApiSupported()) {
+      return;
+    }
+    for (const key of MarkLite.LISTIL_HIGHLIGHT_KEYS) {
+      CSS.highlights.delete(key);
+    }
+  }
+
   /**
    * Highlight API が使用可能か確認
    */

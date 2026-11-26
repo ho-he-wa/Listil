@@ -13,6 +13,8 @@ import { MarkLite } from "../infrastructure/MarkLite";
 import type { MarkerFactory } from "../domain/Marking/MarkerFactory";
 import { evaluateItemMatch } from "./evaluateItemMatch";
 
+const defaultCreateMarker: MarkerFactory = MarkLite.create;
+
 /**
  * リストフィルター
  */
@@ -31,7 +33,7 @@ export class ListFilter {
   constructor(
     list: HTMLElement,
     settingList: FilterSettingList,
-    createMarker: MarkerFactory = MarkLite.create
+    createMarker: MarkerFactory = defaultCreateMarker
   ) {
     this.list = list;
     this.settingList = settingList;
@@ -78,6 +80,10 @@ export class ListFilter {
     items.forEach((item) => {
       this.removeMarkers(item);
     });
+    // 所有情報を失った CSS Highlight の残骸も消す（Marker OFF なのに残る現象の防止）
+    if (this.createMarker === defaultCreateMarker) {
+      MarkLite.clearAllListilHighlights();
+    }
     items.forEach((item) => {
       this.removeHighlight(item);
     });
@@ -273,15 +279,13 @@ export class ListFilter {
    * マーカーを削除
    */
   private removeMarkers(element: HTMLElement): void {
-    if (!this.listSettingId) return;
-
-    if (element.classList.contains("listil-has-marker")) {
-      const instance = this.createMarker(element, {
-        crossNode: false,
-        proven: false,
-      });
-      instance.unmark();
-    }
+    // listSettingId の有無に関わらず解除する（apply 側は id なしでも付けうる）
+    const instance = this.createMarker(element, {
+      crossNode: false,
+      proven: false,
+    });
+    instance.unmark();
+    element.classList.remove("listil-has-marker");
 
     // 特殊条件のマーカー用
     element

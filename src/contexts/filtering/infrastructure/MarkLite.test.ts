@@ -82,4 +82,12 @@ describe("MarkLite", () => {
     MarkLite.create(root).unmark();
     expect(registry.has("c1")).toBe(false);
   });
+
+  it("clearAllListilHighlights は既知キーをレジストリから消す", () => {
+    registry.set("listil-custom-mark-yellow", new FakeHighlight());
+    registry.set("other-app", new FakeHighlight());
+    MarkLite.clearAllListilHighlights();
+    expect(registry.has("listil-custom-mark-yellow")).toBe(false);
+    expect(registry.has("other-app")).toBe(true);
+  });
 });

@@ -9,7 +9,7 @@ import {
  * Date.now() だけだと同一ミリ秒の複数衝突で上書きしうるため連番を付与する。
  */
 function uniqueSettingKey(
-  result: FilterSettingSet<unknown>,
+  result: Record<string, unknown>,
   seq: number
 ): string {
   let candidate = `setting_${Date.now()}_${seq}`;
