@@ -2,8 +2,8 @@
  * @vitest-environment jsdom
  */
 import { beforeEach, describe, expect, it } from "vitest";
-import { ListFinder } from "@/ListFilter/ListFinder";
-import { PseudoType } from "@/ListFilter/PseudoType";
+import { PseudoType } from "../domain/PseudoType";
+import { ListFinder } from "./ListFinder";
 
 function makeLis(count: number): string {
   return Array.from({ length: count }, (_, i) => `<li>item ${i}</li>`).join("");

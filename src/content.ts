@@ -6,6 +6,13 @@ import { createElementByHtml } from "@/Dom/createElementByHtml";
 import { dragAndDrop } from "@/Dom/dragAndDrop";
 import { findAncestorWithId } from "@/Dom/findAncestorWithId";
 import { isComputedInvisible } from "@/Dom/isComputedInvisible";
+import { ListFilter } from "@/contexts/filtering/application/ApplyFilter";
+import { findContentContainers } from "@/contexts/list-detection/application/FindLists";
+import { ListFinder } from "@/contexts/list-detection/application/ListFinder";
+import {
+  addPseudoType,
+  PseudoType,
+} from "@/contexts/list-detection/domain/PseudoType";
 import { resolveEnabled } from "@/contexts/page-policy/application/ResolveEnabled";
 import { GlobalSettingManager } from "@/GlobalSetting/GlobalSettingManager";
 import { defaultSetting } from "@/ListFilter/defaultSetting";
@@ -15,10 +22,7 @@ import {
   ListSettingInterface,
 } from "@/ListFilter/Interface";
 import { KeyPrefix } from "@/ListFilter/KeyPrefix";
-import { ListFilter } from "@/ListFilter/ListFilter";
-import { ListFinder } from "@/ListFilter/ListFinder";
 import { ListSettingRepository } from "@/ListFilter/ListSettingRepository";
-import { addPseudoType, PseudoType } from "@/ListFilter/PseudoType";
 import { AsyncQueue } from "@/Misc/AsyncQueue";
 import { cleanUrl } from "@/Misc/MyURL";
 import { PageSettingManager } from "@/PageSetting/PageSettingManager";
@@ -35,36 +39,6 @@ function injectStyles(): void {
   style.textContent = `
   `;
   document.head.appendChild(style);
-}
-
-/**
- * コンテンツの領域を検索する
- */
-function findContentContainers(): Element[] {
-  const seen = new Set<Element>();
-  const result: Element[] = [];
-  const contentSelectors = ["main", '[id="main"]', '[id="content"]'];
-  for (const sel of contentSelectors) {
-    // NOTE : 処理が重たいので該当するものが1つ見つかれば他はスキップ
-    if (result.length > 0) {
-      break;
-    }
-    // document.querySelectorAll(sel).forEach(el => {
-    //   if (!seen.has(el)) {
-    //     seen.add(el);
-    //     result.push(el);
-    //   }
-    // });
-    const el = document.querySelector(sel);
-    if (el && !seen.has(el)) {
-      seen.add(el);
-      result.push(el);
-    }
-  }
-  if (result.length === 0) {
-    result.push(document.body);
-  }
-  return result;
 }
 
 /**
