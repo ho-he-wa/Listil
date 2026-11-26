@@ -11,8 +11,7 @@ import { cleanListilControls } from "./attachListControls";
 export function startMutationObserverExperiment(
   initialize: (skipReload?: boolean) => Promise<void>
 ): void {
-  // 試験用に ON。実用化前はコントロール増殖などの既知問題あり。
-  const monitorByMutationObserver = true;
+  const monitorByMutationObserver = false;
   // MutationObserverで再描画を監視 (Reactサイト用)
   // NOTE : 試験的機能。今のところ実用的ではない。再描画に合わせてコントロールを再追加することはできているがまだ実用可能とはいえない。
   // BUG : フィルタ適用でコントロールが増殖したり、リスト全体が表示されなくなることがある
