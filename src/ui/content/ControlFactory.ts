@@ -38,6 +38,8 @@ export type ControlFactoryDeps = {
   applyFilter?: ApplyFilterFn;
   saveListSetting?: SaveListSettingFn;
   openAdvancedSettings?: OpenAdvancedSettingsFn;
+  /** 設定セレクトや Advanced でアクティブキーが変わったとき */
+  onActiveKeyChange?: (key: string) => void;
 };
 
 const defaultApplyFilter: ApplyFilterFn = (list, settingList) => {
@@ -64,6 +66,7 @@ export class ControlFactory {
   private applyFilter: ApplyFilterFn;
   private saveListSetting: SaveListSettingFn;
   private openAdvancedSettings: OpenAdvancedSettingsFn;
+  private onActiveKeyChange?: (key: string) => void;
 
   /** @deprecated prefer initCheckbox from ./initCheckbox */
   public initCheckbox = initCheckbox;
@@ -73,6 +76,7 @@ export class ControlFactory {
     this.saveListSetting = deps.saveListSetting ?? defaultSaveListSetting;
     this.openAdvancedSettings =
       deps.openAdvancedSettings ?? defaultOpenAdvancedSettings;
+    this.onActiveKeyChange = deps.onActiveKeyChange;
   }
 
   /**
@@ -154,6 +158,7 @@ export class ControlFactory {
     );
     settingSelect.addEventListener("change", () => {
       currentKey = settingSelect.value;
+      this.onActiveKeyChange?.(currentKey);
       const newSetting = listSetting.filterSettingSet[currentKey];
       Logger.debug(currentKey, newSetting);
       this.applyFilter(list, newSetting);
@@ -217,6 +222,8 @@ export class ControlFactory {
         listSetting,
         currentKey,
         (newSettingList, newCurrentKey) => {
+          currentKey = newCurrentKey;
+          this.onActiveKeyChange?.(currentKey);
           this.applyFilter(list, newSettingList);
           if (newSettingList.list.length <= 0) {
             throw new Error("Violation. The settingList is Empty.");
