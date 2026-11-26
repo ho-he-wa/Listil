@@ -1,17 +1,20 @@
 {
   "name": "listutil",
   "version": "1.0.0",
-  "description": "",
+  "description": "Chrome extension: filter and mark list items with regex or special criteria",
   "main": "index.js",
   "type": "module",
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "build": "vite build",
+    "build:content": "vite build --config vite.config.content.ts",
+    "build:all": "npm run build && npm run build:content",
     "dev": "concurrently \"npm run dev:content\" \"npm run dev:others\"",
     "dev:content": "vite build --watch --config vite.config.content.ts",
     "dev:others": "vite build --watch --config vite.config.ts"
