@@ -1,11 +1,14 @@
+import { Logger } from "@/shared/infrastructure/logging/Logger";
+import { ChromeLocalStorage } from "@/shared/infrastructure/storage/ChromeLocalStorage";
+import type { StoragePort } from "@/shared/infrastructure/storage/StoragePort";
 import { PageSettingKeyManager } from "./PageSettingKeyManager";
 import { PageSettingType } from "./PageSettingType";
 
 export class PageSettingManager {
-  private storage;
-  constructor() {
-    this.storage = chrome.storage.local;
-  }
+  public constructor(
+    private readonly storage: StoragePort = new ChromeLocalStorage()
+  ) {}
+
   public async find(key: string) {
     const allSettings = await this.getAll();
     return allSettings[key] ?? undefined;
@@ -38,31 +41,24 @@ export class PageSettingManager {
     const allSettings = await this.getAll();
     return Object.keys(allSettings);
   }
-  public getAll(): Promise<Record<string, PageSettingType>> {
-    return new Promise((resolve) => {
-      this.storage.get(null, (items) => {
-        const settings: Record<string, PageSettingType> = {};
-        for (const key in items) {
-          if (!PageSettingKeyManager.isPageSettingKey(key)) {
-            continue;
-          }
-          settings[key] = items[key];
-        }
-        resolve(settings);
-      });
-    });
-  }
-  public save(key: string, data: object) {
-    this.storage.set(
-      {
-        [key]: data,
-      },
-      () => {
-        console.log("保存", key, data);
+  public async getAll(): Promise<Record<string, PageSettingType>> {
+    const items = await this.storage.get<Record<string, PageSettingType>>(null);
+    const settings: Record<string, PageSettingType> = {};
+    for (const key in items) {
+      if (!PageSettingKeyManager.isPageSettingKey(key)) {
+        continue;
       }
-    );
+      settings[key] = items[key];
+    }
+    return settings;
   }
-  public remove(key: string) {
-    this.storage.remove(key);
+  public async save(key: string, data: object): Promise<void> {
+    await this.storage.set({
+      [key]: data,
+    });
+    Logger.info("保存", key, data);
+  }
+  public async remove(key: string): Promise<void> {
+    await this.storage.remove(key);
   }
 }

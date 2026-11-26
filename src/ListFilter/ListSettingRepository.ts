@@ -7,16 +7,23 @@ import {
 } from "@/ListFilter/Interface";
 import { KeyPrefix } from "@/ListFilter/KeyPrefix";
 import { mergeListSettings } from "@/ListFilter/mergeListSettings";
-import { LikeExp } from "@/RegExp/LikeExp";
+import { LikeExp } from "@/shared/domain/UrlPattern";
+import { Logger } from "@/shared/infrastructure/logging/Logger";
+import { ChromeLocalStorage } from "@/shared/infrastructure/storage/ChromeLocalStorage";
+import type { StoragePort } from "@/shared/infrastructure/storage/StoragePort";
 
 export class ListSettingRepository {
+  public constructor(
+    private readonly storage: StoragePort = new ChromeLocalStorage()
+  ) {}
+
   /**
    * 保存
    */
   public save(key: string, setting: ListSettingInterface): void {
     const serialized = this.serializeListSetting(setting);
-    chrome.storage.local.set({ [key]: serialized }, () => {
-      console.log(`[listil] Saved list setting for ${key}`);
+    void this.storage.set({ [key]: serialized }).then(() => {
+      Logger.info(`[listil] Saved list setting for ${key}`);
     });
   }
 
@@ -24,22 +31,18 @@ export class ListSettingRepository {
    * 復元
    */
   public async restore(key: string): Promise<ListSettingInterface | null> {
-    return new Promise((resolve) => {
-      chrome.storage.local.get([key], (result) => {
-        if (result[key]) {
-          try {
-            const deserialized = this.deserializeListSetting(result[key]);
-            resolve(deserialized);
-          } catch (e) {
-            // デシリアライズ失敗
-            console.warn("[Listil] 保存データのデシリアライズ失敗", e);
-            resolve(null);
-          }
-        } else {
-          resolve(null);
-        }
-      });
-    });
+    const result = await this.storage.get<
+      Record<string, ListSettingInterface<SerializedFilterSettingInterface>>
+    >([key]);
+    if (result[key]) {
+      try {
+        return this.deserializeListSetting(result[key]);
+      } catch (e) {
+        Logger.warn("[Listil] 保存データのデシリアライズ失敗", e);
+        return null;
+      }
+    }
+    return null;
   }
 
   /**
@@ -121,7 +124,7 @@ export class ListSettingRepository {
         regex = new RegExp(serialized.regexSource, serialized.regexFlags);
       }
     } catch (e) {
-      console.error("[listil] 正規表現の復元に失敗しました", e);
+      Logger.error("[listil] 正規表現の復元に失敗しました", e);
       throw e;
     }
     // [x] TODO criterionも対象にする
@@ -148,7 +151,7 @@ export class ListSettingRepository {
       return key.match(oldKeyRegex) !== null;
     });
     if (entries.length === 0) {
-      console.warn(`No keys matched for pattern: "${oldUrlPattern}"`);
+      Logger.warn(`No keys matched for pattern: "${oldUrlPattern}"`);
       return;
     }
     for (const [oldKey, value] of entries) {
@@ -158,8 +161,8 @@ export class ListSettingRepository {
         const oldRecord = await this.get(oldKey);
         const newRecord = await this.get(newKey);
         const merged = mergeListSettings(oldRecord[oldKey], newRecord[newKey]);
-        await chrome.storage.local.remove(oldKey);
-        await chrome.storage.local.set({ [newKey]: merged });
+        await this.storage.remove(oldKey);
+        await this.storage.set({ [newKey]: merged });
         return;
       }
       this.replaceKey(oldKey, newKey);
@@ -172,10 +175,11 @@ export class ListSettingRepository {
   }
 
   private async getEntriesByPredicate(
-    predicate: (key: string, value?: any) => boolean
+    predicate: (key: string, value?: unknown) => boolean
   ) {
-    const record: Record<string, ListSettingInterface> =
-      await chrome.storage.local.get();
+    const record = await this.storage.get<
+      Record<string, ListSettingInterface>
+    >(null);
     // entriesで[key, value]を取得して、キーだけfilterして配列化
     return Object.entries(record)
       .filter(([key, _]) => key.startsWith(KeyPrefix.listSettings))
@@ -185,16 +189,16 @@ export class ListSettingRepository {
   private async replaceKey(oldKey: string, newKey: string): Promise<void> {
     const record = await this.get(oldKey);
     if (!(oldKey in record)) {
-      console.warn("The key is not found in a storage.", oldKey, record);
+      Logger.warn("The key is not found in a storage.", oldKey, record);
       throw new Error(`The key"${oldKey}" is not found.`);
     }
     const value = record[oldKey];
-    await chrome.storage.local.remove(oldKey);
-    await chrome.storage.local.set({ [newKey]: value });
+    await this.storage.remove(oldKey);
+    await this.storage.set({ [newKey]: value });
   }
 
   /**
-   * 指定したキーがchrome.storage.localに存在するかチェックする関数
+   * 指定したキーが storage に存在するかチェックする関数
    * @param key チェックしたいキー名
    * @returns 存在すればtrue、なければfalseを返す
    */
@@ -208,8 +212,6 @@ export class ListSettingRepository {
       // リスト設定以外のキーであれば無視
       return {};
     }
-    const record: Record<string, ListSettingInterface> =
-      await chrome.storage.local.get(key);
-    return record;
+    return await this.storage.get<Record<string, ListSettingInterface>>(key);
   }
 }
