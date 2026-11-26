@@ -1,0 +1,71 @@
+import { describe, expect, it, vi } from "vitest";
+import { ControlFactory } from "./ControlFactory";
+import type {
+  FilterSettingInterface,
+  ListSettingInterface,
+} from "@/contexts/list-settings/domain/FilterSetting";
+import { defaultSetting } from "@/contexts/list-settings/domain/FilterSetting";
+
+function makeListSetting(): ListSettingInterface<FilterSettingInterface> {
+  return {
+    listId: "list-1",
+    filterSettingSet: {
+      setting1: {
+        name: "Default",
+        list: [{ ...defaultSetting, regex: /foo/ }],
+      },
+      setting2: {
+        name: "Alt",
+        list: [{ ...defaultSetting, regex: /bar/, highlight: true }],
+      },
+    },
+  };
+}
+
+describe("ControlFactory", () => {
+  it("依存注入した applyFilter がチェック変更で呼ばれる", async () => {
+    const applyFilter = vi.fn();
+    const factory = new ControlFactory({
+      applyFilter,
+      saveListSetting: vi.fn(),
+      openAdvancedSettings: vi.fn(),
+    });
+    const list = document.createElement("ul");
+    list.id = "list-1";
+    const controls = await factory.createFilterControls(
+      list,
+      makeListSetting()
+    );
+
+    const highlight = controls.querySelector<HTMLInputElement>(
+      'input[name="highlight"]'
+    )!;
+    highlight.checked = true;
+    highlight.dispatchEvent(new Event("change"));
+
+    expect(applyFilter).toHaveBeenCalled();
+    expect(applyFilter.mock.calls[0][0]).toBe(list);
+  });
+
+  it("Save で saveListSetting が呼ばれる", async () => {
+    const saveListSetting = vi.fn();
+    const factory = new ControlFactory({
+      applyFilter: vi.fn(),
+      saveListSetting,
+      openAdvancedSettings: vi.fn(),
+    });
+    const list = document.createElement("ul");
+    list.id = "list-1";
+    const listSetting = makeListSetting();
+    const controls = await factory.createFilterControls(list, listSetting);
+
+    const save = controls.querySelector<HTMLButtonElement>(
+      '[name="listil-save-button"]'
+    )!;
+    save.click();
+    await Promise.resolve();
+
+    expect(saveListSetting).toHaveBeenCalled();
+    expect(saveListSetting.mock.calls[0][1]).toBe(listSetting);
+  });
+});

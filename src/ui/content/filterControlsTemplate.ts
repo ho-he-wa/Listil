@@ -1,0 +1,91 @@
+import { createElementByHtml } from "@/Dom/createElementByHtml";
+
+/** リスト上フィルタの基本コントロール HTML */
+export function filterControlsTemplate(): HTMLElement {
+  return createElementByHtml(/*html*/ `
+      <div class="listil-controls">
+        <fieldset class="listil-fieldset">
+          <div class="listil-top-row">
+            <input name="listil-pattern-input"
+              form="not-exists"
+              placeholder="Enter search criteria..."
+              class="listil-regex-input"
+              style="margin-right: 10px;">
+            <span data-name="listil-pattern-error"
+              class="listil-validation-error" style="display: none;">
+                Invalid regular expression.
+            </span>
+            <label style="margin-right:8px;">
+              <input type="checkbox" name="invert-matching"
+                form="not-exists"
+                class="listil-checkbox"
+                style="margin-right:4px;">
+              invert matching
+            </label>
+            <button type="button" name="listil-save-button"
+              form="not-exists"
+              style="margin-left:10px;">
+              Save
+            </button>
+            <select name="listil-setting-select" form="not-exists"></select>
+          </div>
+          <label style="margin-right:8px;">
+            <input type="checkbox" name="marker"
+              form="not-exists"
+              class="listil-checkbox"
+              style="margin-right:4px;">
+            Marker
+          </label>
+          <label style="margin-right:8px;">
+            <input type="checkbox" name="highlight"
+              form="not-exists"
+              class="listil-checkbox"
+              style="margin-right:4px;">
+            Highlight
+          </label>
+          <label style="margin-right:8px;">
+            <input type="checkbox" name="grayout-others"
+              form="not-exists"
+              class="listil-checkbox"
+              style="margin-right:4px;">
+            GrayOut others
+          </label>
+          <label style="margin-right:8px;">
+            <input type="checkbox" name="narrow-others"
+              form="not-exists"
+              class="listil-checkbox"
+              style="margin-right:4px;">
+            Narrow others
+          </label>
+          <label style="margin-right:8px;">
+            <input type="checkbox" name="hide-others"
+              form="not-exists"
+              class="listil-checkbox"
+              style="margin-right:4px;">
+            Hide others
+          </label>
+        </fieldset>
+        <button type="button" name="listil-advanced-button"
+          form="not-exists"
+          style="margin-left:10px;">
+          Advanced
+        </button>
+      </div>
+    `);
+}
+
+/** 設定セットの select を再構築する */
+export function rebuildSettingSelect(
+  select: HTMLSelectElement,
+  filterSettingSet: Record<string, { name?: string }>,
+  selectedKey: string
+): void {
+  select.length = 0;
+  for (const key in filterSettingSet) {
+    const option = document.createElement("option");
+    option.value = key;
+    option.text = filterSettingSet[key].name || key;
+    select.appendChild(option);
+  }
+  select.value = selectedKey;
+}
