@@ -12,7 +12,7 @@ import { SelectorCriterion } from "./SelectorCriterion";
 export class CriterionFactory {
   public constructor() {}
   public create(str: string): CriterionInterface {
-    Logger.debug( `CriteriaFactory.create('${str}')`);
+    Logger.debug(`CriteriaFactory.create('${str}')`);
     switch (true) {
       case str.startsWith("*a:"):
         return AttrCriterion.from(str);
@@ -32,6 +32,15 @@ export class CriterionFactory {
           console.warn("Invalid regular expression:" + str);
           return RegexCriterion.from("(?!)"); // どれにも該当しない正規表現
         }
+    }
+  }
+
+  /** 特殊条件文字列を検証する。不正なら null */
+  public tryCreate(str: string): CriterionInterface | null {
+    try {
+      return this.create(str);
+    } catch {
+      return null;
     }
   }
 }

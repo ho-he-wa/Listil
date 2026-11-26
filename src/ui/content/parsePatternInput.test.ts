@@ -10,11 +10,24 @@ describe("parsePatternInput", () => {
     });
   });
 
-  it("treats leading * as criterion", () => {
-    expect(parsePatternInput("*a:href=foo")).toEqual({
+  it("treats leading * as criterion when valid", () => {
+    expect(parsePatternInput("*a:data-price <= 100")).toEqual({
       ok: true,
       regex: null,
-      criterion: "*a:href=foo",
+      criterion: "*a:data-price <= 100",
+    });
+  });
+
+  it("rejects invalid special criterion", () => {
+    expect(parsePatternInput("*nope")).toEqual({
+      ok: false,
+      regex: null,
+      criterion: "",
+    });
+    expect(parsePatternInput("*a:data-price")).toEqual({
+      ok: false,
+      regex: null,
+      criterion: "",
     });
   });
 
