@@ -158,13 +158,13 @@ export class AdvancedSettingsModal {
       e.preventDefault();
       e.stopImmediatePropagation();
       const parsed = parsePatternInput(input.value);
-      setting.regex = parsed.regex;
-      setting.criterion = parsed.criterion;
       if (!parsed.ok) {
         input.style.borderColor = "red";
         errorMessage.style.display = "inline";
         return;
       }
+      setting.regex = parsed.regex;
+      setting.criterion = parsed.criterion;
       input.style.borderColor = "";
       errorMessage.style.display = "none";
       this.onchange(this.currentSettingList(), this.currentKey);

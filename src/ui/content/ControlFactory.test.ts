@@ -47,6 +47,30 @@ describe("ControlFactory", () => {
     expect(applyFilter.mock.calls[0][0]).toBe(list);
   });
 
+  it("不正な正規表現では既存設定を壊さない", async () => {
+    const applyFilter = vi.fn();
+    const factory = new ControlFactory({
+      applyFilter,
+      saveListSetting: vi.fn(),
+      openAdvancedSettings: vi.fn(),
+    });
+    const list = document.createElement("ul");
+    list.id = "list-1";
+    const listSetting = makeListSetting();
+    const controls = await factory.createFilterControls(list, listSetting);
+
+    const input = controls.querySelector<HTMLInputElement>(
+      'input[name="listil-pattern-input"]'
+    )!;
+    input.value = "(";
+    input.dispatchEvent(new Event("change"));
+
+    expect(listSetting.filterSettingSet.setting1.list[0].regex?.source).toBe(
+      "foo"
+    );
+    expect(applyFilter).not.toHaveBeenCalled();
+  });
+
   it("Save で saveListSetting が呼ばれる", async () => {
     const saveListSetting = vi.fn();
     const factory = new ControlFactory({

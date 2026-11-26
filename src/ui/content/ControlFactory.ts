@@ -111,13 +111,13 @@ export class ControlFactory {
       e.preventDefault();
       e.stopImmediatePropagation();
       const parsed = parsePatternInput(input.value);
-      currentFirstSetting().regex = parsed.regex;
-      currentFirstSetting().criterion = parsed.criterion;
       if (!parsed.ok) {
         input.style.borderColor = "red";
         errorMessage.style.display = "inline";
         return;
       }
+      currentFirstSetting().regex = parsed.regex;
+      currentFirstSetting().criterion = parsed.criterion;
       input.style.borderColor = "";
       errorMessage.style.display = "none";
       this.applyFilter(list, currentSetting());
