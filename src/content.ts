@@ -6,6 +6,7 @@ import { createElementByHtml } from "@/Dom/createElementByHtml";
 import { dragAndDrop } from "@/Dom/dragAndDrop";
 import { findAncestorWithId } from "@/Dom/findAncestorWithId";
 import { isComputedInvisible } from "@/Dom/isComputedInvisible";
+import { resolveEnabled } from "@/contexts/page-policy/application/ResolveEnabled";
 import { GlobalSettingManager } from "@/GlobalSetting/GlobalSettingManager";
 import { defaultSetting } from "@/ListFilter/defaultSetting";
 import {
@@ -865,7 +866,7 @@ async function initialize(
   );
   console.log("DEBUG", "loaded globalSetting: ", globalSetting);
   console.log("DEBUG", "loaded pageSetting: ", pageSetting);
-  if (pageSetting?.enabled ?? globalSetting.enabled ?? true) {
+  if (resolveEnabled(pageSetting, globalSetting)) {
     await addListilControlsToLists(skipReload);
   }
   console.timeEnd(timerName);

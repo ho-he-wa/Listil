@@ -1,3 +1,1 @@
-export const KeyPrefix = {
-  listSettings: "listSettings:",
-};
+export { KeyPrefix } from "@/contexts/list-settings/domain/ListSettingKey";

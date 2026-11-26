@@ -1,6 +1,8 @@
 // popup.ts
 
 import { ChromeTab } from "@/Chrome/ChromeTab";
+import { migrateKeysOnPatternChange } from "@/contexts/list-settings/application/MigrateKeysOnPatternChange";
+import { resolveEnabled } from "@/contexts/page-policy/application/ResolveEnabled";
 import { cleanUrl } from "@/Misc/MyURL";
 import { LikeExp } from "@/RegExp/LikeExp";
 import { GlobalSettingManager } from "./GlobalSetting/GlobalSettingManager";
@@ -162,7 +164,11 @@ document.addEventListener("DOMContentLoaded", async () => {
       pageSettingManager.save(keyToSave, thisDocument.formValues());
       // リスト設定のキーを変更する
       const listRepo = new ListSettingRepository();
-      listRepo.changeKeys(thisDocument.oldPatternHidden().value, newUrlPattern);
+      await migrateKeysOnPatternChange(
+        listRepo,
+        thisDocument.oldPatternHidden().value,
+        newUrlPattern
+      );
       // 旧パターンを隠しフィールドに格納
       thisDocument.oldPatternHidden().value = newUrlPattern;
       // タブにメッセージ送信
@@ -181,8 +187,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const globalSetting = await globalSettingManager.load();
 
     const enabledToggle = thisDocument.enabledToggle();
-    enabledToggle.checked =
-      matchedSetting?.enabled ?? globalSetting.enabled ?? true;
+    enabledToggle.checked = resolveEnabled(matchedSetting, globalSetting);
     enabledToggle.addEventListener("change", async () => {
       // 保存
       const foundKey = await pageSettingManager.findKeyByUrl(currentUrl);

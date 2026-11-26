@@ -1,4 +1,4 @@
-export type PageSettingType = {
-  enabled: boolean;
-  urlPattern: string;
-};
+export {
+  type PageSetting,
+  type PageSettingType,
+} from "@/contexts/page-policy/domain/PageSetting";

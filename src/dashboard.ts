@@ -1,11 +1,13 @@
 // dashboard.ts
 
+import { ExportImportStore } from "@/contexts/global-settings/application/ExportImportStore";
 import { GlobalSetting } from "./GlobalSetting/GlobalSetting";
 import { GlobalSettingManager } from "./GlobalSetting/GlobalSettingManager";
 
 document.addEventListener("DOMContentLoaded", async () => {
   const toggle = document.getElementById("global-toggle") as HTMLInputElement;
   const globalSettingManager = new GlobalSettingManager();
+  const exportImportStore = new ExportImportStore();
 
   const setting = await globalSettingManager.load();
   toggle.checked = setting.enabled;
@@ -20,7 +22,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     "export-button"
   ) as HTMLButtonElement;
   exportButton.addEventListener("click", async () => {
-    const data = await globalSettingManager.export();
+    const data = await exportImportStore.export();
     const blob = new Blob([JSON.stringify(data, null, 2)], {
       type: "application/json",
     });
@@ -49,7 +51,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     reader.onload = async (e) => {
       try {
         const text = e.target?.result as string;
-        await globalSettingManager.import(text);
+        await exportImportStore.import(text);
         alert("インポート完了。必要に応じて拡張を再読み込みしてください。");
       } catch (err) {
         alert("読み込んだファイルが不正です。");
