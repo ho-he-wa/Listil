@@ -7,23 +7,12 @@ import type {
 } from "@/contexts/list-settings/domain/FilterSetting";
 import { ListSettingRepository } from "@/contexts/list-settings/infrastructure/ListSettingRepository";
 import { AdvancedSettingsModal } from "./AdvancedSettingsModal";
+import { initCheckbox } from "./initCheckbox";
+import { parsePatternInput } from "./parsePatternInput";
 
 export class ControlFactory {
-  /**
-   * チェックボックス初期化
-   */
-  public initCheckbox(
-    checkbox: HTMLInputElement,
-    checked: boolean,
-    onChange: (checked: boolean) => void
-  ): void {
-    checkbox.checked = checked;
-    checkbox.addEventListener("change", (e) => {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      onChange(checkbox.checked);
-    });
-  }
+  /** @deprecated prefer initCheckbox from ./initCheckbox */
+  public initCheckbox = initCheckbox;
 
   /**
    * コントロール UI 作成
@@ -129,41 +118,17 @@ export class ControlFactory {
     input.addEventListener("change", (e) => {
       e.preventDefault();
       e.stopImmediatePropagation();
-      const str = input.value.trim();
-      if (str === "") {
-        currentFirstSetting().regex = null;
-        currentFirstSetting().criterion = "";
-        input.style.borderColor = ""; // 通常の枠に戻す
-        errorMessage.style.display = "none";
-        new ListFilter(list, currentSetting()).apply();
-        return;
-      }
-
-      if (str.charAt(0) === "*") {
-        currentFirstSetting().regex = null;
-        currentFirstSetting().criterion = str;
-        // 正常な場合：装飾をリセット
-        input.style.borderColor = "";
-        errorMessage.style.display = "none";
-        new ListFilter(list, currentSetting()).apply();
-        return;
-      }
-      try {
-        currentFirstSetting().regex = new RegExp(str, "i");
-        currentFirstSetting().criterion = "";
-        // 正常な場合：装飾をリセット
-        input.style.borderColor = "";
-        errorMessage.style.display = "none";
-        new ListFilter(list, currentSetting()).apply();
-        return;
-      } catch (err) {
-        // エラーの場合：赤枠＋エラーメッセージ
-        currentFirstSetting().regex = null;
-        currentFirstSetting().criterion = "";
+      const parsed = parsePatternInput(input.value);
+      currentFirstSetting().regex = parsed.regex;
+      currentFirstSetting().criterion = parsed.criterion;
+      if (!parsed.ok) {
         input.style.borderColor = "red";
         errorMessage.style.display = "inline";
         return;
       }
+      input.style.borderColor = "";
+      errorMessage.style.display = "none";
+      new ListFilter(list, currentSetting()).apply();
     });
 
     // マッチモードラジオボタン群
@@ -218,7 +183,7 @@ export class ControlFactory {
     const markerBox = wrapper.querySelector<HTMLInputElement>(
       'input[name="marker"]'
     )!;
-    this.initCheckbox(markerBox, setting.marker, (state) => {
+    initCheckbox(markerBox, setting.marker, (state) => {
       currentFirstSetting().marker = state;
       new ListFilter(list, currentSetting()).apply();
     });
@@ -226,7 +191,7 @@ export class ControlFactory {
     const highlightBox = wrapper.querySelector<HTMLInputElement>(
       'input[name="highlight"]'
     )!;
-    this.initCheckbox(highlightBox, setting.highlight, (state) => {
+    initCheckbox(highlightBox, setting.highlight, (state) => {
       currentFirstSetting().highlight = state;
       new ListFilter(list, currentSetting()).apply();
     });
@@ -234,7 +199,7 @@ export class ControlFactory {
     const grayOutBox = wrapper.querySelector<HTMLInputElement>(
       'input[name="grayout-others"]'
     )!;
-    this.initCheckbox(grayOutBox, setting.grayOut, (state) => {
+    initCheckbox(grayOutBox, setting.grayOut, (state) => {
       currentFirstSetting().grayOut = state;
       new ListFilter(list, currentSetting()).apply();
     });
@@ -242,7 +207,7 @@ export class ControlFactory {
     const narrowBox = wrapper.querySelector<HTMLInputElement>(
       'input[name="narrow-others"]'
     )!;
-    this.initCheckbox(narrowBox, setting.narrow, (state) => {
+    initCheckbox(narrowBox, setting.narrow, (state) => {
       currentFirstSetting().narrow = state;
       new ListFilter(list, currentSetting()).apply();
     });
@@ -250,7 +215,7 @@ export class ControlFactory {
     const hideBox = wrapper.querySelector<HTMLInputElement>(
       'input[name="hide-others"]'
     )!;
-    this.initCheckbox(hideBox, setting.hide, (state) => {
+    initCheckbox(hideBox, setting.hide, (state) => {
       currentFirstSetting().hide = state;
       new ListFilter(list, currentSetting()).apply();
     });

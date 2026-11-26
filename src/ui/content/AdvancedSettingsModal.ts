@@ -6,9 +6,10 @@ import type {
   FilterSettingList,
   ListSettingInterface,
 } from "@/contexts/list-settings/domain/FilterSetting";
+import { initCheckbox } from "./initCheckbox";
+import { parsePatternInput } from "./parsePatternInput";
 import { listilModal } from "./views/listilModal";
 import { listilModalSettingEditor } from "./views/listilModalSettingEditor";
-import { ControlFactory } from "./ControlFactory";
 
 export class AdvancedSettingsModal {
   private listSetting: ListSettingInterface;
@@ -156,40 +157,17 @@ export class AdvancedSettingsModal {
     input.addEventListener("change", (e) => {
       e.preventDefault();
       e.stopImmediatePropagation();
-      const str = input.value.trim();
-      if (str === "") {
-        setting.regex = null;
-        setting.criterion = "";
-        input.style.borderColor = ""; // 通常の枠に戻す
-        errorMessage.style.display = "none";
-        this.onchange(this.currentSettingList(), this.currentKey);
-        return;
-      }
-      if (str.charAt(0) === "*") {
-        setting.regex = null;
-        setting.criterion = str;
-        // 正常な場合：装飾をリセット
-        input.style.borderColor = "";
-        errorMessage.style.display = "none";
-        this.onchange(this.currentSettingList(), this.currentKey);
-        return;
-      }
-      try {
-        setting.regex = new RegExp(str, "i");
-        setting.criterion = "";
-        // 正常な場合：装飾をリセット
-        input.style.borderColor = "";
-        errorMessage.style.display = "none";
-        this.onchange(this.currentSettingList(), this.currentKey);
-        return;
-      } catch (err) {
-        // エラーの場合：赤枠＋エラーメッセージ
-        setting.regex = null;
-        setting.criterion = "";
+      const parsed = parsePatternInput(input.value);
+      setting.regex = parsed.regex;
+      setting.criterion = parsed.criterion;
+      if (!parsed.ok) {
         input.style.borderColor = "red";
         errorMessage.style.display = "inline";
         return;
       }
+      input.style.borderColor = "";
+      errorMessage.style.display = "none";
+      this.onchange(this.currentSettingList(), this.currentKey);
     });
 
     const invertCheckbox = wrapper.querySelector<HTMLInputElement>(
@@ -203,11 +181,10 @@ export class AdvancedSettingsModal {
       this.onchange(this.currentSettingList(), this.currentKey);
     });
 
-    const controlFactory = new ControlFactory();
-    const markerCheckbox = wrapper.querySelector<HTMLInputElement>(
+        const markerCheckbox = wrapper.querySelector<HTMLInputElement>(
       'input[name="marker"]'
     )!;
-    controlFactory.initCheckbox(markerCheckbox, setting.marker, (checked) => {
+    initCheckbox(markerCheckbox, setting.marker, (checked) => {
       setting.marker = checked;
       this.onchange(this.currentSettingList(), this.currentKey);
     });
@@ -215,7 +192,7 @@ export class AdvancedSettingsModal {
     const highlightCheckbox = wrapper.querySelector<HTMLInputElement>(
       'input[name="highlight"]'
     )!;
-    controlFactory.initCheckbox(
+    initCheckbox(
       highlightCheckbox,
       setting.highlight,
       (checked) => {
@@ -227,7 +204,7 @@ export class AdvancedSettingsModal {
     const grayOutCheckbox = wrapper.querySelector<HTMLInputElement>(
       'input[name="grayout-others"]'
     )!;
-    controlFactory.initCheckbox(grayOutCheckbox, setting.grayOut, (checked) => {
+    initCheckbox(grayOutCheckbox, setting.grayOut, (checked) => {
       setting.grayOut = checked;
       this.onchange(this.currentSettingList(), this.currentKey);
     });
@@ -235,7 +212,7 @@ export class AdvancedSettingsModal {
     const narrowCheckbox = wrapper.querySelector<HTMLInputElement>(
       'input[name="narrow-others"]'
     )!;
-    controlFactory.initCheckbox(narrowCheckbox, setting.narrow, (checked) => {
+    initCheckbox(narrowCheckbox, setting.narrow, (checked) => {
       setting.narrow = checked;
       this.onchange(this.currentSettingList(), this.currentKey);
     });
@@ -243,7 +220,7 @@ export class AdvancedSettingsModal {
     const hidecheckbox = wrapper.querySelector<HTMLInputElement>(
       'input[name="hide-others"]'
     )!;
-    controlFactory.initCheckbox(hidecheckbox, setting.hide, (checked) => {
+    initCheckbox(hidecheckbox, setting.hide, (checked) => {
       setting.hide = checked;
       this.onchange(this.currentSettingList(), this.currentKey);
     });
