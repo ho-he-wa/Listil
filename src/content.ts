@@ -1,4 +1,5 @@
 import { Logger } from "@/shared/infrastructure/logging/Logger";
+import { AsyncQueue } from "@/Misc/AsyncQueue";
 import {
   addListilControlsToLists,
   cleanListilControls,
@@ -11,22 +12,12 @@ import { cleanUrl } from "@/shared/domain/CleanUrl";
 import { PageSettingManager } from "@/contexts/page-policy/infrastructure/PageSettingRepository";
 import type { PageSetting } from "@/contexts/page-policy/domain/PageSetting";
 
-Logger.debug("[DEBUG] Content script loaded (mark.js version)");
-
-/**
- * スタイル追加（将来の動的スタイル注入用に残す。現状は CSS ファイル側で完結）。
- */
-function injectStyles(): void {
-  const style = document.createElement("style");
-  // NOTE : 基本的にcssファイルにスタイルを設定
-  style.textContent = `
-  `;
-  document.head.appendChild(style);
-}
+Logger.debug("[DEBUG] Content script loaded");
 
 const globalSettingManager = new GlobalSettingManager();
 const pageSettingManager = new PageSettingManager();
 const listSettingsSession = new ListSettingsSession();
+const contentQueue = new AsyncQueue();
 
 /**
  * 初期化。設定を読み込み、コントロールを追加する。
@@ -34,27 +25,31 @@ const listSettingsSession = new ListSettingsSession();
 async function initialize(
   skipReload: boolean = false,
   timerName = `[DEBUG][TIMER]${Math.random().toString(36)} initialize`
-) {
-  Logger.time(timerName);
-  // 将来 injectStyles を使う場合はここで呼ぶ
-  void injectStyles;
-  const globalSetting = await globalSettingManager.load();
-  const pageSetting = await pageSettingManager.findByUrl(
-    cleanUrl(location.href)
-  );
-  Logger.debug("loaded globalSetting: ", globalSetting);
-  Logger.debug("loaded pageSetting: ", pageSetting);
-  if (resolveEnabled(pageSetting, globalSetting)) {
-    await addListilControlsToLists(listSettingsSession, skipReload);
-  }
-  Logger.timeEnd(timerName);
+): Promise<void> {
+  await contentQueue.run(async () => {
+    Logger.time(timerName);
+    const globalSetting = await globalSettingManager.load();
+    const pageSetting = await pageSettingManager.findByUrl(
+      cleanUrl(location.href)
+    );
+    Logger.debug("loaded globalSetting: ", globalSetting);
+    Logger.debug("loaded pageSetting: ", pageSetting);
+    if (resolveEnabled(pageSetting, globalSetting)) {
+      await addListilControlsToLists(listSettingsSession, skipReload);
+    } else {
+      cleanListilControls();
+    }
+    Logger.timeEnd(timerName);
+  });
 }
 
 // --- 実行 ---
 if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", () => initialize());
+  document.addEventListener("DOMContentLoaded", () => {
+    void initialize();
+  });
 } else {
-  initialize();
+  void initialize();
 }
 
 chrome.runtime.onMessage.addListener(
@@ -63,20 +58,23 @@ chrome.runtime.onMessage.addListener(
     switch (message.type) {
       case "enabled_changed":
         if (message.data.enabled) {
-          (async () => {
+          void (async () => {
             await initialize();
             sendResponse({ success: true, data: {} });
           })();
-          // 非同期応答のために通信チャネルを維持
           return true;
         } else {
-          cleanListilControls();
+          void contentQueue.run(async () => {
+            cleanListilControls();
+          });
           sendResponse({ success: true, data: {} });
         }
         break;
       case "url_pattern_changed":
-        (async () => {
-          cleanListilControls();
+        void (async () => {
+          await contentQueue.run(async () => {
+            cleanListilControls();
+          });
           await initialize();
           sendResponse({ success: true, data: {} });
         })();
