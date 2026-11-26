@@ -68,6 +68,21 @@ describe("AttrCriterion", () => {
     const found = c.findIn(root);
     expect(found?.getAttribute("data-price")).toBe("80");
   });
+
+  it("findIn は指定属性以外の値ではマッチしない", () => {
+    const root = document.createElement("div");
+    root.innerHTML = `<span data-price="120" data-rank="50">x</span>`;
+    const c = AttrCriterion.from("*a:data-price <= 100");
+    expect(c.findIn(root)).toBeUndefined();
+  });
+
+  it("findIn はルート要素自身の属性も対象にする", () => {
+    const root = document.createElement("li");
+    root.setAttribute("data-price", "80");
+    root.textContent = "item";
+    const c = AttrCriterion.from("*a:data-price <= 100");
+    expect(c.findIn(root)).toBe(root);
+  });
 });
 
 describe("InputCriterion", () => {

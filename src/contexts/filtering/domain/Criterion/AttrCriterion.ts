@@ -58,14 +58,20 @@ export class AttrCriterion implements CriterionInterface {
   }
 
   public findIn(element: HTMLElement): HTMLElement | undefined {
-    const found = Array.from(element.querySelectorAll(`[${this.name}]`))
-      .filter((el) => el instanceof HTMLElement)
-      .find((el) => {
-        return Array.from(el.attributes).find((attr) =>
-          this.matchValue(attr.value)
-        );
-      });
-    return found;
+    const selector = `[${this.name}]`;
+    const candidates: HTMLElement[] = [];
+    if (element.hasAttribute(this.name)) {
+      candidates.push(element);
+    }
+    for (const el of Array.from(element.querySelectorAll(selector))) {
+      if (el instanceof HTMLElement) {
+        candidates.push(el);
+      }
+    }
+    return candidates.find((el) => {
+      const value = el.getAttribute(this.name);
+      return value != null && this.matchValue(value);
+    });
   }
 
   public matchValue(value: string): boolean {
