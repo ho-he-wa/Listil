@@ -42,8 +42,11 @@ export class ListFinder {
 
     if (tag === "table") {
       // NOTE : tbodyを挟む場合があるので深さ2を指定
-      // BUG : thead, tfootの行数もカウントしている
-      return querySelectorAllWithDepth(el, "tr", 2).length >= 10;
+      // thead / tfoot の行はデータ行ではないので適格件数から除外する
+      const dataRows = querySelectorAllWithDepth(el, "tr", 2).filter(
+        (tr) => !tr.closest("thead") && !tr.closest("tfoot")
+      );
+      return dataRows.length >= 10;
     } else if (tag === "ul" || tag === "ol") {
       return querySelectorAllWithDepth(el, "li", 1).length >= 10;
     } else if (el.dataset.pseudotype === PseudoType.list) {

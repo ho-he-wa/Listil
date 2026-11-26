@@ -44,6 +44,25 @@ describe("ListFinder", () => {
     expect(lists[0].tagName).toBe("TABLE");
   });
 
+  it("does not count thead/tfoot rows toward table eligibility", () => {
+    // データ行8 + thead1 + tfoot1 = 合計10だが、データ行不足で対象外
+    root.innerHTML = `<table>
+      <thead><tr><th>h</th></tr></thead>
+      <tbody>${makeTrs(8)}</tbody>
+      <tfoot><tr><td>f</td></tr></tfoot>
+    </table>`;
+    expect(new ListFinder([root]).findLists()).toHaveLength(0);
+  });
+
+  it("finds table with 10 body rows even if thead/tfoot exist", () => {
+    root.innerHTML = `<table>
+      <thead><tr><th>h</th></tr></thead>
+      <tbody>${makeTrs(10)}</tbody>
+      <tfoot><tr><td>f</td></tr></tfoot>
+    </table>`;
+    expect(new ListFinder([root]).findLists()).toHaveLength(1);
+  });
+
   it("excludes lists inside nav/footer/header", () => {
     root.innerHTML = `<nav><ul>${makeLis(10)}</ul></nav>`;
     expect(new ListFinder([root]).findLists()).toHaveLength(0);
