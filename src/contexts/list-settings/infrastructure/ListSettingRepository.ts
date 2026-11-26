@@ -13,6 +13,7 @@ import {
 import {
   createListSettingKey,
   KeyPrefix,
+  rewriteListSettingKey,
 } from "../domain/ListSettingKey";
 import { mergeListSettings } from "../domain/mergeListSettings";
 
@@ -157,17 +158,21 @@ export class ListSettingRepository implements ListSettingRepositoryPort {
       return;
     }
     for (const [oldKey] of entries) {
-      const newKey = oldKey.replace(oldUrlPattern, newUrlPattern);
-      // キー重複時はデータを統合する
+      const newKey = rewriteListSettingKey(
+        oldKey,
+        oldUrlPattern,
+        newUrlPattern
+      );
+      // キー重複時はデータを統合する（残りのキー移行は継続する）
       if (await this.exists(newKey)) {
         const oldRecord = await this.get(oldKey);
         const newRecord = await this.get(newKey);
         const merged = mergeListSettings(oldRecord[oldKey], newRecord[newKey]);
         await this.storage.remove(oldKey);
         await this.storage.set({ [newKey]: merged });
-        return;
+        continue;
       }
-      this.replaceKey(oldKey, newKey);
+      await this.replaceKey(oldKey, newKey);
     }
   }
 
