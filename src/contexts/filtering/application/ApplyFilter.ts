@@ -1,7 +1,5 @@
 import { Logger } from "@/shared/infrastructure/logging/Logger";
 import { addCssClass } from "@/Dom/addCssClass";
-import { extractAttributeMaps } from "@/Dom/extractAttributeMaps";
-import { extractValidFormElements } from "@/Dom/extractValidFormElements";
 import { isDisplayNone } from "@/Dom/isDisplayNone";
 import { querySelectorAllWithDepth } from "@/Dom/querySelectorAllWithDepth";
 import { redrawOf } from "@/Dom/redrawOf";
@@ -11,8 +9,9 @@ import {
   type FilterSettingList,
 } from "@/contexts/list-settings/domain/FilterSetting";
 import { PseudoType } from "@/contexts/list-detection/domain/PseudoType";
-import { CriterionFactory } from "../domain/Criterion/CriterionFactory";
 import { MarkLite } from "../infrastructure/MarkLite";
+import type { MarkerFactory } from "../domain/Marking/MarkerFactory";
+import { evaluateItemMatch } from "./evaluateItemMatch";
 
 /**
  * リストフィルター
@@ -21,16 +20,23 @@ export class ListFilter {
   private list: HTMLElement;
   private settingList: FilterSettingList;
   private listSettingId: string | undefined;
+  private createMarker: MarkerFactory;
 
   /**
    *
    * @param list 対象リスト
    * @param settingList フィルタ設定の配列
+   * @param createMarker マーカー生成（テスト用に差し替え可能）
    */
-  constructor(list: HTMLElement, settingList: FilterSettingList) {
+  constructor(
+    list: HTMLElement,
+    settingList: FilterSettingList,
+    createMarker: MarkerFactory = MarkLite.create
+  ) {
     this.list = list;
     this.settingList = settingList;
     this.listSettingId = list.dataset.listSettingId;
+    this.createMarker = createMarker;
   }
 
   /**
@@ -133,52 +139,8 @@ export class ListFilter {
     // 表示リセット
     reset && this.resetItem(item);
 
-    let match = null;
-    if (setting.regex) {
-      match = text.match(setting.regex) !== null;
-    }
-    const elementMatchedCriterion = (() => {
-      if (!setting.criterion) {
-        return undefined;
-      }
-      const criterion = new CriterionFactory().create(setting.criterion);
-      const matchedElement = criterion.findIn(item);
-      return matchedElement;
-    })();
-    if (setting.criterion) {
-      match = !!elementMatchedCriterion;
-    }
-    if (!match) {
-      const formElements = extractValidFormElements(item, true);
-      const formValueMatch = Array.from(formElements).some(
-        ([key, formElement]) => {
-          return (
-            setting.regex && formElement.value?.match(setting.regex) !== null
-          );
-        }
-      );
-      match = formValueMatch;
-    }
-    if (!match) {
-      const attributeMaps = extractAttributeMaps(item);
-      const attributeMatch = attributeMaps.some((attributeMap) => {
-        return Array.from(attributeMap).some(([key, attribute]) => {
-          return setting.regex && attribute.match(setting.regex) !== null;
-        });
-      });
-      match = attributeMatch;
-    }
-    const regexOrCriterion = setting.regex || setting.criterion;
-    const isMatchedTarget = regexOrCriterion
-      ? !setting.invertMatch
-        ? match
-        : !match
-      : false;
-    const isNotMatchedTarget = regexOrCriterion
-      ? !setting.invertMatch
-        ? !match
-        : match
-      : false;
+    const { elementMatchedCriterion, isMatchedTarget, isNotMatchedTarget } =
+      evaluateItemMatch(item, text, setting);
 
     if (isMatchedTarget) {
       if (setting.highlight) {
@@ -296,7 +258,7 @@ export class ListFilter {
     className: string = "listil-custom-mark"
   ): void {
     addCssClass(element, "listil-has-marker");
-    const instance = MarkLite.create(element, {
+    const instance = this.createMarker(element, {
       crossNode: false,
       proven: false,
     });
@@ -314,7 +276,7 @@ export class ListFilter {
     if (!this.listSettingId) return;
 
     if (element.classList.contains("listil-has-marker")) {
-      const instance = MarkLite.create(element, {
+      const instance = this.createMarker(element, {
         crossNode: false,
         proven: false,
       });
