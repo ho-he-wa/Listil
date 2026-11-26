@@ -15,9 +15,18 @@ type MarkLiteCreateOption = {
 
 /**
  * マーカー。Mark.jsの代替。
+ *
+ * CSS Highlight API のレジストリは className キーでページ全体共有のため、
+ * インスタンスごとに追加した Range を記録し、unmark では自前の Range だけ外す。
+ * create() は同一 root でインスタンスを再利用し、removeMarkers が空の新規に
+ * unmark して何も消えない問題を防ぐ。
  */
 export class MarkLite implements MarkInterface {
+  private static readonly instances = new WeakMap<HTMLElement, MarkLite>();
+
   private highlights = new Map<string, Highlight>();
+  /** このインスタンスが登録した Range（共有 Highlight から部分削除するため） */
+  private ownedRanges = new Map<string, Range[]>();
   private crossNode: boolean;
 
   constructor(
@@ -37,7 +46,14 @@ export class MarkLite implements MarkInterface {
     if (options?.proven) {
       return new MarkProven(rootElement);
     }
-    return new MarkLite(rootElement, options);
+    const cached = MarkLite.instances.get(rootElement);
+    if (cached) {
+      cached.crossNode = options?.crossNode ?? false;
+      return cached;
+    }
+    const created = new MarkLite(rootElement, options);
+    MarkLite.instances.set(rootElement, created);
+    return created;
   }
 
   markRegExp(regExp: RegExp, option: { className?: string } = {}) {
@@ -123,24 +139,23 @@ export class MarkLite implements MarkInterface {
    * ハイライトを登録（既存なら追加、新規なら作成）
    */
   private _registerHighlight(key: string, ranges: Range[]) {
+    if (ranges.length === 0) {
+      return;
+    }
     const existingHighlight = CSS.highlights.get(key);
     if (existingHighlight) {
-      // const newRanges = [...ranges];
-      // for (const range of existingHighlight) {
-      //   newRanges.push(range);
-      // }
-      // const highlight = new Highlight(...newRanges);
-      // this.highlights.set(key, highlight);
-      // CSS.highlights.set(key, highlight);
       for (const range of ranges) {
         existingHighlight.add(range);
       }
       this.highlights.set(key, existingHighlight);
-      return;
+    } else {
+      const highlight = new Highlight(...ranges);
+      CSS.highlights.set(key, highlight);
+      this.highlights.set(key, highlight);
     }
-    const highlight = new Highlight(...ranges);
-    CSS.highlights.set(key, highlight);
-    this.highlights.set(key, highlight);
+    const owned = this.ownedRanges.get(key) ?? [];
+    owned.push(...ranges);
+    this.ownedRanges.set(key, owned);
   }
 
   /**
@@ -173,12 +188,21 @@ export class MarkLite implements MarkInterface {
   }
 
   /**
-   * 全てのハイライトを解除
+   * このインスタンスが付けたハイライトだけ解除する
    */
   unmark() {
-    for (const className of this.highlights.keys()) {
-      CSS.highlights.delete(className);
+    for (const [className, ranges] of this.ownedRanges) {
+      const highlight = CSS.highlights.get(className);
+      if (highlight) {
+        for (const range of ranges) {
+          highlight.delete(range);
+        }
+        if (highlight.size === 0) {
+          CSS.highlights.delete(className);
+        }
+      }
     }
+    this.ownedRanges.clear();
     this.highlights.clear();
   }
 
