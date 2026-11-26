@@ -53,10 +53,14 @@ class ThisDocument {
   globalBtn() {
     return document.getElementById("global-settings-btn") as HTMLButtonElement;
   }
-  matchedatternTemplate() {
+  matchedPatternTemplate() {
     return document.getElementById(
       "matched-pattern-template"
     ) as HTMLTemplateElement;
+  }
+  /** @deprecated typo alias — prefer matchedPatternTemplate */
+  matchedatternTemplate() {
+    return this.matchedPatternTemplate();
   }
   updateMatchedPatternsDisp(matchedSettings: { [k: string]: PageSetting }) {
     this.createMatchedPatternElements(matchedSettings).forEach((element) =>
@@ -75,7 +79,7 @@ class ThisDocument {
     );
   }
   createMatchedPattern(text: string) {
-    const newPatternElement = this.matchedatternTemplate().content.cloneNode(
+    const newPatternElement = this.matchedPatternTemplate().content.cloneNode(
       true
     ) as HTMLElement;
     const item = newPatternElement.querySelector(".matched-pattern-item")!;

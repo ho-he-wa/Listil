@@ -25,6 +25,7 @@ export class CriterionFactory {
       default:
         // 利用想定なし
         throw new Error("not supported.");
+        // 将来用: 未対応プレフィックスを RegexCriterion にフォールバックする案
         try {
           return RegexCriterion.from(str);
         } catch (e) {

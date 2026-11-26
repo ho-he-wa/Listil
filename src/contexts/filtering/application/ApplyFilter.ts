@@ -50,13 +50,15 @@ export class ListFilter {
         Logger.timeLog(timerName);
         this.clear();
         Logger.timeLog(timerName);
-        items.forEach((item: HTMLElement) => {
+        // 効果適用順: 項目ごと → 設定ごと。DOM 変更（hide 等）とマーカーは applyToItem 内で
+        // 「マッチ判定 → CSS 効果 → マーカー」の順に行う。
+        for (const item of items) {
           const textContent = item.textContent;
-          this.settingList.list.forEach((setting, index) => {
-            // 前処理で表示リセット済なのでresetオプションは常にfalse
+          for (const setting of this.settingList.list) {
+            // 前処理で表示リセット済なので reset オプションは常に false
             this.applyToItem(item, textContent, setting, false);
-          });
-        });
+          }
+        }
         Logger.timeEnd(timerName);
       })
       .show();
@@ -183,6 +185,8 @@ export class ListFilter {
         this.applyHighlight(item);
       }
       if (setting.marker && elementMatchedCriterion) {
+        addCssClass(elementMatchedCriterion, "listil-criterion-matched");
+        // 旧タイポクラス（互換のため併記）
         addCssClass(elementMatchedCriterion, "listil-critorion-matched");
         addCssClass(elementMatchedCriterion, setting.markerColor);
       }
@@ -193,6 +197,8 @@ export class ListFilter {
     }
     if (isNotMatchedTarget) {
       if (setting.marker && elementMatchedCriterion) {
+        addCssClass(elementMatchedCriterion, "listil-criterion-matched");
+        // 旧タイポクラス（互換のため併記）
         addCssClass(elementMatchedCriterion, "listil-critorion-matched");
         addCssClass(elementMatchedCriterion, setting.invertMarkerColor);
       }
@@ -316,17 +322,22 @@ export class ListFilter {
     }
 
     // 特殊条件のマーカー用
-    element.querySelectorAll(".listil-critorion-matched").forEach((el) => {
-      el.classList.remove(
-        "listil-critorion-matched",
-        "listil-custom-mark-red",
-        "listil-custom-mark-yellow",
-        "listil-custom-mark-green",
-        "listil-custom-mark-cyan",
-        "listil-custom-mark-blue",
-        "listil-custom-mark-purple"
-      );
-    });
+    element
+      .querySelectorAll(
+        ".listil-criterion-matched, .listil-critorion-matched"
+      )
+      .forEach((el) => {
+        el.classList.remove(
+          "listil-criterion-matched",
+          "listil-critorion-matched",
+          "listil-custom-mark-red",
+          "listil-custom-mark-yellow",
+          "listil-custom-mark-green",
+          "listil-custom-mark-cyan",
+          "listil-custom-mark-blue",
+          "listil-custom-mark-purple"
+        );
+      });
   }
 
   /**
