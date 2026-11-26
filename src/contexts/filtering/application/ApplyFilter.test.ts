@@ -96,6 +96,40 @@ describe("ListFilter", () => {
     }
   });
 
+  it("Marker OFF で項目ルート自身の特殊条件マーカーも消える", () => {
+    const items = Array.from(list.querySelectorAll("li"));
+    items[0].id = "50650001";
+    items[1].id = "50640000";
+
+    new ListFilter(list, {
+      name: "s1",
+      list: [
+        setting({
+          criterion: "*a:id >= 50650000",
+          marker: true,
+          markerColor: "listil-custom-mark-yellow",
+        }),
+      ],
+    }).apply();
+
+    expect(items[0].classList.contains("listil-custom-mark-yellow")).toBe(true);
+
+    new ListFilter(list, {
+      name: "s1",
+      list: [
+        setting({
+          criterion: "*a:id >= 50650000",
+          marker: false,
+        }),
+      ],
+    }).apply();
+
+    expect(items[0].classList.contains("listil-custom-mark-yellow")).toBe(
+      false
+    );
+    expect(items[0].classList.contains("listil-criterion-matched")).toBe(false);
+  });
+
   it("skips items that were originally display:none", () => {
     const items = Array.from(list.querySelectorAll("li"));
     items[1].style.display = "none";
