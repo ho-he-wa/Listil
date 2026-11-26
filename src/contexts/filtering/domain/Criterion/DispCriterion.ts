@@ -112,11 +112,12 @@ export class DispCriterion implements CriterionInterface {
     if (!targetTd) {
       return undefined;
     }
-    Logger.debug( "td", targetTd.textContent);
+    Logger.debug("td", targetTd.textContent);
     if (!this.matchValue(targetTd.textContent?.trim() ?? "")) {
-      Logger.debug( "matched:", targetTd.textContent);
+      Logger.debug("not matched:", targetTd.textContent);
       return undefined;
     }
+    Logger.debug("matched:", targetTd.textContent);
     return tdList[targetColIndex];
   }
 
