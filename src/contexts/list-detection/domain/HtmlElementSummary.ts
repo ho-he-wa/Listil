@@ -1,3 +1,4 @@
+import { Logger } from "@/shared/infrastructure/logging/Logger";
 type CountMap = Record<string, number>;
 
 /**
@@ -11,7 +12,7 @@ export class HtmlElementSummary {
     };
     const mostUsedTag = this.mostUsedTag();
     const mostUsedClass = this.mostUsedClass();
-    console.log("DEBUG", "summary", summary, mostUsedTag, mostUsedClass);
+    Logger.debug( "summary", summary, mostUsedTag, mostUsedClass);
   }
   private summaryCache:
     { tagCount: CountMap; classCount: CountMap } | undefined = undefined;

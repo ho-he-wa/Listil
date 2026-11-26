@@ -1,8 +1,9 @@
+import { Logger } from "@/shared/infrastructure/logging/Logger";
 import { NumberWithUnit } from "./NumberWithUnit";
 
 export class CriterionUtility {
   public match(a: string, operator: string, b: string): boolean {
-    console.log("DEBUG", `CriterionUtility('${a}', '${operator}', '${b}')`);
+    Logger.debug( `CriterionUtility('${a}', '${operator}', '${b}')`);
     const wkA = NumberWithUnit.of(a);
     const wkB = NumberWithUnit.of(b);
     if (!wkA || !wkB) {

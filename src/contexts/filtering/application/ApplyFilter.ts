@@ -1,3 +1,4 @@
+import { Logger } from "@/shared/infrastructure/logging/Logger";
 import { addCssClass } from "@/Dom/addCssClass";
 import { extractAttributeMaps } from "@/Dom/extractAttributeMaps";
 import { extractValidFormElements } from "@/Dom/extractValidFormElements";
@@ -44,11 +45,11 @@ export class ListFilter {
     };
     redrawOf(this.list, redrawOption)
       .edit((listElement) => {
-        console.time(timerName);
+        Logger.time(timerName);
         const items = ListFilter.findListItems(listElement);
-        console.timeLog(timerName);
+        Logger.timeLog(timerName);
         this.clear();
-        console.timeLog(timerName);
+        Logger.timeLog(timerName);
         items.forEach((item: HTMLElement) => {
           const textContent = item.textContent;
           this.settingList.list.forEach((setting, index) => {
@@ -56,7 +57,7 @@ export class ListFilter {
             this.applyToItem(item, textContent, setting, false);
           });
         });
-        console.timeEnd(timerName);
+        Logger.timeEnd(timerName);
       })
       .show();
   }

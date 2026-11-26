@@ -1,3 +1,4 @@
+import { Logger } from "@/shared/infrastructure/logging/Logger";
 /**
  * 単位あり数値
  */
@@ -21,7 +22,7 @@ export class NumberWithUnit {
     const regex = new RegExp(/(?<value>[+-]?\d+\.?\d*)\s*(?<unit>[\wμ]?\S*)?/u);
     // 3桁区切り文字(カンマ or 空白)を削除
     const matches = regex.exec(str.replaceAll(",", "").replaceAll(" ", ""));
-    console.log("DEBUG", `NumberWithUnit.of('${str}')`);
+    Logger.debug( `NumberWithUnit.of('${str}')`);
     if (matches == null || !matches.groups || !matches.groups.value) {
       return undefined;
     }

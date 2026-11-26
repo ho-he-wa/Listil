@@ -1,3 +1,4 @@
+import { Logger } from "@/shared/infrastructure/logging/Logger";
 import { getElementsByChildCount } from "@/Dom/getElementsByChildCount";
 import { isComputedInvisible } from "@/Dom/isComputedInvisible";
 import { isDisplayNone } from "@/Dom/isDisplayNone";
@@ -15,7 +16,7 @@ export const PseudoType = {
  * @param root - 探索の起点となるルート要素（デフォルトは document.body）
  */
 export function addPseudoType(root: Element = document.body): void {
-  console.time(`[DEBUG][TIMER] addPseudoType`);
+  Logger.time(`[DEBUG][TIMER] addPseudoType`);
   // 子要素要素数で評価
   const comExclud = [
     "link",
@@ -115,5 +116,5 @@ export function addPseudoType(root: Element = document.body): void {
       })
       .show();
   }
-  console.timeEnd(`[DEBUG][TIMER] addPseudoType`);
+  Logger.timeEnd(`[DEBUG][TIMER] addPseudoType`);
 }

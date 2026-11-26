@@ -1,3 +1,4 @@
+import { Logger } from "@/shared/infrastructure/logging/Logger";
 import { createElementByHtml } from "@/Dom/createElementByHtml";
 import { ListFilter } from "@/contexts/filtering/application/ApplyFilter";
 import { createListSettingStorageKey } from "@/contexts/list-settings/application/CreateStorageKey";
@@ -168,7 +169,7 @@ export class ControlFactory {
     settingSelect.addEventListener("change", () => {
       currentKey = settingSelect.value;
       const newSetting = listSetting.filterSettingSet[currentKey];
-      console.log("DEBUG", currentKey, newSetting);
+      Logger.debug( currentKey, newSetting);
       new ListFilter(list, newSetting).apply();
       refreshBasicControls(newSetting.list[0], currentKey);
     });

@@ -1,3 +1,4 @@
+import { Logger } from "@/shared/infrastructure/logging/Logger";
 import { CriterionInterface } from "./CriterionInterface";
 import { CriterionUtility } from "./CriterionUtility";
 
@@ -22,7 +23,7 @@ export class DispCriterion implements CriterionInterface {
   }
 
   public static from(str: string) {
-    console.log("DEBUG", `DispCriterion.from('${str}')`);
+    Logger.debug( `DispCriterion.from('${str}')`);
     const matches = str.match(
       /^(\*d:)(\S+?)\s*(\(\S*\))?\s*(==|!=|>=|<=|=|>|<)\s*(.+)/
     );
@@ -42,7 +43,7 @@ export class DispCriterion implements CriterionInterface {
   }
 
   public findIn(element: HTMLElement): HTMLElement | undefined {
-    console.log("DEBUG", `DispCriterion.findIn(...)`);
+    Logger.debug( `DispCriterion.findIn(...)`);
     if (element instanceof HTMLTableRowElement) {
       // table要素に遡り、thを検索。this.hintが部分一致するthの列順番を導出。element(=tr)のうち該当する列順番を抽出して評価する。
       const targetColIndex = this.matchedThIndex(element);
@@ -73,9 +74,9 @@ export class DispCriterion implements CriterionInterface {
         return a.text.length - b.text.length;
       });
     for (const item of matchedDescendants) {
-      console.log("DEBUG", "not td", item.text);
+      Logger.debug( "not td", item.text);
       if (this.matchValue(item.text)) {
-        console.log("DEBUG", "matched:", item.text);
+        Logger.debug( "matched:", item.text);
         return item.el;
       }
     }
@@ -111,9 +112,9 @@ export class DispCriterion implements CriterionInterface {
     if (!targetTd) {
       return undefined;
     }
-    console.log("DEBUG", "td", targetTd.textContent);
+    Logger.debug( "td", targetTd.textContent);
     if (!this.matchValue(targetTd.textContent?.trim() ?? "")) {
-      console.log("DEBUG", "matched:", targetTd.textContent);
+      Logger.debug( "matched:", targetTd.textContent);
       return undefined;
     }
     return tdList[targetColIndex];

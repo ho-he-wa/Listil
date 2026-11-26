@@ -1,3 +1,4 @@
+import { Logger } from "@/shared/infrastructure/logging/Logger";
 import { AttrCriterion } from "./AttrCriterion";
 import { CriterionInterface } from "./CriterionInterface";
 import { DispCriterion } from "./DispCriterion";
@@ -11,7 +12,7 @@ import { SelectorCriterion } from "./SelectorCriterion";
 export class CriterionFactory {
   public constructor() {}
   public create(str: string): CriterionInterface {
-    console.log("DEBUG", `CriteriaFactory.create('${str}')`);
+    Logger.debug( `CriteriaFactory.create('${str}')`);
     switch (true) {
       case str.startsWith("*a:"):
         return AttrCriterion.from(str);

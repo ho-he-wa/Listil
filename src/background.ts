@@ -1,3 +1,4 @@
+import { Logger } from "@/shared/infrastructure/logging/Logger";
 chrome.runtime.onInstalled.addListener(() => {
-  console.log("[DEBUG] Extension installed");
+  Logger.debug("[DEBUG] Extension installed");
 });

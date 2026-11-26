@@ -1,3 +1,4 @@
+import { Logger } from "@/shared/infrastructure/logging/Logger";
 import { controlsRoot } from "@/ui/content/views/controlsRoot";
 import { ControlFactory } from "@/ui/content/ControlFactory";
 import { findAncestorWithId } from "@/Dom/findAncestorWithId";
@@ -23,7 +24,7 @@ import { cleanUrl } from "@/shared/domain/CleanUrl";
 import { PageSettingManager } from "@/contexts/page-policy/infrastructure/PageSettingRepository";
 import type { PageSetting } from "@/contexts/page-policy/domain/PageSetting";
 
-console.log("[DEBUG] Content script loaded (mark.js version)");
+Logger.debug("[DEBUG] Content script loaded (mark.js version)");
 
 /**
  * スタイル追加（mark.js用、表示制御用）
@@ -75,11 +76,11 @@ async function loadListSettings(
   skipReload: boolean = false,
   timerName = `[DEBUG][TIMER]${Math.random().toString(36)} loadListSettings`
 ) {
-  console.time(timerName);
+  Logger.time(timerName);
   const contentContainers = findContentContainers();
   const finder = new ListFinder(contentContainers);
   const lists = finder.findLists();
-  console.timeEnd(timerName);
+  Logger.timeEnd(timerName);
 
   for (const list of lists) {
     // 保存済のリスト設定をロードする。なければデフォルト設定を用いる。既にロードしている場合は基本的に設定リロードはスキップする(オプション次第)
@@ -114,9 +115,9 @@ async function addListilControlsToLists(
     36
   )} addListilControlsToLists`
 ) {
-  console.time(timerName);
+  Logger.time(timerName);
   injectStyles();
-  console.timeLog(timerName);
+  Logger.timeLog(timerName);
   const contentContainers = findContentContainers();
   contentContainers.forEach((container) => {
     addPseudoType(container);
@@ -124,10 +125,10 @@ async function addListilControlsToLists(
   contentContainers.forEach((container) => {
     assignIdToListElements(container);
   });
-  console.timeLog(timerName);
+  Logger.timeLog(timerName);
   const finder = new ListFinder(contentContainers);
   const lists = finder.findLists();
-  console.timeLog(timerName);
+  Logger.timeLog(timerName);
 
   await loadListSettings(skipReload);
 
@@ -162,7 +163,7 @@ async function addListilControlsToLists(
       // データ仕様変更を考慮してデフォルト設定とマージ
       return { ...defaultSetting, ...setting };
     });
-    console.log(`[DEBUG]`, `Loaded setting`, restoredSettingList);
+    Logger.debug(`[DEBUG]`, `Loaded setting`, restoredSettingList);
 
     const rootDiv = controlsRoot();
 
@@ -205,7 +206,7 @@ async function addListilControlsToLists(
     // リストのフィルターを適用
     new ListFilter(list, restoredSettingList).apply();
   });
-  console.timeEnd(timerName);
+  Logger.timeEnd(timerName);
 }
 
 /**
@@ -239,17 +240,17 @@ async function initialize(
   skipReload: boolean = false,
   timerName = `[DEBUG][TIMER]${Math.random().toString(36)} initialize`
 ) {
-  console.time(timerName);
+  Logger.time(timerName);
   const globalSetting = await globalSettingManager.load();
   const pageSetting = await pageSettingManager.findByUrl(
     cleanUrl(location.href)
   );
-  console.log("DEBUG", "loaded globalSetting: ", globalSetting);
-  console.log("DEBUG", "loaded pageSetting: ", pageSetting);
+  Logger.debug( "loaded globalSetting: ", globalSetting);
+  Logger.debug( "loaded pageSetting: ", pageSetting);
   if (resolveEnabled(pageSetting, globalSetting)) {
     await addListilControlsToLists(skipReload);
   }
-  console.timeEnd(timerName);
+  Logger.timeEnd(timerName);
 }
 
 // --- 実行 ---
@@ -322,30 +323,29 @@ if (monitorByMutationObserver) {
       queue.run(async () => {
         let shouldRefresh = false;
         for (const mutation of mutationsList) {
-          console.log("DEBUG", "mutation", mutation.target.nodeName, mutation);
+          Logger.debug( "mutation", mutation.target.nodeName, mutation);
           const preFiltered = Array.from(mutation.addedNodes)
             .filter((node) => node instanceof HTMLElement)
             .filter((node) => node.nodeType === Node.ELEMENT_NODE)
             .filter((node) => node.firstChild);
           for (const node of preFiltered) {
-            console.log("DEBUG", "mutation node", node.nodeName, node);
+            Logger.debug( "mutation node", node.nodeName, node);
             if (!(node.firstChild instanceof HTMLElement)) {
               continue;
             }
             if (isComputedInvisible(node)) {
               // 非表示部分の変化は影響がないので無視
-              console.log("DEBUG", "This element is invisible.");
+              Logger.debug( "This element is invisible.");
               continue;
             }
             if (isListilElement(node)) {
               // Listil要素であれば無視
-              console.log("DEBUG", "This element is inside a Listil element.");
+              Logger.debug( "This element is inside a Listil element.");
               continue;
             }
             if (insideOfListilListItem(node)) {
               // コントロール設定済のListilリストの要素配下であれば無視
-              console.log(
-                "DEBUG",
+              Logger.debug(
                 "This element is inside a list item element with Listil controls."
               );
               continue;
@@ -353,8 +353,7 @@ if (monitorByMutationObserver) {
             const closestList = insideOfListilList(node);
             if (closestList) {
               // コントロール設定済のListilリストの追加要素配下であればpseudoTypeを設定
-              console.log(
-                "DEBUG",
+              Logger.debug(
                 "This element is inside a list element with Listil controls. But inside a new list element."
               );
               addPseudoType(closestList.parentElement!);
@@ -362,15 +361,14 @@ if (monitorByMutationObserver) {
             }
             if (node.querySelector('[class*="listil-"]')) {
               // [ ] この判定の理由不明。不要であれば削除する
-              console.log("DEBUG", "This element is ......................");
+              Logger.debug( "This element is ......................");
               continue;
             }
             if (node.querySelector("[data-listil-checked]")) {
-              console.log("DEBUG", "This Element has already checked.");
+              Logger.debug( "This Element has already checked.");
               continue;
             }
-            console.log(
-              "DEBUG",
+            Logger.debug(
               "This element requires a refresh.",
               node.tagName
             );
@@ -382,8 +380,7 @@ if (monitorByMutationObserver) {
         if (shouldRefresh && document.body.dataset.listilCnt === `${cnt}`) {
           cnt++;
           // コントロールを削除
-          console.log(
-            "DEBUG",
+          Logger.debug(
             " DOM change detected. Executing cleanup and re-add controls...",
             cnt
           );
