@@ -2,7 +2,8 @@
  * 指定要素配下の要素の data-* 属性および任意の指定属性を抽出して
  * 属性名 → 属性値 の Map の配列を返す。
  *
- * - 同名がある場合は1つのみ抽出
+ * - ルート要素自身も含める
+ * - 同名がある場合は1つのみ抽出（要素ごと）
  * @param root - 探索対象のルート要素
  * @param targetAttributes - 抽出対象とする追加属性（例：['href', 'src']）
  * @returns Map<string, string>[] - 属性名をキー、属性値を値とするMapの配列
@@ -12,7 +13,10 @@ export function extractAttributeMaps(
   targetAttributes: string[] = ["href"]
 ): Map<string, string>[] {
   const result: Map<string, string>[] = [];
-  const elements = root.querySelectorAll<HTMLElement>("*");
+  const elements: Element[] = [
+    root,
+    ...Array.from(root.querySelectorAll("*")),
+  ];
   elements.forEach((el) => {
     // data-* 属性と指定されたその他の属性を抽出
     const item = new Map<string, string>();

@@ -38,11 +38,22 @@ export class SelectorCriterion {
   }
 
   public findIn(element: HTMLElement): HTMLElement | undefined {
-    const elements = Array.from(element.querySelectorAll(this.selector)).filter(
-      (el) => el instanceof HTMLElement
-    );
-    const found = Array.from(elements).filter((element) => {
-      return this.matchValue(element.textContent);
+    const elements: HTMLElement[] = [];
+    try {
+      if (element.matches(this.selector)) {
+        elements.push(element);
+      }
+    } catch {
+      // 不正セレクタは子孫探索にも使えないので空のまま
+      return undefined;
+    }
+    for (const el of Array.from(element.querySelectorAll(this.selector))) {
+      if (el instanceof HTMLElement) {
+        elements.push(el);
+      }
+    }
+    const found = elements.filter((el) => {
+      return this.matchValue(el.textContent ?? "");
     });
     return found.length > 0 ? found[0] : undefined;
   }

@@ -59,15 +59,30 @@ export class InputCriterion implements CriterionInterface {
   }
 
   public findIn(element: HTMLElement): HTMLElement | undefined {
-    const found = Array.from(element.querySelectorAll(`[name="${this.name}"]`))
-      .filter(
-        (el) =>
-          el instanceof HTMLInputElement ||
+    const isNamedControl = (
+      el: Element
+    ): el is HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement => {
+      return (
+        (el instanceof HTMLInputElement ||
           el instanceof HTMLSelectElement ||
-          el instanceof HTMLTextAreaElement
-      )
-      .find((el) => this.matchValue(el.value));
-    return found;
+          el instanceof HTMLTextAreaElement) &&
+        el.name === this.name
+      );
+    };
+    const candidates: Array<
+      HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+    > = [];
+    if (isNamedControl(element)) {
+      candidates.push(element);
+    }
+    for (const el of Array.from(
+      element.querySelectorAll(`[name="${this.name}"]`)
+    )) {
+      if (isNamedControl(el)) {
+        candidates.push(el);
+      }
+    }
+    return candidates.find((el) => this.matchValue(el.value));
   }
 
   public matchValue(value: string): boolean {

@@ -73,4 +73,29 @@ describe("evaluateItemMatch", () => {
     );
     expect(result.match).toBe(true);
   });
+
+  it("ルート自身の属性値でマッチする", () => {
+    const item = document.createElement("li");
+    item.setAttribute("data-label", "secret");
+    item.textContent = "visible";
+    const result = evaluateItemMatch(
+      item,
+      "visible",
+      setting({ regex: /secret/ })
+    );
+    expect(result.match).toBe(true);
+  });
+
+  it("name/id のない input の値でマッチする", () => {
+    const item = document.createElement("li");
+    const input = document.createElement("input");
+    input.value = "secret-token";
+    item.appendChild(input);
+    const result = evaluateItemMatch(
+      item,
+      "visible",
+      setting({ regex: /secret-token/ })
+    );
+    expect(result.match).toBe(true);
+  });
 });
