@@ -1,9 +1,10 @@
 /**
  * @vitest-environment jsdom
  */
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defaultSetting } from "@/contexts/list-settings/domain/FilterSetting";
 import type { FilterSettingInterface } from "@/contexts/list-settings/domain/FilterSetting";
+import { MarkLite } from "../infrastructure/MarkLite";
 import { ListFilter } from "./ApplyFilter";
 
 function setting(
@@ -142,5 +143,71 @@ describe("ListFilter", () => {
 
     expect(items[1].dataset.ignore).toBe("yes");
     expect(items[1].classList.contains("listil-highlight-item")).toBe(false);
+  });
+});
+
+describe("ListFilter.clear の Highlight スコープ", () => {
+  class FakeHighlight {
+    private ranges = new Set<Range>();
+    add(range: Range) {
+      this.ranges.add(range);
+    }
+    delete(range: Range) {
+      this.ranges.delete(range);
+    }
+    get size() {
+      return this.ranges.size;
+    }
+  }
+
+  beforeEach(() => {
+    document.body.innerHTML = "";
+    const registry = new Map<string, FakeHighlight>();
+    vi.stubGlobal("Highlight", FakeHighlight);
+    vi.stubGlobal("CSS", {
+      highlights: {
+        get: (name: string) => registry.get(name),
+        set: (name: string, highlight: FakeHighlight) => {
+          registry.set(name, highlight);
+        },
+        delete: (name: string) => registry.delete(name),
+      },
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("clear は他リストの MarkLite ハイライトを消さない", () => {
+    const listA = document.createElement("ul");
+    listA.innerHTML = "<li>apple</li><li>x</li><li>y</li>";
+    const listB = document.createElement("ul");
+    listB.innerHTML = "<li>apple</li><li>x</li><li>y</li>";
+    document.body.append(listA, listB);
+
+    const settingList = {
+      name: "s",
+      list: [
+        setting({
+          regex: /apple/i,
+          marker: true,
+          markerColor: "listil-custom-mark-yellow",
+        }),
+      ],
+    };
+    new ListFilter(listA, settingList).apply();
+    new ListFilter(listB, settingList).apply();
+
+    expect(
+      CSS.highlights.get("listil-custom-mark-yellow")?.size
+    ).toBeGreaterThan(0);
+
+    new ListFilter(listA, settingList).clear();
+
+    expect(
+      CSS.highlights.get("listil-custom-mark-yellow")?.size
+    ).toBeGreaterThan(0);
+    MarkLite.create(listB.querySelector("li")!).unmark();
   });
 });

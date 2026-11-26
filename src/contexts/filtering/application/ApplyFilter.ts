@@ -21,7 +21,6 @@ const defaultCreateMarker: MarkerFactory = MarkLite.create;
 export class ListFilter {
   private list: HTMLElement;
   private settingList: FilterSettingList;
-  private listSettingId: string | undefined;
   private createMarker: MarkerFactory;
 
   /**
@@ -37,7 +36,6 @@ export class ListFilter {
   ) {
     this.list = list;
     this.settingList = settingList;
-    this.listSettingId = list.dataset.listSettingId;
     this.createMarker = createMarker;
   }
 
@@ -73,17 +71,13 @@ export class ListFilter {
   }
 
   /**
-   * リストのフィルターをクリア
+   * リストのフィルターをクリア（このリストの項目のみ。他リストの Highlight は触らない）
    */
   public clear(): void {
     const items = ListFilter.findListItems(this.list);
     items.forEach((item) => {
       this.removeMarkers(item);
     });
-    // 所有情報を失った CSS Highlight の残骸も消す（Marker OFF なのに残る現象の防止）
-    if (this.createMarker === defaultCreateMarker) {
-      MarkLite.clearAllListilHighlights();
-    }
     items.forEach((item) => {
       this.removeHighlight(item);
     });
@@ -323,7 +317,6 @@ export class ListFilter {
    * ハイライトを削除
    */
   private removeHighlight(element: HTMLElement): void {
-    if (!this.listSettingId) return;
     if (!element.classList.contains("listil-highlight-item")) {
       return;
     }
