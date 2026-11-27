@@ -18,13 +18,16 @@ export type ListDomObserverDeps = {
 };
 
 function isListilUiNode(node: HTMLElement): boolean {
+  if (node.id === "listil-dock-host") {
+    return true;
+  }
   if (node.classList.contains("listil-root")) {
     return true;
   }
   if (node.classList.contains("listil-td-inner")) {
     return true;
   }
-  if (node.closest(".listil-root")) {
+  if (node.closest("#listil-dock-host, .listil-root")) {
     return true;
   }
   return false;

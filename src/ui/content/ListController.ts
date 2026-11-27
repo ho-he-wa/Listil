@@ -19,6 +19,34 @@ import {
 } from "./listDomObserverGuard";
 import { controlsRoot } from "./views/controlsRoot";
 
+const DOCK_HOST_ID = "listil-dock-host";
+
+function ensureDockHost(): HTMLElement {
+  let host = document.getElementById(DOCK_HOST_ID);
+  if (host) {
+    return host;
+  }
+  host = document.createElement("div");
+  host.id = DOCK_HOST_ID;
+  host.className = "listil-dock-host";
+  (document.body ?? document.documentElement).appendChild(host);
+  return host;
+}
+
+function removeDockHostIfEmpty(): void {
+  const host = document.getElementById(DOCK_HOST_ID);
+  if (host && host.childElementCount === 0) {
+    host.remove();
+  }
+}
+
+function flashListFocus(list: HTMLElement): void {
+  list.classList.add("listil-list-focus");
+  window.setTimeout(() => {
+    list.classList.remove("listil-list-focus");
+  }, 1200);
+}
+
 /**
  * 1 リスト分のコントロールとフィルタ状態を保持する。
  */
@@ -26,6 +54,7 @@ export class ListController {
   private listVisible = true;
   private readonly originalDisplay: string;
   currentKey = "setting1";
+  private unbindHover: (() => void) | undefined;
 
   constructor(
     readonly list: HTMLElement,
@@ -53,15 +82,28 @@ export class ListController {
     return this.listVisible;
   }
 
+  bindHoverActivate(onActivate: () => void): void {
+    this.unbindHover?.();
+    const handler = () => onActivate();
+    this.list.addEventListener("pointerenter", handler);
+    this.unbindHover = () => {
+      this.list.removeEventListener("pointerenter", handler);
+    };
+  }
+
   dispose(): void {
     runIgnoringListDomObserver(() => {
+      this.unbindHover?.();
+      this.unbindHover = undefined;
       new ListFilter(this.list, {
         name: "dispose",
         list: [defaultSetting],
       }).clear();
       this.list.style.display = this.originalDisplay;
+      this.list.classList.remove("listil-list-focus");
       delete this.list.dataset.listilOwned;
       this.rootDiv.remove();
+      removeDockHostIfEmpty();
     });
   }
 
@@ -72,9 +114,11 @@ export class ListController {
 
 /**
  * ページ上の管理中リストのレジストリ。
+ * ドックは常に最大1本表示。リストへのホバーで対象を切替え、外れても維持する。
  */
 export class ListControllerRegistry {
   private readonly byId = new Map<string, ListController>();
+  private activeId: string | undefined;
 
   get(listId: string): ListController | undefined {
     return this.byId.get(listId);
@@ -94,6 +138,11 @@ export class ListControllerRegistry {
   /** テスト用 */
   size(): number {
     return this.byId.size;
+  }
+
+  /** テスト用: いまドックに出しているリスト ID */
+  getActiveId(): string | undefined {
+    return this.activeId;
   }
 
   findManagedListAncestor(node: Node): HTMLElement | undefined {
@@ -145,10 +194,11 @@ export class ListControllerRegistry {
 
       for (const [id, controller] of [...this.byId.entries()]) {
         if (!seenIds.has(id) || !controller.isConnected()) {
-          controller.dispose();
-          this.byId.delete(id);
+          this.disposeController(id, controller);
         }
       }
+
+      this.ensureActiveVisible();
     });
   }
 
@@ -162,10 +212,10 @@ export class ListControllerRegistry {
 
   disposeAll(): void {
     runIgnoringListDomObserver(() => {
-      for (const controller of [...this.byId.values()]) {
-        controller.dispose();
+      for (const [id, controller] of [...this.byId.entries()]) {
+        this.disposeController(id, controller);
       }
-      this.byId.clear();
+      this.activeId = undefined;
       MarkLite.clearAllListilHighlights();
     });
   }
@@ -173,9 +223,46 @@ export class ListControllerRegistry {
   disposeDisconnected(): void {
     for (const [id, controller] of [...this.byId.entries()]) {
       if (!controller.isConnected()) {
-        controller.dispose();
-        this.byId.delete(id);
+        this.disposeController(id, controller);
       }
+    }
+    this.ensureActiveVisible();
+  }
+
+  /** ホバー／初回 attach でドック対象を切替える。外れてもクリアしない。 */
+  setActive(listId: string): void {
+    if (!this.byId.has(listId)) {
+      return;
+    }
+    if (this.activeId === listId) {
+      this.syncDockVisibility();
+      return;
+    }
+    this.activeId = listId;
+    this.syncDockVisibility();
+  }
+
+  private syncDockVisibility(): void {
+    for (const [id, controller] of this.byId) {
+      controller.rootDiv.hidden = id !== this.activeId;
+    }
+  }
+
+  private ensureActiveVisible(): void {
+    if (this.activeId && this.byId.has(this.activeId)) {
+      this.syncDockVisibility();
+      return;
+    }
+    const first = this.byId.keys().next().value as string | undefined;
+    this.activeId = first;
+    this.syncDockVisibility();
+  }
+
+  private disposeController(id: string, controller: ListController): void {
+    controller.dispose();
+    this.byId.delete(id);
+    if (this.activeId === id) {
+      this.activeId = undefined;
     }
   }
 
@@ -202,6 +289,14 @@ export class ListControllerRegistry {
 
     const rootDiv = controlsRoot();
     const controller = new ListController(list, rootDiv, listSetting);
+
+    const dockLabel = rootDiv.querySelector<HTMLElement>(
+      '[data-name="listil-dock-label"]'
+    );
+    if (dockLabel) {
+      dockLabel.textContent = list.id || "list";
+      dockLabel.title = list.id || "";
+    }
 
     const controls = await new ControlFactory({
       applyFilter: (targetList, settingList) => {
@@ -238,11 +333,24 @@ export class ListControllerRegistry {
       toggleControlsBtn.textContent = controlsVisible
         ? "Hide Controls"
         : "Show Controls";
+      if (controlsVisible) {
+        flashListFocus(list);
+      }
     });
 
-    list.parentNode!.insertBefore(rootDiv, list);
-    controller.reapply();
+    ensureDockHost().appendChild(rootDiv);
     this.byId.set(list.id, controller);
+    controller.bindHoverActivate(() => {
+      this.setActive(list.id);
+    });
+
+    if (!this.activeId) {
+      this.setActive(list.id);
+    } else {
+      rootDiv.hidden = true;
+    }
+
+    controller.reapply();
   }
 }
 

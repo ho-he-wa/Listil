@@ -78,6 +78,49 @@ describe("ListControllerRegistry", () => {
     expect(registry.size()).toBe(1);
   });
 
+  it("通常コントローラはリスト直前ではなく dock host に付く", async () => {
+    main.innerHTML = `<ul>${makeLis(10)}</ul>`;
+    await registry.reconcile(session);
+    const list = main.querySelector("ul")!;
+    const root = document.querySelector(".listil-root.listil-dock");
+    expect(root).not.toBeNull();
+    expect(root!.parentElement?.id).toBe("listil-dock-host");
+    expect(list.previousElementSibling).not.toBe(root);
+  });
+
+  it("複数リストではホバーでドック対象が切り替わり、外れても維持する", async () => {
+    main.innerHTML = `
+      <ul id="a">${makeLis(10)}</ul>
+      <ul id="b">${makeLis(10)}</ul>
+    `;
+    // assignListIds が id を付ける前に固定したいので、検出後に参照する
+    await registry.reconcile(session);
+    expect(registry.size()).toBe(2);
+
+    const lists = Array.from(main.querySelectorAll("ul"));
+    expect(lists).toHaveLength(2);
+    const [listA, listB] = lists;
+    const rootA = registry.getByElement(listA)!.rootDiv;
+    const rootB = registry.getByElement(listB)!.rootDiv;
+
+    expect(rootA.hidden || rootB.hidden).toBe(true);
+    expect(rootA.hidden && rootB.hidden).toBe(false);
+
+    listB.dispatchEvent(new Event("pointerenter"));
+    expect(registry.getActiveId()).toBe(listB.id);
+    expect(rootB.hidden).toBe(false);
+    expect(rootA.hidden).toBe(true);
+
+    listB.dispatchEvent(new Event("pointerleave"));
+    expect(registry.getActiveId()).toBe(listB.id);
+    expect(rootB.hidden).toBe(false);
+
+    listA.dispatchEvent(new Event("pointerenter"));
+    expect(registry.getActiveId()).toBe(listA.id);
+    expect(rootA.hidden).toBe(false);
+    expect(rootB.hidden).toBe(true);
+  });
+
   it("項目追加後の reapply で新規 li に効果が付く", async () => {
     main.innerHTML = `<ul>${makeLis(10)}</ul>`;
     await registry.reconcile(session);
