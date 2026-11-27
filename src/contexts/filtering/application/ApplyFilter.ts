@@ -139,18 +139,22 @@ export class ListFilter {
     // 表示リセット
     reset && this.resetItem(item);
 
-    const { elementMatchedCriterion, isMatchedTarget, isNotMatchedTarget } =
+    const { matchedElement, source, isMatchedTarget, isNotMatchedTarget } =
       evaluateItemMatch(item, text, setting);
+
+    // 特殊条件ヒット時は従来どおりヒット要素に色クラス（criterion）。将来 source 別に印を振り分ける。
+    const criterionHitElement =
+      source === "criterion" ? matchedElement : undefined;
 
     if (isMatchedTarget) {
       if (setting.highlight) {
         this.applyHighlight(item);
       }
-      if (setting.marker && elementMatchedCriterion) {
-        addCssClass(elementMatchedCriterion, "listil-criterion-matched");
+      if (setting.marker && criterionHitElement) {
+        addCssClass(criterionHitElement, "listil-criterion-matched");
         // 旧タイポクラス（互換のため併記）
-        addCssClass(elementMatchedCriterion, "listil-critorion-matched");
-        addCssClass(elementMatchedCriterion, setting.markerColor);
+        addCssClass(criterionHitElement, "listil-critorion-matched");
+        addCssClass(criterionHitElement, setting.markerColor);
       }
       if (setting.marker) {
         // NOTE : DOM構造が変化するフィルタはマーカーより前で行う必要あり。マーカー後にDOM構造が変化するとマーカーが正常に描画されない
@@ -158,11 +162,11 @@ export class ListFilter {
       }
     }
     if (isNotMatchedTarget) {
-      if (setting.marker && elementMatchedCriterion) {
-        addCssClass(elementMatchedCriterion, "listil-criterion-matched");
+      if (setting.marker && criterionHitElement) {
+        addCssClass(criterionHitElement, "listil-criterion-matched");
         // 旧タイポクラス（互換のため併記）
-        addCssClass(elementMatchedCriterion, "listil-critorion-matched");
-        addCssClass(elementMatchedCriterion, setting.invertMarkerColor);
+        addCssClass(criterionHitElement, "listil-critorion-matched");
+        addCssClass(criterionHitElement, setting.invertMarkerColor);
       }
       if (setting.grayOut) {
         addCssClass(item, "listil-grayout");

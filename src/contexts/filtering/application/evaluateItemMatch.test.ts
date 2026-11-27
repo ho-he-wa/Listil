@@ -30,6 +30,8 @@ describe("evaluateItemMatch", () => {
       setting({ regex: /world/ })
     );
     expect(result.match).toBe(true);
+    expect(result.source).toBe("text");
+    expect(result.matchedElement).toBe(item);
     expect(result.isMatchedTarget).toBe(true);
     expect(result.isNotMatchedTarget).toBe(false);
   });
@@ -43,6 +45,8 @@ describe("evaluateItemMatch", () => {
       setting({ regex: /world/, invertMatch: true })
     );
     expect(result.match).toBe(false);
+    expect(result.source).toBeUndefined();
+    expect(result.matchedElement).toBeUndefined();
     expect(result.isMatchedTarget).toBe(true);
     expect(result.isNotMatchedTarget).toBe(false);
   });
@@ -59,6 +63,8 @@ describe("evaluateItemMatch", () => {
       setting({ regex: /secret-token/ })
     );
     expect(result.match).toBe(true);
+    expect(result.source).toBe("form");
+    expect(result.matchedElement).toBe(input);
   });
 
   it("子孫要素の属性値でマッチする", () => {
@@ -72,6 +78,8 @@ describe("evaluateItemMatch", () => {
       setting({ regex: /alpha/ })
     );
     expect(result.match).toBe(true);
+    expect(result.source).toBe("attribute");
+    expect(result.matchedElement).toBe(child);
   });
 
   it("ルート自身の属性値でマッチする", () => {
@@ -84,6 +92,8 @@ describe("evaluateItemMatch", () => {
       setting({ regex: /secret/ })
     );
     expect(result.match).toBe(true);
+    expect(result.source).toBe("attribute");
+    expect(result.matchedElement).toBe(item);
   });
 
   it("name/id のない input の値でマッチする", () => {
@@ -97,5 +107,21 @@ describe("evaluateItemMatch", () => {
       setting({ regex: /secret-token/ })
     );
     expect(result.match).toBe(true);
+    expect(result.source).toBe("form");
+    expect(result.matchedElement).toBe(input);
+  });
+
+  it("特殊条件ヒットでは source が criterion になる", () => {
+    const item = document.createElement("li");
+    item.id = "50650001";
+    item.textContent = "x";
+    const result = evaluateItemMatch(
+      item,
+      "x",
+      setting({ criterion: "*a:id >= 50650000" })
+    );
+    expect(result.match).toBe(true);
+    expect(result.source).toBe("criterion");
+    expect(result.matchedElement).toBe(item);
   });
 });

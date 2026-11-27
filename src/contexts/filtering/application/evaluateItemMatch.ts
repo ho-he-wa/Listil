@@ -1,14 +1,29 @@
 import { CriterionFactory } from "../domain/Criterion/CriterionFactory";
-import { extractAttributeMaps } from "@/Dom/extractAttributeMaps";
 import { extractValidFormElements } from "@/Dom/extractValidFormElements";
 import type { FilterSettingInterface } from "@/contexts/list-settings/domain/FilterSetting";
 
+/**
+ * 何でヒットしたか。将来の可視／非表示テキスト分割に備え、いまの textContent 一致は `text`。
+ */
+export type ItemMatchSource = "text" | "form" | "attribute" | "criterion";
+
 export type ItemMatchResult = {
   match: boolean;
-  elementMatchedCriterion: HTMLElement | undefined;
+  /** 未ヒット時は undefined */
+  source: ItemMatchSource | undefined;
+  /**
+   * ヒットに紐づく要素。
+   * - criterion: findIn が返した要素
+   * - form: 値が一致したコントロール
+   * - attribute: 属性を持つ要素
+   * - text: 項目ルート（textContent 全体一致のため）
+   */
+  matchedElement: HTMLElement | undefined;
   isMatchedTarget: boolean;
   isNotMatchedTarget: boolean;
 };
+
+const ATTRIBUTE_MATCH_EXTRAS = ["href", "src"] as const;
 
 /**
  * リスト項目に対するマッチ判定（副作用なしの判定部分）。
@@ -20,31 +35,42 @@ export function evaluateItemMatch(
   setting: FilterSettingInterface
 ): ItemMatchResult {
   let match = false;
-  if (setting.regex) {
-    match = text.match(setting.regex) !== null;
+  let source: ItemMatchSource | undefined;
+  let matchedElement: HTMLElement | undefined;
+
+  if (setting.regex && text.match(setting.regex) !== null) {
+    match = true;
+    source = "text";
+    matchedElement = item;
   }
 
-  let elementMatchedCriterion: HTMLElement | undefined;
   if (setting.criterion) {
     const criterion = new CriterionFactory().create(setting.criterion);
-    elementMatchedCriterion = criterion.findIn(item) ?? undefined;
-    match = !!elementMatchedCriterion;
+    const found = criterion.findIn(item) ?? undefined;
+    match = !!found;
+    source = match ? "criterion" : undefined;
+    matchedElement = found;
   }
 
   if (!match && setting.regex) {
     const formElements = extractValidFormElements(item, true);
-    match = Array.from(formElements).some(([, formElement]) => {
-      return formElement.value?.match(setting.regex!) !== null;
-    });
+    for (const [, formElement] of formElements) {
+      if (formElement.value?.match(setting.regex) != null) {
+        match = true;
+        source = "form";
+        matchedElement = formElement;
+        break;
+      }
+    }
   }
 
   if (!match && setting.regex) {
-    const attributeMaps = extractAttributeMaps(item);
-    match = attributeMaps.some((attributeMap) => {
-      return Array.from(attributeMap).some(([, attribute]) => {
-        return attribute.match(setting.regex!) !== null;
-      });
-    });
+    const hit = findAttributeMatch(item, setting.regex);
+    if (hit) {
+      match = true;
+      source = "attribute";
+      matchedElement = hit;
+    }
   }
 
   const regexOrCriterion = setting.regex || setting.criterion;
@@ -61,8 +87,34 @@ export function evaluateItemMatch(
 
   return {
     match,
-    elementMatchedCriterion,
+    source,
+    matchedElement,
     isMatchedTarget,
     isNotMatchedTarget,
   };
+}
+
+/** extractAttributeMaps と同じ対象属性で、ヒットした要素を返す */
+function findAttributeMatch(
+  item: HTMLElement,
+  regex: RegExp
+): HTMLElement | undefined {
+  const elements: Element[] = [item, ...Array.from(item.querySelectorAll("*"))];
+  for (const el of elements) {
+    if (!(el instanceof HTMLElement)) {
+      continue;
+    }
+    for (const attr of Array.from(el.attributes)) {
+      const isTarget =
+        attr.name.startsWith("data-") ||
+        (ATTRIBUTE_MATCH_EXTRAS as readonly string[]).includes(attr.name);
+      if (!isTarget) {
+        continue;
+      }
+      if (attr.value.match(regex) != null) {
+        return el;
+      }
+    }
+  }
+  return undefined;
 }
