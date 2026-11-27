@@ -1,4 +1,4 @@
-import { Logger } from "@/shared/infrastructure/logging/Logger";
+// service worker は共有 chunk の import を避け、単体で動くようにする
 chrome.runtime.onInstalled.addListener(() => {
-  Logger.debug("[DEBUG] Extension installed");
+  console.debug("[DEBUG] Extension installed");
 });

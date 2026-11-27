@@ -5,7 +5,8 @@
   "description": "A utility for lists that can apply patterns to highlight, gray out, or hide entries.",
   "permissions": ["storage", "tabs", "scripting"],
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.js",
+    "type": "module"
   },
   "options_page": "dashboard.html",
   "web_accessible_resources": [
