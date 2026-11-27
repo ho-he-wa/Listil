@@ -119,6 +119,8 @@ export class ListController {
 export class ListControllerRegistry {
   private readonly byId = new Map<string, ListController>();
   private activeId: string | undefined;
+  /** 見た目は1本なので、コントロール展開は全ドック共通 */
+  private controlsExpanded = false;
 
   get(listId: string): ListController | undefined {
     return this.byId.get(listId);
@@ -216,8 +218,45 @@ export class ListControllerRegistry {
         this.disposeController(id, controller);
       }
       this.activeId = undefined;
+      this.controlsExpanded = false;
       MarkLite.clearAllListilHighlights();
     });
+  }
+
+  /** テスト用 */
+  isControlsExpanded(): boolean {
+    return this.controlsExpanded;
+  }
+
+  toggleControlsExpanded(): boolean {
+    this.controlsExpanded = !this.controlsExpanded;
+    this.syncControlsExpanded();
+    if (this.controlsExpanded && this.activeId) {
+      const active = this.byId.get(this.activeId);
+      if (active) {
+        flashListFocus(active.list);
+      }
+    }
+    return this.controlsExpanded;
+  }
+
+  private syncControlsExpanded(): void {
+    for (const controller of this.byId.values()) {
+      const controls = controller.rootDiv.querySelector<HTMLElement>(
+        ".listil-controls"
+      );
+      const toggleBtn = controller.rootDiv.querySelector<HTMLElement>(
+        '[name="listil-onoff-toggle"]'
+      );
+      if (controls) {
+        controls.style.display = this.controlsExpanded ? "" : "none";
+      }
+      if (toggleBtn) {
+        toggleBtn.textContent = this.controlsExpanded
+          ? "Hide Controls"
+          : "Show Controls";
+      }
+    }
   }
 
   disposeDisconnected(): void {
@@ -308,7 +347,6 @@ export class ListControllerRegistry {
         controller.currentKey = activeKey;
       },
     }).createFilterControls(list, listSetting);
-    controls.style.display = "none";
     rootDiv.appendChild(controls);
 
     const toggleListBtn = rootDiv.querySelector(
@@ -321,21 +359,13 @@ export class ListControllerRegistry {
       toggleListBtn.textContent = visible ? "Hide List" : "Show List";
     });
 
-    let controlsVisible = false;
     const toggleControlsBtn = rootDiv.querySelector(
       '[name="listil-onoff-toggle"]'
     )!;
     toggleControlsBtn.addEventListener("click", (e) => {
       e.preventDefault();
       e.stopImmediatePropagation();
-      controlsVisible = !controlsVisible;
-      controls.style.display = controlsVisible ? "" : "none";
-      toggleControlsBtn.textContent = controlsVisible
-        ? "Hide Controls"
-        : "Show Controls";
-      if (controlsVisible) {
-        flashListFocus(list);
-      }
+      this.toggleControlsExpanded();
     });
 
     ensureDockHost().appendChild(rootDiv);
@@ -350,6 +380,8 @@ export class ListControllerRegistry {
       rootDiv.hidden = true;
     }
 
+    // 共通の展開状態を新規ドックにも反映
+    this.syncControlsExpanded();
     controller.reapply();
   }
 }

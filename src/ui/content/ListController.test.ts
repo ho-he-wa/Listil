@@ -121,6 +121,39 @@ describe("ListControllerRegistry", () => {
     expect(rootB.hidden).toBe(true);
   });
 
+  it("Show Controls は全ドック共通で展開・維持される", async () => {
+    main.innerHTML = `
+      <ul>${makeLis(10)}</ul>
+      <ul>${makeLis(10)}</ul>
+    `;
+    await registry.reconcile(session);
+    const lists = Array.from(main.querySelectorAll("ul"));
+    const [listA, listB] = lists;
+    const rootA = registry.getByElement(listA)!.rootDiv;
+    const rootB = registry.getByElement(listB)!.rootDiv;
+    const controlsA = rootA.querySelector<HTMLElement>(".listil-controls")!;
+    const controlsB = rootB.querySelector<HTMLElement>(".listil-controls")!;
+    const btnA = rootA.querySelector<HTMLElement>(
+      '[name="listil-onoff-toggle"]'
+    )!;
+
+    expect(controlsA.style.display).toBe("none");
+    expect(controlsB.style.display).toBe("none");
+
+    btnA.click();
+    expect(registry.isControlsExpanded()).toBe(true);
+    expect(controlsA.style.display).toBe("");
+    expect(controlsB.style.display).toBe("");
+    expect(btnA.textContent).toBe("Hide Controls");
+    expect(
+      rootB.querySelector('[name="listil-onoff-toggle"]')!.textContent
+    ).toBe("Hide Controls");
+
+    listB.dispatchEvent(new Event("pointerenter"));
+    expect(rootB.hidden).toBe(false);
+    expect(controlsB.style.display).toBe("");
+  });
+
   it("項目追加後の reapply で新規 li に効果が付く", async () => {
     main.innerHTML = `<ul>${makeLis(10)}</ul>`;
     await registry.reconcile(session);
