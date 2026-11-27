@@ -3,6 +3,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AsyncQueue } from "@/Misc/AsyncQueue";
+import { ListFilter } from "@/contexts/filtering/application/ApplyFilter";
 import { ListSettingsSession } from "@/contexts/list-settings/application/ListSettingsSession";
 import { defaultSetting } from "@/contexts/list-settings/domain/FilterSetting";
 import { ListControllerRegistry } from "./ListController";
@@ -168,14 +169,43 @@ describe("ListControllerRegistry", () => {
         grayOut: true,
       },
     ];
-    controller.reapply();
+    controller.applyFull();
 
     const newLi = document.createElement("li");
     newLi.textContent = "item 10";
     list.appendChild(newLi);
-    registry.reapplyList(list);
+    registry.reapplyList(
+      list,
+      ListFilter.dirtyItemsFromAdded(list, [newLi])
+    );
 
     expect(newLi.classList.contains("listil-highlight-item")).toBe(true);
+  });
+
+  it("行内更新の dirty reapply でマッチ結果が入れ替わる", async () => {
+    main.innerHTML = `<ul>${makeLis(10)}</ul>`;
+    await registry.reconcile(session);
+    const list = main.querySelector("ul")!;
+    const controller = registry.getByElement(list)!;
+    controller.listSetting.filterSettingSet.setting1.list = [
+      {
+        ...defaultSetting,
+        marker: false,
+        regex: /item 0\b/i,
+        highlight: true,
+        grayOut: true,
+      },
+    ];
+    controller.applyFull();
+
+    const first = list.querySelector("li")!;
+    expect(first.classList.contains("listil-highlight-item")).toBe(true);
+
+    first.textContent = "item 99";
+    registry.reapplyList(list, [first]);
+
+    expect(first.classList.contains("listil-highlight-item")).toBe(false);
+    expect(first.classList.contains("listil-grayout")).toBe(true);
   });
 
   it("dispose で root 削除と効果クリア", async () => {
@@ -191,7 +221,7 @@ describe("ListControllerRegistry", () => {
         highlight: true,
       },
     ];
-    controller.reapply();
+    controller.applyFull();
     expect(list.querySelector(".listil-highlight-item")).toBeTruthy();
 
     registry.disposeAll();
@@ -250,6 +280,87 @@ describe("listDomObserver", () => {
     expect(document.querySelectorAll(".listil-root")).toHaveLength(1);
 
     monitoring = false;
+    stop();
+    registry.disposeAll();
+  });
+
+  it("リスト外の Text 追加では reconcile しない", async () => {
+    const main = document.createElement("main");
+    document.body.appendChild(main);
+    const registry = new ListControllerRegistry();
+    const session = new ListSettingsSession();
+    const queue = new AsyncQueue();
+
+    const stop = startListDomObserver({
+      queue,
+      registry,
+      session,
+      isMonitoring: () => true,
+    });
+
+    const ul = document.createElement("ul");
+    ul.innerHTML = makeLis(10);
+    main.appendChild(ul);
+    await vi.advanceTimersByTimeAsync(60);
+    await queue.run(async () => undefined);
+    expect(registry.size()).toBe(1);
+
+    const reconcileSpy = vi.spyOn(registry, "reconcile");
+    const reapplySpy = vi.spyOn(registry, "reapplyList");
+    main.appendChild(document.createTextNode("outside-text"));
+    await vi.advanceTimersByTimeAsync(60);
+    await queue.run(async () => undefined);
+
+    expect(reconcileSpy).not.toHaveBeenCalled();
+    expect(reapplySpy).not.toHaveBeenCalled();
+
+    stop();
+    registry.disposeAll();
+  });
+
+  it("リスト内の Text 差し替えでは reapply する", async () => {
+    const main = document.createElement("main");
+    document.body.appendChild(main);
+    const registry = new ListControllerRegistry();
+    const session = new ListSettingsSession();
+    const queue = new AsyncQueue();
+
+    const stop = startListDomObserver({
+      queue,
+      registry,
+      session,
+      isMonitoring: () => true,
+    });
+
+    const ul = document.createElement("ul");
+    ul.innerHTML = makeLis(10);
+    main.appendChild(ul);
+    await vi.advanceTimersByTimeAsync(60);
+    await queue.run(async () => undefined);
+
+    const list = main.querySelector("ul")!;
+    const controller = registry.getByElement(list)!;
+    controller.listSetting.filterSettingSet.setting1.list = [
+      {
+        ...defaultSetting,
+        marker: false,
+        regex: /item 0\b/i,
+        highlight: true,
+        grayOut: true,
+      },
+    ];
+    controller.applyFull();
+
+    const reapplySpy = vi.spyOn(registry, "reapplyList");
+    const first = list.querySelector("li")!;
+    first.textContent = "item 99";
+    await vi.advanceTimersByTimeAsync(60);
+    await queue.run(async () => undefined);
+
+    expect(reapplySpy).toHaveBeenCalled();
+    expect(first.classList.contains("listil-highlight-item")).toBe(false);
+    expect(first.classList.contains("listil-grayout")).toBe(true);
+
     stop();
     registry.disposeAll();
   });

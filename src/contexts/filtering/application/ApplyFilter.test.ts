@@ -144,6 +144,133 @@ describe("ListFilter", () => {
     expect(items[1].dataset.ignore).toBe("yes");
     expect(items[1].classList.contains("listil-highlight-item")).toBe(false);
   });
+
+  it("applyIncremental は既存効果を消さず新規行だけに効く", () => {
+    const filter = new ListFilter(list, {
+      name: "s1",
+      list: [setting({ regex: /apple/i, highlight: true, grayOut: true })],
+    });
+    filter.apply();
+
+    const first = list.querySelector("li")!;
+    expect(first.classList.contains("listil-highlight-item")).toBe(true);
+    expect(first.dataset.listilFiltered).toBe("1");
+
+    const added = document.createElement("li");
+    added.textContent = "apple juice";
+    list.appendChild(added);
+
+    filter.applyIncremental(
+      ListFilter.dirtyItemsFromAdded(list, [added])
+    );
+
+    expect(first.classList.contains("listil-highlight-item")).toBe(true);
+    expect(added.classList.contains("listil-highlight-item")).toBe(true);
+    expect(added.dataset.listilFiltered).toBe("1");
+    // 既存の banana 行も gray のまま
+    const banana = Array.from(list.querySelectorAll("li")).find((li) =>
+      li.textContent?.includes("banana")
+    )!;
+    expect(banana.classList.contains("listil-grayout")).toBe(true);
+  });
+
+  it("applyIncremental は行内 DOM 変更の dirty 行だけ再評価する", () => {
+    const filter = new ListFilter(list, {
+      name: "s1",
+      list: [setting({ regex: /apple/i, highlight: true, grayOut: true })],
+    });
+    filter.apply();
+
+    const items = Array.from(list.querySelectorAll("li"));
+    const apple = items[0];
+    const banana = items[1];
+    expect(apple.classList.contains("listil-highlight-item")).toBe(true);
+    expect(banana.classList.contains("listil-grayout")).toBe(true);
+
+    apple.textContent = "orange zest";
+    const textNode = apple.firstChild;
+    expect(textNode).toBeTruthy();
+    const dirty = ListFilter.dirtyItemsFromAdded(list, [textNode!]);
+    expect(dirty).toEqual([apple]);
+    filter.applyIncremental(dirty);
+
+    expect(apple.classList.contains("listil-highlight-item")).toBe(false);
+    expect(apple.classList.contains("listil-grayout")).toBe(true);
+    expect(banana.classList.contains("listil-grayout")).toBe(true);
+    expect(banana.dataset.listilFiltered).toBe("1");
+  });
+
+  it("applyIncremental は listilFiltered 付きの再利用行を dirty でやり直す", () => {
+    const filter = new ListFilter(list, {
+      name: "s1",
+      list: [setting({ regex: /apple/i, highlight: true, grayOut: true })],
+    });
+    filter.apply();
+
+    const recycled = document.createElement("li");
+    recycled.textContent = "apple cider";
+    recycled.dataset.listilFiltered = "1";
+    recycled.classList.add("listil-grayout");
+    list.appendChild(recycled);
+
+    filter.applyIncremental(
+      ListFilter.dirtyItemsFromAdded(list, [recycled])
+    );
+
+    expect(recycled.classList.contains("listil-highlight-item")).toBe(true);
+    expect(recycled.classList.contains("listil-grayout")).toBe(false);
+  });
+
+  it("dirtyItemsFromAdded は既存行の子ノード追加をその行に紐づける", () => {
+    const items = Array.from(list.querySelectorAll("li"));
+    const span = document.createElement("span");
+    span.textContent = " extra";
+    items[1].appendChild(span);
+
+    expect(ListFilter.dirtyItemsFromAdded(list, [span])).toEqual([items[1]]);
+  });
+
+  it("applyIncremental の二回目は未変更行に触らない", () => {
+    const filter = new ListFilter(list, {
+      name: "s1",
+      list: [setting({ regex: /apple/i, highlight: true })],
+    });
+    filter.apply();
+    const first = list.querySelector("li")!;
+    first.classList.add("listil-probe");
+
+    filter.applyIncremental();
+
+    expect(first.classList.contains("listil-probe")).toBe(true);
+    expect(first.classList.contains("listil-highlight-item")).toBe(true);
+  });
+
+  it("table の新規 tr にも applyIncremental が効く", () => {
+    document.body.innerHTML = "";
+    const table = document.createElement("table");
+    table.innerHTML = `
+      <tbody>
+        <tr><td>apple pie</td></tr>
+        <tr><td>banana split</td></tr>
+      </tbody>
+    `;
+    document.body.appendChild(table);
+
+    const filter = new ListFilter(table, {
+      name: "s1",
+      list: [setting({ regex: /apple/i, highlight: true, grayOut: true })],
+    });
+    filter.apply();
+
+    const tr = document.createElement("tr");
+    tr.innerHTML = "<td>apple tart</td>";
+    table.querySelector("tbody")!.appendChild(tr);
+
+    filter.applyIncremental(ListFilter.dirtyItemsFromAdded(table, [tr]));
+
+    expect(tr.classList.contains("listil-highlight-item")).toBe(true);
+    expect(tr.dataset.listilFiltered).toBe("1");
+  });
 });
 
 describe("ListFilter.clear の Highlight スコープ", () => {

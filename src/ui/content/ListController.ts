@@ -70,9 +70,23 @@ export class ListController {
     return this.listSetting.filterSettingSet[this.currentKey];
   }
 
-  reapply(): void {
+  /** 条件変更など。clear して全件適用 */
+  applyFull(): void {
     runIgnoringListDomObserver(() => {
       new ListFilter(this.list, this.getActiveSettingList()).apply();
+    });
+  }
+
+  /**
+   * MutationObserver 追記・行内更新向け。
+   * dirtyItems がある行は一度外してから再適用。それ以外の未適用行だけ足す。
+   */
+  reapply(dirtyItems?: Iterable<HTMLElement>): void {
+    runIgnoringListDomObserver(() => {
+      new ListFilter(
+        this.list,
+        this.getActiveSettingList()
+      ).applyIncremental(dirtyItems);
     });
   }
 
@@ -204,12 +218,12 @@ export class ListControllerRegistry {
     });
   }
 
-  reapplyList(list: HTMLElement): void {
+  reapplyList(list: HTMLElement, dirtyItems?: Iterable<HTMLElement>): void {
     const controller = this.getByElement(list);
     if (!controller) {
       return;
     }
-    controller.reapply();
+    controller.reapply(dirtyItems);
   }
 
   disposeAll(): void {
@@ -382,7 +396,8 @@ export class ListControllerRegistry {
 
     // 共通の展開状態を新規ドックにも反映
     this.syncControlsExpanded();
-    controller.reapply();
+    // 初回はフル適用（以降の追記は reapply = 差分）
+    controller.applyFull();
   }
 }
 

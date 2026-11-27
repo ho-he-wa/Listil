@@ -40,7 +40,7 @@ export class ListFilter {
   }
 
   /**
-   * リストにフィルターを適用
+   * リストにフィルターを適用（条件変更など。clear して全件）
    */
   public apply(
     timerName = `[DEBUG][TIMER]${Math.random().toString(36)} ListFilter.apply`
@@ -59,15 +59,83 @@ export class ListFilter {
         // 効果適用順: 項目ごと → 設定ごと。DOM 変更（hide 等）とマーカーは applyToItem 内で
         // 「マッチ判定 → CSS 効果 → マーカー」の順に行う。
         for (const item of items) {
-          const textContent = item.textContent;
-          for (const setting of this.settingList.list) {
-            // 前処理で表示リセット済なので reset オプションは常に false
-            this.applyToItem(item, textContent, setting, false);
-          }
+          this.applySettingsToItem(item, false);
         }
         Logger.timeEnd(timerName);
       })
       .show();
+  }
+
+  /**
+   * 未適用の項目だけに効果を足す（追記・MO 向け）。リスト全体は clear しない。
+   * `dirtyItems` は内容変更・再利用された既存行。先にその行だけ効果を外してから再適用する。
+   */
+  public applyIncremental(
+    dirtyItems?: Iterable<HTMLElement>,
+    timerName = `[DEBUG][TIMER]${Math.random().toString(
+      36
+    )} ListFilter.applyIncremental`
+  ): void {
+    Logger.time(timerName);
+    if (dirtyItems) {
+      for (const item of dirtyItems) {
+        if (!this.list.contains(item)) {
+          continue;
+        }
+        this.removeMarkers(item);
+        this.removeHighlight(item);
+        this.resetItem(item);
+      }
+    }
+    Logger.timeLog(timerName);
+    const items = ListFilter.findListItems(this.list).filter(
+      (item) => item.dataset.listilFiltered !== "1"
+    );
+    Logger.timeLog(timerName);
+    for (const item of items) {
+      this.applySettingsToItem(item, false);
+    }
+    Logger.timeEnd(timerName);
+  }
+
+  /**
+   * 追加ノードが属するリスト項目を集める（新規行・既存行の子変更の両方）。
+   * ヒットした項目は再適用対象（dirty）として扱う。
+   */
+  public static dirtyItemsFromAdded(
+    list: HTMLElement,
+    addedNodes: Iterable<Node>
+  ): HTMLElement[] {
+    const itemSet = new Set(ListFilter.findListItems(list));
+    const dirty = new Set<HTMLElement>();
+    for (const node of addedNodes) {
+      const start: HTMLElement | null =
+        node instanceof HTMLElement
+          ? node
+          : node.parentElement instanceof HTMLElement
+            ? node.parentElement
+            : null;
+      if (!start || !list.contains(start)) {
+        continue;
+      }
+      let cur: HTMLElement | null = start;
+      while (cur && cur !== list) {
+        if (itemSet.has(cur)) {
+          dirty.add(cur);
+          break;
+        }
+        cur = cur.parentElement;
+      }
+    }
+    return [...dirty];
+  }
+
+  private applySettingsToItem(item: HTMLElement, reset: boolean): void {
+    const textContent = item.textContent ?? "";
+    for (const setting of this.settingList.list) {
+      this.applyToItem(item, textContent, setting, reset);
+    }
+    item.dataset.listilFiltered = "1";
   }
 
   /**
@@ -204,6 +272,7 @@ export class ListFilter {
       );
     }
     item.classList.remove("listil-grayout", "listil-hide", "listil-narrow");
+    delete item.dataset.listilFiltered;
   }
 
   /**

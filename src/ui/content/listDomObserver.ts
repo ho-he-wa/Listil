@@ -1,3 +1,4 @@
+import { ListFilter } from "@/contexts/filtering/application/ApplyFilter";
 import { Logger } from "@/shared/infrastructure/logging/Logger";
 import { AsyncQueue } from "@/Misc/AsyncQueue";
 import type { ListSettingsSession } from "@/contexts/list-settings/application/ListSettingsSession";
@@ -58,22 +59,47 @@ export function startListDomObserver(deps: ListDomObserverDeps): () => void {
       }
 
       const listsToReapply = new Set<HTMLElement>();
+      const addedByList = new Map<HTMLElement, HTMLElement[]>();
       let needReconcile = false;
+
+      const noteAddedInList = (list: HTMLElement, added: HTMLElement) => {
+        listsToReapply.add(list);
+        const bucket = addedByList.get(list);
+        if (bucket) {
+          bucket.push(added);
+        } else {
+          addedByList.set(list, [added]);
+        }
+      };
 
       for (const mutation of batch) {
         for (const added of Array.from(mutation.addedNodes)) {
-          if (!(added instanceof HTMLElement)) {
+          if (added instanceof HTMLElement) {
+            if (isListilUiNode(added)) {
+              continue;
+            }
+            const managed = registry.findManagedListAncestor(added);
+            if (managed) {
+              noteAddedInList(managed, added);
+              continue;
+            }
+            // 管理外の要素追加 → 新規リストの可能性
+            needReconcile = true;
             continue;
           }
-          if (isListilUiNode(added)) {
+          // Text 等: 管理中リスト内の行内容変更だけ見る。
+          // ページ全体のテキスト差し替えで reconcile しない（回帰防止）。
+          const parent =
+            added.parentElement instanceof HTMLElement
+              ? added.parentElement
+              : null;
+          if (!parent || isListilUiNode(parent)) {
             continue;
           }
-          const managed = registry.findManagedListAncestor(added);
+          const managed = registry.findManagedListAncestor(parent);
           if (managed) {
-            listsToReapply.add(managed);
-            continue;
+            noteAddedInList(managed, parent);
           }
-          needReconcile = true;
         }
 
         for (const removed of Array.from(mutation.removedNodes)) {
@@ -92,8 +118,10 @@ export function startListDomObserver(deps: ListDomObserverDeps): () => void {
 
       for (const list of listsToReapply) {
         if (list.isConnected && registry.has(list)) {
-          Logger.debug("[listDomObserver] reapply", list.id);
-          registry.reapplyList(list);
+          const added = addedByList.get(list) ?? [];
+          const dirty = ListFilter.dirtyItemsFromAdded(list, added);
+          Logger.debug("[listDomObserver] reapply", list.id, dirty.length);
+          registry.reapplyList(list, dirty);
         }
       }
 
