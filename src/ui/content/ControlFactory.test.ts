@@ -92,4 +92,35 @@ describe("ControlFactory", () => {
     expect(saveListSetting).toHaveBeenCalled();
     expect(saveListSetting.mock.calls[0][1]).toBe(listSetting);
   });
+
+  it("Selection ボタンで選択文字列をリテラルとして入力し適用する", async () => {
+    const applyFilter = vi.fn();
+    const factory = new ControlFactory({
+      applyFilter,
+      saveListSetting: vi.fn(),
+      openAdvancedSettings: vi.fn(),
+    });
+    const list = document.createElement("ul");
+    list.id = "list-1";
+    const listSetting = makeListSetting();
+    const controls = await factory.createFilterControls(list, listSetting);
+
+    vi.spyOn(window, "getSelection").mockReturnValue({
+      toString: () => " price (tax) ",
+    } as unknown as Selection);
+
+    const input = controls.querySelector<HTMLInputElement>(
+      'input[name="listil-pattern-input"]'
+    )!;
+    const paste = controls.querySelector<HTMLButtonElement>(
+      '[name="listil-selection-paste"]'
+    )!;
+    paste.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+
+    expect(input.value).toBe("price \\(tax\\)");
+    expect(listSetting.filterSettingSet.setting1.list[0].regex?.source).toBe(
+      "price \\(tax\\)"
+    );
+    expect(applyFilter).toHaveBeenCalled();
+  });
 });

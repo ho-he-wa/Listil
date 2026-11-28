@@ -14,6 +14,10 @@ import {
 } from "./filterControlsTemplate";
 import { initCheckbox } from "./initCheckbox";
 import { parsePatternInput } from "./parsePatternInput";
+import {
+  escapeAsRegexLiteral,
+  readTrimmedSelection,
+} from "./selectionToPatternInput";
 
 export type ApplyFilterFn = (
   list: HTMLElement,
@@ -111,9 +115,7 @@ export class ControlFactory {
     )!;
     errorMessage.style.display = "none"; // 初期状態は非表示
 
-    input.addEventListener("change", (e) => {
-      e.preventDefault();
-      e.stopImmediatePropagation();
+    const commitPatternInput = () => {
       const parsed = parsePatternInput(input.value);
       if (!parsed.ok) {
         input.style.borderColor = "red";
@@ -125,6 +127,28 @@ export class ControlFactory {
       input.style.borderColor = "";
       errorMessage.style.display = "none";
       this.applyFilter(list, currentSetting());
+    };
+
+    input.addEventListener("change", (e) => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      commitPatternInput();
+    });
+
+    const selectionPaste = wrapper.querySelector<HTMLButtonElement>(
+      '[name="listil-selection-paste"]'
+    )!;
+    // クリックでフォーカス移ると選択が消えるため、pointerdown で選択を保持して取り込む
+    selectionPaste.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const selected = readTrimmedSelection();
+      if (selected == null) {
+        return;
+      }
+      // 基本欄は正規表現解釈のため、選択文字はリテラルとして入れる
+      input.value = escapeAsRegexLiteral(selected);
+      commitPatternInput();
     });
 
     // マッチモードラジオボタン群

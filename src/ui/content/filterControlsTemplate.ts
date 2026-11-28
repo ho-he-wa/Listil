@@ -6,11 +6,17 @@ export function filterControlsTemplate(): HTMLElement {
       <div class="listil-controls">
         <fieldset class="listil-fieldset">
           <div class="listil-top-row">
-            <input name="listil-pattern-input"
-              form="not-exists"
-              placeholder="Enter search criteria..."
-              class="listil-regex-input"
-              style="margin-right: 10px;">
+            <div class="listil-pattern-group">
+              <input name="listil-pattern-input"
+                form="not-exists"
+                placeholder="Enter search criteria..."
+                class="listil-regex-input">
+              <button type="button" name="listil-selection-paste"
+                form="not-exists"
+                class="listil-selection-paste"
+                title="Paste the current page selection into the criteria field"
+                aria-label="Paste selection into criteria"></button>
+            </div>
             <span data-name="listil-pattern-error"
               class="listil-validation-error" style="display: none;">
                 Invalid regular expression.
@@ -22,12 +28,13 @@ export function filterControlsTemplate(): HTMLElement {
                 style="margin-right:4px;">
               invert matching
             </label>
-            <button type="button" name="listil-save-button"
-              form="not-exists"
-              style="margin-left:10px;">
-              Save
-            </button>
-            <select name="listil-setting-select" form="not-exists"></select>
+            <div class="listil-save-group">
+              <button type="button" name="listil-save-button"
+                form="not-exists">
+                Save
+              </button>
+              <select name="listil-setting-select" form="not-exists"></select>
+            </div>
           </div>
           <label style="margin-right:8px;">
             <input type="checkbox" name="marker"
