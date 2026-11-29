@@ -1,0 +1,63 @@
+import { describe, expect, it } from "vitest";
+import { parseCriterion } from "./CriterionParser";
+
+describe("parseCriterion", () => {
+  it("parses query atom with text extract", () => {
+    expect(parseCriterion("*@span.price text <= 100")).toEqual({
+      type: "atom",
+      atom: {
+        type: "query",
+        selector: "span.price",
+        extract: { kind: "text" },
+        operator: "<=",
+        rhs: "100",
+      },
+    });
+  });
+
+  it("parses attribute omit sugar", () => {
+    expect(parseCriterion("*@[data-price] <= 100")).toEqual({
+      type: "atom",
+      atom: {
+        type: "query",
+        selector: "[data-price]",
+        extract: { kind: "attr", name: "data-price" },
+        operator: "<=",
+        rhs: "100",
+      },
+    });
+  });
+
+  it("parses value extract and *= operator", () => {
+    expect(
+      parseCriterion('*@[name="product-price"] value *= 80')
+    ).toEqual({
+      type: "atom",
+      atom: {
+        type: "query",
+        selector: '[name="product-price"]',
+        extract: { kind: "value" },
+        operator: "*=",
+        rhs: "80",
+      },
+    });
+  });
+
+  it("parses disp sugar", () => {
+    expect(parseCriterion("*d:価格 <= 100円")).toEqual({
+      type: "atom",
+      atom: {
+        type: "disp",
+        hint: "価格",
+        operator: "<=",
+        rhs: "100円",
+      },
+    });
+  });
+
+  it("rejects grouped expressions", () => {
+    expect(() => parseCriterion("*(@a text <= 1)")).toThrow(
+      /not supported yet/
+    );
+  });
+});

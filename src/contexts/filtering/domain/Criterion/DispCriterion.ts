@@ -23,9 +23,9 @@ export class DispCriterion implements CriterionInterface {
   }
 
   public static from(str: string) {
-    Logger.debug( `DispCriterion.from('${str}')`);
+    Logger.debug(`DispCriterion.from('${str}')`);
     const matches = str.match(
-      /^(\*d:)(\S+?)\s*(\(\S*\))?\s*(==|!=|>=|<=|=|>|<)\s*(.+)/
+      /^(\*d:)(\S+?)\s*(\(\S*\))?\s*(\*=|==|!=|>=|<=|=|>|<)\s*(.+)/
     );
     if (!matches) {
       throw new Error("invalid hint criterion.");
@@ -35,6 +35,15 @@ export class DispCriterion implements CriterionInterface {
       option: (matches[3] ?? "").replace(/^\(|\)$/g, ""),
       operator: matches[4].trim(),
       value: matches[5].trim(),
+    });
+  }
+
+  public static fromAtom(hint: string, operator: string, rhs: string) {
+    return new this({
+      hint,
+      option: "",
+      operator,
+      value: rhs,
     });
   }
 

@@ -354,7 +354,7 @@ export class ListFilter {
     instance.unmark();
     element.classList.remove("listil-has-marker");
 
-    // 特殊条件のマーカー用（ルート自身にも付くことがある: *a:id が tr 自身など）
+    // 特殊条件のマーカー用（ルート自身にも付くことがある: *@ [id] が tr 自身など）
     const markerClassTargets: Element[] = [
       element,
       ...Array.from(

@@ -27,15 +27,29 @@ describe("CriterionUtility", () => {
     expect(util.match("5g", "<", "5GB")).toBe(false);
   });
 
+  it("compares Japanese scale units with each other and plain numbers", () => {
+    expect(util.match("1.5万", "==", "15000")).toBe(true);
+    expect(util.match("3千", "==", "0.3万")).toBe(true);
+    expect(util.match("1億", ">", "9999万")).toBe(true);
+    expect(util.match("1万", "==", "1GB")).toBe(false);
+  });
+
   it("compares unknown units as raw numbers without scale", () => {
     expect(util.match("100foo", "==", "100")).toBe(true);
     expect(util.match("100foo", ">", "99")).toBe(true);
     expect(util.match("1G", "==", "1")).toBe(true);
   });
 
+  it("compares strings with = and *= when not numeric", () => {
+    expect(util.match("送料込・税込", "*=", "送料込")).toBe(true);
+    expect(util.match("食品", "=", "食品")).toBe(true);
+    expect(util.match("食品", "=", "日用品")).toBe(false);
+  });
+
   it("returns false for invalid values or operators", () => {
-    expect(util.match("abc", "==", "10")).toBe(false);
-    expect(util.match("10", "==", "xyz")).toBe(false);
+    expect(util.match("abc", "<=", "10")).toBe(false);
+    expect(util.match("10", "<=", "xyz")).toBe(false);
     expect(util.match("10", "???", "10")).toBe(false);
   });
 });
+

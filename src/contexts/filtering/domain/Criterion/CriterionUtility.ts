@@ -4,12 +4,40 @@ import { NumberWithUnit } from "./NumberWithUnit";
 export class CriterionUtility {
   public match(a: string, operator: string, b: string): boolean {
     Logger.debug(`CriterionUtility('${a}', '${operator}', '${b}')`);
+    if (operator === "*=") {
+      return a.includes(b);
+    }
+    if (operator === "=" || operator === "==") {
+      const numeric = this.matchNumeric(a, operator, b);
+      if (numeric !== null) {
+        return numeric;
+      }
+      return a === b;
+    }
+    if (operator === "!=") {
+      const numeric = this.matchNumeric(a, operator, b);
+      if (numeric !== null) {
+        return numeric;
+      }
+      return a !== b;
+    }
+    const numeric = this.matchNumeric(a, operator, b);
+    return numeric ?? false;
+  }
+
+  /**
+   * 数値比較。どちらかが数値化できない、または次元不一致なら null。
+   */
+  private matchNumeric(
+    a: string,
+    operator: string,
+    b: string
+  ): boolean | null {
     const wkA = NumberWithUnit.of(a);
     const wkB = NumberWithUnit.of(b);
     if (!wkA || !wkB) {
-      return false;
+      return null;
     }
-    // 両方既知かつ次元が違う → 比較しない（g vs GB など）
     if (
       wkA.dimension !== "unknown" &&
       wkB.dimension !== "unknown" &&
@@ -34,13 +62,13 @@ export class CriterionUtility {
       case "<=":
         return left <= right;
       default:
-        console.warn(`Unsupported operator: ${operator}`);
-        return false;
+        return null;
     }
   }
 
   /**
-   * 両辺とも同じ既知次元なら基準単位へ換算。どちらか未知なら生数値。
+   * 同じ既知次元どうし、または count と単位なし数値は基準換算して比較。
+   * それ以外で未知が混ざる場合は生数値。
    */
   private comparableValue(
     self: NumberWithUnit,
@@ -50,6 +78,15 @@ export class CriterionUtility {
       self.dimension !== "unknown" &&
       other.dimension !== "unknown" &&
       self.dimension === other.dimension;
-    return bothKnownSame ? self.toBase() : self.value;
+    if (bothKnownSame) {
+      return self.toBase();
+    }
+    if (self.dimension === "count" && other.dimension === "unknown") {
+      return self.toBase();
+    }
+    if (self.dimension === "unknown" && other.dimension === "count") {
+      return self.value;
+    }
+    return self.value;
   }
 }

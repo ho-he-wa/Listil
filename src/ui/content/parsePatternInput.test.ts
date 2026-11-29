@@ -11,10 +11,10 @@ describe("parsePatternInput", () => {
   });
 
   it("treats leading * as criterion when valid", () => {
-    expect(parsePatternInput("*a:data-price <= 100")).toEqual({
+    expect(parsePatternInput("*@[data-price] <= 100")).toEqual({
       ok: true,
       regex: null,
-      criterion: "*a:data-price <= 100",
+      criterion: "*@[data-price] <= 100",
     });
   });
 
@@ -24,12 +24,13 @@ describe("parsePatternInput", () => {
       regex: null,
       criterion: "",
     });
-    expect(parsePatternInput("*a:data-price")).toEqual({
+    expect(parsePatternInput("*@[data-price]")).toEqual({
       ok: false,
       regex: null,
       criterion: "",
     });
   });
+
 
   it("parses regex with i flag", () => {
     const result = parsePatternInput("foo");

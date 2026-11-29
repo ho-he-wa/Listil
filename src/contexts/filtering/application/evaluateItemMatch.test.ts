@@ -118,7 +118,7 @@ describe("evaluateItemMatch", () => {
     const result = evaluateItemMatch(
       item,
       "x",
-      setting({ criterion: "*a:id >= 50650000" })
+      setting({ criterion: "*@[id] >= 50650000" })
     );
     expect(result.match).toBe(true);
     expect(result.source).toBe("criterion");

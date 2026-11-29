@@ -106,7 +106,7 @@ describe("ListFilter", () => {
       name: "s1",
       list: [
         setting({
-          criterion: "*a:id >= 50650000",
+          criterion: "*@[id] >= 50650000",
           marker: true,
           markerColor: "listil-custom-mark-yellow",
         }),
@@ -119,7 +119,7 @@ describe("ListFilter", () => {
       name: "s1",
       list: [
         setting({
-          criterion: "*a:id >= 50650000",
+          criterion: "*@[id] >= 50650000",
           marker: false,
         }),
       ],
