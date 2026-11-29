@@ -42,6 +42,11 @@ export function colorClassSelect(
       const options = colorSelectWrapper.querySelector(
         ".listil-options"
       )! as HTMLElement;
+      const title = colorInput.title?.trim() ?? "";
+      if (title) {
+        colorSelectWrapper.title = title;
+        selected.title = title;
+      }
       selected.addEventListener("click", (e) => {
         e.stopPropagation();
         options.style.display =
@@ -80,3 +85,4 @@ export function colorClassSelect(
     },
   };
 }
+

@@ -69,12 +69,12 @@ export function listilModalSettingEditor() {
           <label style="margin-right:8px;">
             <!-- Select Color -->
             <!-- Replace dynamically -->
-            <input type="hidden" name="marker-color" />
+            <input type="hidden" name="marker-color" title="Color used for matching text and special-query matches" />
           </label>
           <label style="margin-right:8px;">
             <!-- Select Color -->
             <!-- Replace dynamically -->
-            <input type="hidden" name="invert-marker-color" />
+            <input type="hidden" name="invert-marker-color" title="Color used for non-matching text and special-query matches" />
           </label>
           <label style="margin-right:8px;"
             title="Outline matching list items">
@@ -115,3 +115,5 @@ export function listilModalSettingEditor() {
       </div>
     `);
 }
+
+
