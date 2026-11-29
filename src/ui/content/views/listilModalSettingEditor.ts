@@ -7,10 +7,17 @@ export function listilModalSettingEditor() {
         <fieldset data-name="control-set" class="listil-fieldset">
           <div data-name="top-row" class="listil-top-row" style="width:100%;">
             <div class="listil-top-row">
-              <input name="listil-pattern-input"
-                form="not-exists"
-                placeholder="Enter search criteria..."
-                class="listil-modal-setting-input">
+              <div class="listil-pattern-group">
+                <input name="listil-pattern-input"
+                  form="not-exists"
+                  placeholder="Enter search criteria..."
+                  class="listil-modal-setting-input">
+                <button type="button" name="listil-selection-paste"
+                  form="not-exists"
+                  class="listil-selection-paste"
+                  title="Paste the current page selection into the criteria field"
+                  aria-label="Paste selection into criteria"></button>
+              </div>
               <span data-name="listil-pattern-error"
                 class="listil-validation-error" style="display: none;">
                   Invalid regular expression.

@@ -8,6 +8,10 @@ import type {
 } from "@/contexts/list-settings/domain/FilterSetting";
 import { initCheckbox } from "./initCheckbox";
 import { parsePatternInput } from "./parsePatternInput";
+import {
+  escapeAsRegexLiteral,
+  readTrimmedSelection,
+} from "./selectionToPatternInput";
 import { listilModal } from "./views/listilModal";
 import { listilModalSettingEditor } from "./views/listilModalSettingEditor";
 
@@ -154,9 +158,7 @@ export class AdvancedSettingsModal {
     )!;
     errorMessage.style.display = "none";
 
-    input.addEventListener("change", (e) => {
-      e.preventDefault();
-      e.stopImmediatePropagation();
+    const commitPatternInput = () => {
       const parsed = parsePatternInput(input.value);
       if (!parsed.ok) {
         input.style.borderColor = "red";
@@ -168,6 +170,27 @@ export class AdvancedSettingsModal {
       input.style.borderColor = "";
       errorMessage.style.display = "none";
       this.onchange(this.currentSettingList(), this.currentKey);
+    };
+
+    input.addEventListener("change", (e) => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      commitPatternInput();
+    });
+
+    const selectionPaste = wrapper.querySelector<HTMLButtonElement>(
+      '[name="listil-selection-paste"]'
+    )!;
+    // クリックでフォーカス移ると選択が消えるため、pointerdown で選択を保持して取り込む
+    selectionPaste.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const selected = readTrimmedSelection();
+      if (selected == null) {
+        return;
+      }
+      input.value = escapeAsRegexLiteral(selected);
+      commitPatternInput();
     });
 
     const invertCheckbox = wrapper.querySelector<HTMLInputElement>(
