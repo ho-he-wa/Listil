@@ -129,6 +129,45 @@ describe("DispCriterion", () => {
     const c = factory.create("*~価格 in (80円, 90円)");
     expect(c.findIn(root)?.textContent).toContain("80");
   });
+
+  it("table では th ヒントに対応する td を評価する", () => {
+    const root = document.createElement("div");
+    root.innerHTML = `
+      <table>
+        <thead><tr><th>商品名</th><th>価格</th></tr></thead>
+        <tbody>
+          <tr><td>Apple</td><td>120円</td></tr>
+          <tr><td>Banana</td><td>80円</td></tr>
+        </tbody>
+      </table>
+    `;
+    const rows = root.querySelectorAll("tbody tr");
+    const c = factory.create("*~価格 <= 100円");
+    expect(c.findIn(rows[0] as HTMLElement)).toBeUndefined();
+    expect(c.findIn(rows[1] as HTMLElement)?.textContent).toContain("80");
+  });
+
+  it("thead がなくても先頭 tr の th をヘッダーとして使う", () => {
+    const root = document.createElement("div");
+    root.innerHTML = `
+      <table>
+        <tr><th>商品名</th><th>価格</th></tr>
+        <tr><td>Apple</td><td>120円</td></tr>
+        <tr><td>Banana</td><td>80円</td></tr>
+      </table>
+    `;
+    const rows = root.querySelectorAll("tr");
+    const c = factory.create("*~価格 <= 100円");
+    expect(c.findIn(rows[1] as HTMLElement)).toBeUndefined();
+    expect(c.findIn(rows[2] as HTMLElement)?.textContent).toContain("80");
+  });
+
+  it("table で該当 th が無ければ通常の子孫テキスト探索へフォールバックする", () => {
+    const row = document.createElement("tr");
+    row.innerHTML = `<td><span>価格 80円</span></td>`;
+    const c = factory.create("*~価格 <= 100円");
+    expect(c.findIn(row)?.textContent).toContain("80");
+  });
 });
 
 
