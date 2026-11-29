@@ -13,14 +13,29 @@ describe("NumberWithUnit", () => {
     expect(NumberWithUnit.of("1 000")?.toNumber()).toBe(1000);
   });
 
-  it("applies SI prefixes by default", () => {
-    expect(NumberWithUnit.of("2.5km")?.toNumber()).toBe(2500);
-    expect(NumberWithUnit.of("5g")?.toNumber()).toBe(5);
-    expect(NumberWithUnit.of("5000mg")?.toNumber()).toBe(5);
-    expect(NumberWithUnit.of("1GB")?.toNumber()).toBe(1e9);
+  it("converts known units to base via catalog", () => {
+    expect(NumberWithUnit.of("2.5km")?.toBase()).toBe(2500);
+    expect(NumberWithUnit.of("5g")?.toBase()).toBe(5);
+    expect(NumberWithUnit.of("5000mg")?.toBase()).toBe(5);
+    expect(NumberWithUnit.of("1GB")?.toBase()).toBe(1e9);
   });
 
-  it("can return raw value without applying prefix", () => {
+  it("assigns dimensions from catalog", () => {
+    expect(NumberWithUnit.of("5g")?.dimension).toBe("mass");
+    expect(NumberWithUnit.of("1GB")?.dimension).toBe("data");
+    expect(NumberWithUnit.of("2.5km")?.dimension).toBe("length");
+    expect(NumberWithUnit.of("100")?.dimension).toBe("unknown");
+    expect(NumberWithUnit.of("100foo")?.dimension).toBe("unknown");
+    expect(NumberWithUnit.of("1G")?.dimension).toBe("unknown");
+  });
+
+  it("does not treat lone G as grams or giga", () => {
+    const n = NumberWithUnit.of("1G");
+    expect(n?.dimension).toBe("unknown");
+    expect(n?.toBase()).toBe(1);
+  });
+
+  it("can return raw value without scale", () => {
     expect(NumberWithUnit.of("2.5km")?.toNumber(false)).toBe(2.5);
   });
 
