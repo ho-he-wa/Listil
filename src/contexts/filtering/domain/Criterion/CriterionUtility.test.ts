@@ -46,6 +46,14 @@ describe("CriterionUtility", () => {
     expect(util.match("食品", "=", "日用品")).toBe(false);
   });
 
+  it("matches in-list against numeric or string candidates", () => {
+    expect(util.match("食品", "in", "(食品, 日用品)")).toBe(true);
+    expect(util.match("雑貨", "in", "(食品, 日用品)")).toBe(false);
+    expect(util.match("2", "in", "(1, 2, 3)")).toBe(true);
+    expect(util.match("1.5万", "in", "(15000, 2万)")).toBe(true);
+  });
+
+
   it("returns false for invalid values or operators", () => {
     expect(util.match("abc", "<=", "10")).toBe(false);
     expect(util.match("10", "<=", "xyz")).toBe(false);

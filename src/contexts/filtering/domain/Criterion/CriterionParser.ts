@@ -5,7 +5,7 @@ import type {
   QueryAtom,
 } from "./CriterionAst";
 
-const OP_PATTERN = String.raw`\*=|==|!=|>=|<=|=|>|<`;
+const OP_PATTERN = String.raw`\*=|==|!=|>=|<=|=|>|<|in`;
 const ATTR_OMIT_SELECTOR = /^\[([a-zA-Z_:][\w:-]*)\]$/;
 
 /**
@@ -39,11 +39,14 @@ function parseDispAtom(full: string): CriterionAtom {
   if (!matches) {
     throw new Error("invalid hint criterion.");
   }
+  const operator = matches[2].trim();
+  const rhs = matches[3].trim();
+  assertValidRhs(operator, rhs);
   return {
     type: "disp",
     hint: matches[1].trim(),
-    operator: matches[2].trim(),
-    rhs: matches[3].trim(),
+    operator,
+    rhs,
   };
 }
 
@@ -57,6 +60,7 @@ function parseQueryAtom(atomBody: string): QueryAtom {
   const left = opMatch[1].trim();
   const operator = opMatch[2].trim();
   const rhs = opMatch[3].trim();
+  assertValidRhs(operator, rhs);
 
   const withExtract = left.match(
     /^(.*?)\s+(text|value|attr\(([^)]+)\))$/s
@@ -97,4 +101,25 @@ function parseExtract(token: string, attrName: string | undefined): ExtractSpec 
     return { kind: "attr", name: attrName };
   }
   throw new Error("invalid extract");
+}
+
+function assertValidRhs(operator: string, rhs: string): void {
+  if (operator !== "in") {
+    return;
+  }
+  if (!/^\(.*\)$/.test(rhs) || parseInList(rhs).length === 0) {
+    throw new Error("invalid in-list rhs");
+  }
+}
+
+/** `in (a, b, c)` の括弧内を候補配列にする */
+export function parseInList(rhs: string): string[] {
+  const wrapped = rhs.trim().match(/^\((.*)\)$/s);
+  if (!wrapped) {
+    return [];
+  }
+  return wrapped[1]
+    .split(",")
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
 }

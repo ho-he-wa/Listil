@@ -25,7 +25,7 @@ export class DispCriterion implements CriterionInterface {
   public static from(str: string) {
     Logger.debug(`DispCriterion.from('${str}')`);
     const matches = str.match(
-      /^(\*d:)(\S+?)\s*(\(\S*\))?\s*(\*=|==|!=|>=|<=|=|>|<)\s*(.+)/
+      /^(\*d:)(\S+?)\s*(\(\S*\))?\s*(\*=|==|!=|>=|<=|=|>|<|in)\s*(.+)/
     );
     if (!matches) {
       throw new Error("invalid hint criterion.");

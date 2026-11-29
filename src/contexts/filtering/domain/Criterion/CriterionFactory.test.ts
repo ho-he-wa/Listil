@@ -102,6 +102,13 @@ describe("QueryCriterion", () => {
     const c = factory.create("*@li attr(data-price) <= 100");
     expect(c.findIn(root)?.tagName).toBe("LI");
   });
+
+  it("findIn matches in-list of text values", () => {
+    const root = document.createElement("div");
+    root.innerHTML = `<span class="category">日用品</span>`;
+    const c = factory.create("*@span.category text in (食品, 日用品)");
+    expect(c.findIn(root)?.textContent).toBe("日用品");
+  });
 });
 
 describe("DispCriterion", () => {
@@ -111,4 +118,14 @@ describe("DispCriterion", () => {
     const c = DispCriterion.from("*d:価格 <= 100円");
     expect(c.findIn(root)?.textContent).toContain("80");
   });
+
+  it("findIn matches in-list via factory", () => {
+    const root = document.createElement("div");
+    root.innerHTML = `<div>価格 80円</div><div>在庫 3</div>`;
+    const c = new CriterionFactory().create("*d:価格 in (80円, 90円)");
+    expect(c.findIn(root)?.textContent).toContain("80");
+  });
 });
+
+
+

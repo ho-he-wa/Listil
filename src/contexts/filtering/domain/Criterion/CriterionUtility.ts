@@ -1,9 +1,14 @@
 import { Logger } from "@/shared/infrastructure/logging/Logger";
+import { parseInList } from "./CriterionParser";
 import { NumberWithUnit } from "./NumberWithUnit";
 
 export class CriterionUtility {
   public match(a: string, operator: string, b: string): boolean {
     Logger.debug(`CriterionUtility('${a}', '${operator}', '${b}')`);
+    if (operator === "in") {
+      const candidates = parseInList(b);
+      return candidates.some((item) => this.match(a, "=", item));
+    }
     if (operator === "*=") {
       return a.includes(b);
     }

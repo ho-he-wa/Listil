@@ -55,9 +55,31 @@ describe("parseCriterion", () => {
     });
   });
 
+  it("parses in-list operator", () => {
+    expect(
+      parseCriterion("*@span.category text in (食品, 日用品)")
+    ).toEqual({
+      type: "atom",
+      atom: {
+        type: "query",
+        selector: "span.category",
+        extract: { kind: "text" },
+        operator: "in",
+        rhs: "(食品, 日用品)",
+      },
+    });
+  });
+
+  it("rejects empty in-list", () => {
+    expect(() =>
+      parseCriterion("*@span.category text in ()")
+    ).toThrow(/invalid in-list/);
+  });
+
   it("rejects grouped expressions", () => {
     expect(() => parseCriterion("*(@a text <= 1)")).toThrow(
       /not supported yet/
     );
   });
 });
+
