@@ -1,6 +1,7 @@
 const DOCK_HOST_ID = "listil-dock-host";
 
-let focusTimer: number | undefined;
+const LABEL_FLASH_CLASS = "listil-dock-label-flash";
+let labelFlashTimer: number | undefined;
 
 export function ensureDockHost(): HTMLElement {
   let host = document.getElementById(DOCK_HOST_ID);
@@ -21,17 +22,28 @@ export function removeDockHostIfEmpty(): void {
   }
 }
 
-export function flashListFocus(list: HTMLElement): void {
-  if (focusTimer !== undefined) {
-    window.clearTimeout(focusTimer);
-    focusTimer = undefined;
+/** ドックのリスト名を短く光らせて、対象切替を気づきやすくする */
+export function flashDockLabel(label: HTMLElement): void {
+  if (labelFlashTimer !== undefined) {
+    window.clearTimeout(labelFlashTimer);
+    labelFlashTimer = undefined;
   }
-  document.querySelectorAll(".listil-list-focus").forEach((el) => {
-    el.classList.remove("listil-list-focus");
+  document.querySelectorAll("." + LABEL_FLASH_CLASS).forEach((el) => {
+    el.classList.remove(LABEL_FLASH_CLASS);
   });
-  list.classList.add("listil-list-focus");
-  focusTimer = window.setTimeout(() => {
-    list.classList.remove("listil-list-focus");
-    focusTimer = undefined;
-  }, 1200);
+
+  const start = () => {
+    // 再表示直後でも 0% キーフレームが効くよう、描画後に付ける
+    label.classList.remove(LABEL_FLASH_CLASS);
+    void label.offsetWidth;
+    label.classList.add(LABEL_FLASH_CLASS);
+    labelFlashTimer = window.setTimeout(() => {
+      label.classList.remove(LABEL_FLASH_CLASS);
+      labelFlashTimer = undefined;
+    }, 1200);
+  };
+
+  requestAnimationFrame(() => {
+    requestAnimationFrame(start);
+  });
 }

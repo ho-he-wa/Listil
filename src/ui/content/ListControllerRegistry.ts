@@ -12,7 +12,7 @@ import {
 import { AdvancedSettingsModal } from "./AdvancedSettingsModal";
 import { ListController } from "./ListController";
 import { ControlFactory } from "./ControlFactory";
-import { ensureDockHost, flashListFocus } from "./dockHost";
+import { ensureDockHost, flashDockLabel } from "./dockHost";
 import {
   runIgnoringListDomObserver,
   runIgnoringListDomObserverAsync,
@@ -143,16 +143,6 @@ export class ListControllerRegistry {
     return this.controlsExpanded;
   }
 
-  private flashActiveList(): void {
-    if (!this.activeId) {
-      return;
-    }
-    const active = this.byId.get(this.activeId);
-    if (active) {
-      flashListFocus(active.list);
-    }
-  }
-
   private syncControlsExpanded(): void {
     const showControls =
       this.controlsExpanded && !this.advancedSessionActive;
@@ -213,8 +203,25 @@ export class ListControllerRegistry {
       this.syncDockVisibility();
       return;
     }
+    const switched = this.activeId !== undefined;
     this.activeId = listId;
     this.syncDockVisibility();
+    if (switched) {
+      this.flashActiveDockLabel();
+    }
+  }
+
+  private flashActiveDockLabel(): void {
+    if (!this.activeId) {
+      return;
+    }
+    const active = this.byId.get(this.activeId);
+    const label = active?.rootDiv.querySelector<HTMLElement>(
+      '[data-name="listil-dock-label"]'
+    );
+    if (label) {
+      flashDockLabel(label);
+    }
   }
 
   private syncDockVisibility(): void {
@@ -290,8 +297,7 @@ export class ListControllerRegistry {
           listSettingForModal,
           currentKey,
           onchange,
-          () => this.endAdvancedSession(),
-          () => this.flashActiveList()
+          () => this.endAdvancedSession()
         ).open();
       },
     }).createFilterControls(list, listSetting);
@@ -318,9 +324,6 @@ export class ListControllerRegistry {
 
     ensureDockHost().appendChild(rootDiv);
     this.byId.set(list.id, controller);
-    rootDiv.addEventListener("pointerenter", () => {
-      flashListFocus(list);
-    });
     controller.bindHoverActivate(() => {
       this.setActive(list.id);
     });
