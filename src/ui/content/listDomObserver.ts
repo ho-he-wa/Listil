@@ -2,7 +2,7 @@ import { ListFilter } from "@/contexts/filtering/application/ApplyFilter";
 import { Logger } from "@/shared/infrastructure/logging/Logger";
 import { AsyncQueue } from "@/Misc/AsyncQueue";
 import type { ListSettingsSession } from "@/contexts/list-settings/application/ListSettingsSession";
-import type { ListControllerRegistry } from "./ListController";
+import type { ListControllerRegistry } from "./ListControllerRegistry";
 import { isListDomObserverSuppressed } from "./listDomObserverGuard";
 
 /**

@@ -1,6 +1,6 @@
 import { Logger } from "@/shared/infrastructure/logging/Logger";
 import type { ListSettingsSession } from "@/contexts/list-settings/application/ListSettingsSession";
-import { listControllerRegistry } from "./ListController";
+import { listControllerRegistry } from "./ListControllerRegistry";
 
 /**
  * 適格リストへコントロールを付与（既存はレジストリでスキップ）。
