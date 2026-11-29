@@ -47,11 +47,6 @@ export class AdvancedSettingsModal {
   private createModal(): HTMLDivElement {
     const modal = listilModal();
 
-    const overlay = modal.querySelector<HTMLDivElement>(
-      '[data-name="listil-overlay"]'
-    )!;
-    overlay.addEventListener("click", () => this.close());
-
     // ▼ 設定切り替え用セレクトボックス
     const settingSelect = modal.querySelector<HTMLSelectElement>(
       'select[name="setting-select"]'
@@ -130,6 +125,11 @@ export class AdvancedSettingsModal {
       'button[name="close"]'
     )!;
     closeBtn.addEventListener("click", () => this.close());
+
+    const closeCornerBtn = modal.querySelector<HTMLButtonElement>(
+      'button[name="close-corner"]'
+    )!;
+    closeCornerBtn.addEventListener("click", () => this.close());
 
     return modal;
   }

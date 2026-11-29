@@ -377,17 +377,13 @@ select.listil-color-select {
   width: 100%;
   height: 100%;
   z-index: 9999;
-}
-
-.listil-overlay {
-  position: absolute;
-  width: 100%;
-  height: 100%;
-  background: rgba(0, 0, 0, 0.2);
+  /* シェルは貫通させ、ページ上の選択・操作を可能にする */
+  pointer-events: none;
 }
 
 .listil-modal-content {
   position: relative;
+  pointer-events: auto;
   /* 左寄せ */
   margin: 2% auto 2% 2%;
   background: rgba(255, 255, 255, 0.9);
@@ -399,6 +395,30 @@ select.listil-color-select {
   border-radius: 8px;
   z-index: 10000;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+}
+
+.listil-modal-header {
+  position: relative;
+  margin-bottom: 12px;
+  padding-right: 36px;
+}
+
+.listil-modal-close-corner {
+  position: absolute;
+  top: 0;
+  right: 0;
+  margin: 0;
+  padding: 2px 8px;
+  font-size: 16px;
+  line-height: 1.4;
+  border: 1px solid #999;
+  border-radius: 4px;
+  background-color: #f3f3f3;
+  cursor: pointer;
+}
+
+.listil-modal-close-corner:hover {
+  background-color: #e6e6e6;
 }
 
 .listil-setting-editor {
@@ -414,6 +434,7 @@ select.listil-color-select {
   font-weight: 700;
   font-size: 18px;
   line-height: 24px;
+  margin: 0;
 }
 
 .listil-modal-setting-no {
