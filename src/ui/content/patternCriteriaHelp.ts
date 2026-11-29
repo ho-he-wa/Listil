@@ -26,11 +26,18 @@ export function patternCriteriaHelpElement(): HTMLElement {
   return createElementByHtml(patternCriteriaHelpHtml());
 }
 
+export type PatternCriteriaHelpBinding = {
+  /** 開いていれば閉じ、document リスナーを外す */
+  dispose: () => void;
+};
+
 /** ? でパネルをボタン下に fixed 表示。レイアウトは押し下げない */
-export function bindPatternCriteriaHelp(root: ParentNode): void {
+export function bindPatternCriteriaHelp(
+  root: ParentNode
+): PatternCriteriaHelpBinding {
   const help = root.querySelector<HTMLElement>(".listil-pattern-help");
   if (!help) {
-    return;
+    return { dispose: () => {} };
   }
   const toggle = help.querySelector<HTMLButtonElement>(
     '[name="listil-pattern-help"]'
@@ -111,4 +118,8 @@ export function bindPatternCriteriaHelp(root: ParentNode): void {
     e.stopImmediatePropagation();
     setOpen(panel.hidden);
   });
+
+  return {
+    dispose: () => setOpen(false),
+  };
 }

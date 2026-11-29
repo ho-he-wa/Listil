@@ -7,7 +7,10 @@ import type {
   ListSettingInterface,
 } from "@/contexts/list-settings/domain/FilterSetting";
 import { initCheckbox } from "./initCheckbox";
-import { bindPatternCriteriaHelp } from "./patternCriteriaHelp";
+import {
+  bindPatternCriteriaHelp,
+  type PatternCriteriaHelpBinding,
+} from "./patternCriteriaHelp";
 import { parsePatternInput } from "./parsePatternInput";
 import {
   escapeAsRegexLiteral,
@@ -25,6 +28,8 @@ export class AdvancedSettingsModal {
     currentKey: string
   ) => void;
   private onClose?: () => void;
+  private disposeDrag: (() => void) | null = null;
+  private helpBindings: PatternCriteriaHelpBinding[] = [];
 
   constructor(
     listSetting: ListSettingInterface,
@@ -34,14 +39,10 @@ export class AdvancedSettingsModal {
   ) {
     this.listSetting = listSetting;
     this.currentKey = currentKey;
-    this.modal = this.createModal();
     this.onchange = onchange;
     this.onClose = onClose;
-
-    const modalBody = this.modal.querySelector<HTMLElement>(
-      '[data-name="listil-modal-content"]'
-    )!;
-    dragAndDrop(modalBody).apply();
+    this.modal = this.createModal();
+    this.attachDrag();
   }
 
   private currentSettingList(): FilterSettingList {
@@ -52,10 +53,37 @@ export class AdvancedSettingsModal {
     document.body.appendChild(this.modal);
   }
 
+  private attachDrag(): void {
+    this.disposeDrag?.();
+    const modalBody = this.modal.querySelector<HTMLElement>(
+      '[data-name="listil-modal-content"]'
+    )!;
+    const dnd = dragAndDrop(modalBody);
+    dnd.apply();
+    this.disposeDrag = () => dnd.dispose();
+  }
+
+  private remount(): void {
+    this.disposeUiBindings();
+    const newModal = this.createModal();
+    this.modal.replaceWith(newModal);
+    this.modal = newModal;
+    this.attachDrag();
+  }
+
+  private disposeUiBindings(): void {
+    this.disposeDrag?.();
+    this.disposeDrag = null;
+    for (const help of this.helpBindings) {
+      help.dispose();
+    }
+    this.helpBindings = [];
+  }
+
   private createModal(): HTMLDivElement {
+    this.helpBindings = [];
     const modal = listilModal();
 
-    // ▼ 設定切り替え用セレクトボックス
     const settingSelect = modal.querySelector<HTMLSelectElement>(
       'select[name="setting-select"]'
     )!;
@@ -68,26 +96,20 @@ export class AdvancedSettingsModal {
     settingSelect.value = this.currentKey;
     settingSelect.addEventListener("change", () => {
       this.currentKey = settingSelect.value;
-      const newModal = this.createModal();
-      this.modal.replaceWith(newModal);
-      this.modal = newModal;
+      this.remount();
       this.onchange(this.currentSettingList(), this.currentKey);
     });
 
-    // ▼ 設定名の変更フィールド
     const nameInput = modal.querySelector<HTMLInputElement>(
       '[name="setting-name"]'
     )!;
     nameInput.value = this.currentSettingList().name ?? "";
-    nameInput.addEventListener("change", (e) => {
+    nameInput.addEventListener("change", () => {
       this.currentSettingList().name = nameInput.value;
-      const newModal = this.createModal();
-      this.modal.replaceWith(newModal);
-      this.modal = newModal;
+      this.remount();
       this.onchange(this.currentSettingList(), this.currentKey);
     });
 
-    // ▼ 追加ボタン
     const addButton = modal.querySelector<HTMLButtonElement>(
       'button[name="add-setting"]'
     )!;
@@ -101,9 +123,7 @@ export class AdvancedSettingsModal {
       };
       this.listSetting.filterSettingSet[newKey] = newFilterSettingList;
       this.currentKey = newKey;
-      const newModal = this.createModal();
-      this.modal.replaceWith(newModal);
-      this.modal = newModal;
+      this.remount();
       this.onchange(this.currentSettingList(), this.currentKey);
     });
 
@@ -142,7 +162,7 @@ export class AdvancedSettingsModal {
     index: number
   ): HTMLElement {
     const wrapper = listilModalSettingEditor();
-    bindPatternCriteriaHelp(wrapper);
+    this.helpBindings.push(bindPatternCriteriaHelp(wrapper));
 
     const title = wrapper.querySelector('[data-name="setting-no"]')!;
     title.textContent = `#${index + 1}`;
@@ -152,7 +172,6 @@ export class AdvancedSettingsModal {
     )!;
     input.value = setting.regex?.source ?? setting.criterion;
 
-    // エラーメッセージ表示用
     const errorMessage = wrapper.querySelector<HTMLSpanElement>(
       '[data-name="listil-pattern-error"]'
     )!;
@@ -181,7 +200,6 @@ export class AdvancedSettingsModal {
     const selectionPaste = wrapper.querySelector<HTMLButtonElement>(
       '[name="listil-selection-paste"]'
     )!;
-    // クリックでフォーカス移ると選択が消えるため、pointerdown で選択を保持して取り込む
     selectionPaste.addEventListener("pointerdown", (e) => {
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -204,7 +222,7 @@ export class AdvancedSettingsModal {
       this.onchange(this.currentSettingList(), this.currentKey);
     });
 
-        const markerCheckbox = wrapper.querySelector<HTMLInputElement>(
+    const markerCheckbox = wrapper.querySelector<HTMLInputElement>(
       'input[name="marker"]'
     )!;
     initCheckbox(markerCheckbox, setting.marker, (checked) => {
@@ -215,14 +233,10 @@ export class AdvancedSettingsModal {
     const highlightCheckbox = wrapper.querySelector<HTMLInputElement>(
       'input[name="highlight"]'
     )!;
-    initCheckbox(
-      highlightCheckbox,
-      setting.highlight,
-      (checked) => {
-        setting.highlight = checked;
-        this.onchange(this.currentSettingList(), this.currentKey);
-      }
-    );
+    initCheckbox(highlightCheckbox, setting.highlight, (checked) => {
+      setting.highlight = checked;
+      this.onchange(this.currentSettingList(), this.currentKey);
+    });
 
     const grayOutCheckbox = wrapper.querySelector<HTMLInputElement>(
       'input[name="grayout-others"]'
@@ -240,10 +254,10 @@ export class AdvancedSettingsModal {
       this.onchange(this.currentSettingList(), this.currentKey);
     });
 
-    const hidecheckbox = wrapper.querySelector<HTMLInputElement>(
+    const hideCheckbox = wrapper.querySelector<HTMLInputElement>(
       'input[name="hide-others"]'
     )!;
-    initCheckbox(hidecheckbox, setting.hide, (checked) => {
+    initCheckbox(hideCheckbox, setting.hide, (checked) => {
       setting.hide = checked;
       this.onchange(this.currentSettingList(), this.currentKey);
     });
@@ -258,8 +272,10 @@ export class AdvancedSettingsModal {
       }
       this.currentSettingList().list.splice(index, 1);
       this.onchange(this.currentSettingList(), this.currentKey);
-      this.modal.remove(); // 再生成
+      this.disposeUiBindings();
+      this.modal.remove();
       this.modal = this.createModal();
+      this.attachDrag();
       this.open();
     });
 
@@ -282,8 +298,8 @@ export class AdvancedSettingsModal {
   }
 
   private close(): void {
+    this.disposeUiBindings();
     this.modal.remove();
     this.onClose?.();
   }
 }
-

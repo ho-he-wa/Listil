@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/Dom/dragAndDrop", () => ({
-  dragAndDrop: () => ({ apply: vi.fn() }),
+  dragAndDrop: () => ({ apply: vi.fn(), dispose: vi.fn() }),
 }));
 
 vi.mock("@/Dom/colorSelect", () => ({

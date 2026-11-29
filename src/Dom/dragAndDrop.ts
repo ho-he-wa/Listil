@@ -6,6 +6,7 @@ export function dragAndDrop(dAndDElement: HTMLElement) {
   let isDragging = false;
   let offsetX = 0;
   let offsetY = 0;
+  let applied = false;
 
   const onMouseDown = (e: MouseEvent) => {
     // ドラッグ・アンド・ドロップ抑制要素配下であれば何もしない
@@ -42,6 +43,9 @@ export function dragAndDrop(dAndDElement: HTMLElement) {
   return {
     /** 適用 */
     apply: () => {
+      if (applied) {
+        return;
+      }
       // ドラッグ開始は対象要素に設定
       dAndDElement.addEventListener("mousedown", onMouseDown);
       // ドラッグ中・終了はドキュメント全体で検知（ドラッグ中にカーソルが外に出ても検出可能）
@@ -49,6 +53,18 @@ export function dragAndDrop(dAndDElement: HTMLElement) {
       document.addEventListener("mouseup", onMouseUp);
       // 初期カーソルを設定
       dAndDElement.style.cursor ||= "grab";
+      applied = true;
+    },
+    /** 解除（remount 前に呼ぶ） */
+    dispose: () => {
+      if (!applied) {
+        return;
+      }
+      dAndDElement.removeEventListener("mousedown", onMouseDown);
+      document.removeEventListener("mousemove", onMouseMove);
+      document.removeEventListener("mouseup", onMouseUp);
+      isDragging = false;
+      applied = false;
     },
   };
 }
