@@ -6,16 +6,11 @@ import type {
   FilterSettingList,
   ListSettingInterface,
 } from "@/contexts/list-settings/domain/FilterSetting";
-import { initCheckbox } from "./initCheckbox";
+import { bindFilterEditorControls } from "./bindFilterEditorControls";
 import {
   bindPatternCriteriaHelp,
   type PatternCriteriaHelpBinding,
 } from "./patternCriteriaHelp";
-import { parsePatternInput } from "./parsePatternInput";
-import {
-  escapeAsRegexLiteral,
-  readTrimmedSelection,
-} from "./selectionToPatternInput";
 import { listilModal } from "./views/listilModal";
 import { listilModalSettingEditor } from "./views/listilModalSettingEditor";
 
@@ -167,99 +162,9 @@ export class AdvancedSettingsModal {
     const title = wrapper.querySelector('[data-name="setting-no"]')!;
     title.textContent = `#${index + 1}`;
 
-    const input = wrapper.querySelector<HTMLInputElement>(
-      'input[name="listil-pattern-input"]'
-    )!;
-    input.value = setting.regex?.source ?? setting.criterion;
-
-    const errorMessage = wrapper.querySelector<HTMLSpanElement>(
-      '[data-name="listil-pattern-error"]'
-    )!;
-    errorMessage.style.display = "none";
-
-    const commitPatternInput = () => {
-      const parsed = parsePatternInput(input.value);
-      if (!parsed.ok) {
-        input.style.borderColor = "red";
-        errorMessage.style.display = "inline";
-        return;
-      }
-      setting.regex = parsed.regex;
-      setting.criterion = parsed.criterion;
-      input.style.borderColor = "";
-      errorMessage.style.display = "none";
-      this.onchange(this.currentSettingList(), this.currentKey);
-    };
-
-    input.addEventListener("change", (e) => {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      commitPatternInput();
-    });
-
-    const selectionPaste = wrapper.querySelector<HTMLButtonElement>(
-      '[name="listil-selection-paste"]'
-    )!;
-    selectionPaste.addEventListener("pointerdown", (e) => {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      const selected = readTrimmedSelection();
-      if (selected == null) {
-        return;
-      }
-      input.value = escapeAsRegexLiteral(selected);
-      commitPatternInput();
-    });
-
-    const invertCheckbox = wrapper.querySelector<HTMLInputElement>(
-      'input[name="invert-matching"]'
-    )!;
-    invertCheckbox.checked = setting.invertMatch ?? false;
-    invertCheckbox.addEventListener("change", (e) => {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      setting.invertMatch = invertCheckbox.checked;
-      this.onchange(this.currentSettingList(), this.currentKey);
-    });
-
-    const markerCheckbox = wrapper.querySelector<HTMLInputElement>(
-      'input[name="marker"]'
-    )!;
-    initCheckbox(markerCheckbox, setting.marker, (checked) => {
-      setting.marker = checked;
-      this.onchange(this.currentSettingList(), this.currentKey);
-    });
-
-    const highlightCheckbox = wrapper.querySelector<HTMLInputElement>(
-      'input[name="highlight"]'
-    )!;
-    initCheckbox(highlightCheckbox, setting.highlight, (checked) => {
-      setting.highlight = checked;
-      this.onchange(this.currentSettingList(), this.currentKey);
-    });
-
-    const grayOutCheckbox = wrapper.querySelector<HTMLInputElement>(
-      'input[name="grayout-others"]'
-    )!;
-    initCheckbox(grayOutCheckbox, setting.grayOut, (checked) => {
-      setting.grayOut = checked;
-      this.onchange(this.currentSettingList(), this.currentKey);
-    });
-
-    const narrowCheckbox = wrapper.querySelector<HTMLInputElement>(
-      'input[name="narrow-others"]'
-    )!;
-    initCheckbox(narrowCheckbox, setting.narrow, (checked) => {
-      setting.narrow = checked;
-      this.onchange(this.currentSettingList(), this.currentKey);
-    });
-
-    const hideCheckbox = wrapper.querySelector<HTMLInputElement>(
-      'input[name="hide-others"]'
-    )!;
-    initCheckbox(hideCheckbox, setting.hide, (checked) => {
-      setting.hide = checked;
-      this.onchange(this.currentSettingList(), this.currentKey);
+    bindFilterEditorControls(wrapper, {
+      getSetting: () => setting,
+      onChange: () => this.onchange(this.currentSettingList(), this.currentKey),
     });
 
     const removeBtn = wrapper.querySelector<HTMLButtonElement>(
