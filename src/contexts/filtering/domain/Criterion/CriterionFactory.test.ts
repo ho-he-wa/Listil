@@ -114,17 +114,19 @@ describe("QueryCriterion", () => {
 });
 
 describe("DispCriterion", () => {
+  const factory = new CriterionFactory();
+
   it("findIn matches descendant text with hint and value", () => {
     const root = document.createElement("div");
     root.innerHTML = `<div>価格 80円</div><div>在庫 3</div>`;
-    const c = DispCriterion.from("*~価格 <= 100円");
+    const c = factory.create("*~価格 <= 100円");
     expect(c.findIn(root)?.textContent).toContain("80");
   });
 
   it("findIn matches in-list via factory", () => {
     const root = document.createElement("div");
     root.innerHTML = `<div>価格 80円</div><div>在庫 3</div>`;
-    const c = new CriterionFactory().create("*~価格 in (80円, 90円)");
+    const c = factory.create("*~価格 in (80円, 90円)");
     expect(c.findIn(root)?.textContent).toContain("80");
   });
 });

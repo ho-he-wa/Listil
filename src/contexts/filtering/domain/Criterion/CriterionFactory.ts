@@ -11,7 +11,7 @@ export class CriterionFactory {
   public constructor() {}
 
   public create(str: string): CriterionInterface {
-    Logger.debug(`CriteriaFactory.create('${str}')`);
+    Logger.debug(`CriterionFactory.create('${str}')`);
     const expr = parseCriterion(str);
     if (expr.type !== "atom") {
       throw new Error("not supported.");

@@ -32,9 +32,7 @@ export function parseCriterion(str: string): CriterionExpr {
 
 function parseDispAtom(atomBody: string): CriterionAtom {
   const matches = atomBody.match(
-    new RegExp(
-      String.raw`^(\S+?)\s*(?:\(\S*\))?\s*(${OP_PATTERN})\s*(.+)$`
-    )
+    new RegExp(String.raw`^(\S+?)\s*(${OP_PATTERN})\s*(.+)$`)
   );
   if (!matches) {
     throw new Error("invalid hint criterion.");

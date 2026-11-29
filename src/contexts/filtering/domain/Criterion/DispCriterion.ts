@@ -4,44 +4,25 @@ import { CriterionUtility } from "./CriterionUtility";
 
 export class DispCriterion implements CriterionInterface {
   public readonly hint;
-  public readonly option;
   public readonly operator;
   public readonly value;
   private readonly hintRegExp;
+  private readonly util = new CriterionUtility();
+
   public constructor(params: {
     hint: string;
-    option: string;
     operator: string;
     value: string;
   }) {
     this.hint = params.hint;
-    this.option = params.option;
     this.operator = params.operator;
     this.value = params.value;
     this.hintRegExp = DispCriterion.tryCreateRegExp(params.hint, "giu");
-    console.log(this);
-  }
-
-  public static from(str: string) {
-    Logger.debug(`DispCriterion.from('${str}')`);
-    const matches = str.match(
-      /^\*~(\S+?)\s*(\(\S*\))?\s*(\*=|==|!=|>=|<=|=|>|<|in)\s*(.+)/
-    );
-    if (!matches) {
-      throw new Error("invalid hint criterion.");
-    }
-    return new this({
-      hint: matches[1].trim(),
-      option: (matches[2] ?? "").replace(/^\(|\)$/g, ""),
-      operator: matches[3].trim(),
-      value: matches[4].trim(),
-    });
   }
 
   public static fromAtom(hint: string, operator: string, rhs: string) {
     return new this({
       hint,
-      option: "",
       operator,
       value: rhs,
     });
@@ -52,7 +33,7 @@ export class DispCriterion implements CriterionInterface {
   }
 
   public findIn(element: HTMLElement): HTMLElement | undefined {
-    Logger.debug( `DispCriterion.findIn(...)`);
+    Logger.debug(`DispCriterion.findIn(...)`);
     if (element instanceof HTMLTableRowElement) {
       // table要素に遡り、thを検索。this.hintが部分一致するthの列順番を導出。element(=tr)のうち該当する列順番を抽出して評価する。
       const targetColIndex = this.matchedThIndex(element);
@@ -83,9 +64,9 @@ export class DispCriterion implements CriterionInterface {
         return a.text.length - b.text.length;
       });
     for (const item of matchedDescendants) {
-      Logger.debug( "not td", item.text);
+      Logger.debug("not td", item.text);
       if (this.matchValue(item.text)) {
-        Logger.debug( "matched:", item.text);
+        Logger.debug("matched:", item.text);
         return item.el;
       }
     }
@@ -154,8 +135,7 @@ export class DispCriterion implements CriterionInterface {
   }
 
   public matchValue(value: string): boolean {
-    const util = new CriterionUtility();
-    return util.match(value, this.operator, this.value);
+    return this.util.match(value, this.operator, this.value);
   }
 
   private hintMatch(text: string | undefined) {
@@ -176,9 +156,3 @@ export class DispCriterion implements CriterionInterface {
     }
   }
 }
-
-// if (import.meta?.env == null || import.meta.env.DEV) {
-//   const eq100yen = DispCriterion.from("*~あいうえお <= 100円");
-//   console.log(eq100yen.matchValue("100"));
-//   console.log(eq100yen.matchValue("101"));
-// }
