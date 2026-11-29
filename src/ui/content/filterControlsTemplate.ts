@@ -11,7 +11,8 @@ export function filterControlsTemplate(): HTMLElement {
               <input name="listil-pattern-input"
                 form="not-exists"
                 placeholder="Enter search criteria..."
-                class="listil-regex-input">
+                class="listil-regex-input"
+                title="Regex or special query (? for examples)">
               <button type="button" name="listil-selection-paste"
                 form="not-exists"
                 class="listil-selection-paste"
@@ -23,7 +24,8 @@ export function filterControlsTemplate(): HTMLElement {
               class="listil-validation-error" style="display: none;">
                 Invalid regular expression.
             </span>
-            <label style="margin-right:8px;">
+            <label style="margin-right:8px;"
+              title="Show items that do not match the criteria">
               <input type="checkbox" name="invert-matching"
                 form="not-exists"
                 class="listil-checkbox"
@@ -32,35 +34,40 @@ export function filterControlsTemplate(): HTMLElement {
             </label>
           </div>
 
-          <label style="margin-right:8px;">
+          <label style="margin-right:8px;"
+            title="Mark matching text or matched elements">
             <input type="checkbox" name="marker"
               form="not-exists"
               class="listil-checkbox"
               style="margin-right:4px;">
             Marker
           </label>
-          <label style="margin-right:8px;">
+          <label style="margin-right:8px;"
+            title="Outline matching list items">
             <input type="checkbox" name="highlight"
               form="not-exists"
               class="listil-checkbox"
               style="margin-right:4px;">
             Highlight
           </label>
-          <label style="margin-right:8px;">
+          <label style="margin-right:8px;"
+            title="Dim non-matching items">
             <input type="checkbox" name="grayout-others"
               form="not-exists"
               class="listil-checkbox"
               style="margin-right:4px;">
             GrayOut others
           </label>
-          <label style="margin-right:8px;">
+          <label style="margin-right:8px;"
+            title="Collapse non-matching items">
             <input type="checkbox" name="narrow-others"
               form="not-exists"
               class="listil-checkbox"
               style="margin-right:4px;">
             Narrow others
           </label>
-          <label style="margin-right:8px;">
+          <label style="margin-right:8px;"
+            title="Hide non-matching items">
             <input type="checkbox" name="hide-others"
               form="not-exists"
               class="listil-checkbox"
@@ -70,19 +77,23 @@ export function filterControlsTemplate(): HTMLElement {
         </fieldset>
         <div class="listil-actions-row">
           <button type="button" name="listil-showhide-toggle"
-            form="not-exists">
+            form="not-exists"
+            title="Show or hide this list on the page">
             Hide List
           </button>
           <button type="button" name="listil-advanced-button"
-            form="not-exists">
+            form="not-exists"
+            title="Edit multiple filters and marker colors">
             Advanced
           </button>
           <div class="listil-save-group">
             <button type="button" name="listil-save-button"
-              form="not-exists">
+              form="not-exists"
+              title="Save settings for this list">
               Save
             </button>
-            <select name="listil-setting-select" form="not-exists"></select>
+            <select name="listil-setting-select" form="not-exists"
+              title="Active saved setting"></select>
           </div>
         </div>
       </div>

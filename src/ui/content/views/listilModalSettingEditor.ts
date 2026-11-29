@@ -11,7 +11,8 @@ export function listilModalSettingEditor() {
               <input name="listil-pattern-input"
                 form="not-exists"
                 placeholder="Enter search criteria..."
-                class="listil-modal-setting-input">
+                class="listil-modal-setting-input"
+                title="Regex or special query (? for examples)">
               <button type="button" name="listil-selection-paste"
                 form="not-exists"
                 class="listil-selection-paste"
@@ -23,7 +24,8 @@ export function listilModalSettingEditor() {
               class="listil-validation-error" style="display: none;">
                 Invalid regular expression.
             </span>
-            <label class="listil-modal-invert-label">
+            <label class="listil-modal-invert-label"
+              title="Show items that do not match the criteria">
               <input type="checkbox" name="invert-matching"
                 form="not-exists"
                 class="listil-checkbox">
@@ -31,7 +33,8 @@ export function listilModalSettingEditor() {
             </label>
           </div>
 
-          <label style="margin-right:8px;">
+          <label style="margin-right:8px;"
+            title="Mark matching text or matched elements">
             <input type="checkbox" name="marker"
               form="not-exists"
               class="listil-checkbox"
@@ -48,28 +51,32 @@ export function listilModalSettingEditor() {
             <!-- Replace dynamically -->
             <input type="hidden" name="invert-marker-color" />
           </label>
-          <label style="margin-right:8px;">
+          <label style="margin-right:8px;"
+            title="Outline matching list items">
             <input type="checkbox" name="highlight"
               form="not-exists"
               class="listil-checkbox"
               style="margin-right:4px;">
             Highlight
           </label>
-          <label style="margin-right:8px;">
+          <label style="margin-right:8px;"
+            title="Dim non-matching items">
             <input type="checkbox" name="grayout-others"
               form="not-exists"
               class="listil-checkbox"
               style="margin-right:4px;">
             GrayOut others
           </label>
-          <label style="margin-right:8px;">
+          <label style="margin-right:8px;"
+            title="Collapse non-matching items">
             <input type="checkbox" name="narrow-others"
               form="not-exists"
               class="listil-checkbox"
               style="margin-right:4px;">
             Narrow others
           </label>
-          <label style="margin-right:8px;">
+          <label style="margin-right:8px;"
+            title="Hide non-matching items">
             <input type="checkbox" name="hide-others"
               form="not-exists"
               class="listil-checkbox"
