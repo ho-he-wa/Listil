@@ -2,6 +2,14 @@
  * @vitest-environment jsdom
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/Dom/dragAndDrop", () => ({
+  dragAndDrop: () => ({ apply: vi.fn() }),
+}));
+
+vi.mock("@/Dom/colorSelect", () => ({
+  colorClassSelect: () => ({ apply: vi.fn() }),
+}));
 import { AsyncQueue } from "@/Misc/AsyncQueue";
 import { ListFilter } from "@/contexts/filtering/application/ApplyFilter";
 import { ListSettingsSession } from "@/contexts/list-settings/application/ListSettingsSession";
@@ -153,6 +161,51 @@ describe("ListControllerRegistry", () => {
     listB.dispatchEvent(new Event("pointerenter"));
     expect(rootB.hidden).toBe(false);
     expect(controlsB.style.display).toBe("");
+  });
+
+  it("Advanced 表示中はホバー切替せず通常コントロールを隠す", async () => {
+    main.innerHTML = `
+      <ul>${makeLis(10)}</ul>
+      <ul>${makeLis(10)}</ul>
+    `;
+    await registry.reconcile(session);
+    const lists = Array.from(main.querySelectorAll("ul"));
+    const [listA, listB] = lists;
+    const rootA = registry.getByElement(listA)!.rootDiv;
+    const controlsA = rootA.querySelector<HTMLElement>(".listil-controls")!;
+    const showBtn = rootA.querySelector<HTMLButtonElement>(
+      '[name="listil-onoff-toggle"]'
+    )!;
+    showBtn.click();
+    expect(controlsA.style.display).toBe("");
+
+    const advancedBtn = rootA.querySelector<HTMLButtonElement>(
+      '[name="listil-advanced-button"]'
+    )!;
+    advancedBtn.click();
+    expect(registry.isAdvancedSessionActive()).toBe(true);
+    expect(controlsA.style.display).toBe("none");
+    expect(
+      document.body.querySelector('[data-name="listil-modal"]')
+    ).not.toBeNull();
+
+    const activeBefore = registry.getActiveId();
+    expect(activeBefore).toBe(listA.id);
+    listB.dispatchEvent(new Event("pointerenter"));
+    expect(registry.getActiveId()).toBe(listA.id);
+    expect(rootA.hidden).toBe(false);
+
+    document.body
+      .querySelector<HTMLButtonElement>('button[name="close-corner"]')!
+      .click();
+    expect(registry.isAdvancedSessionActive()).toBe(false);
+    expect(controlsA.style.display).toBe("");
+    expect(
+      document.body.querySelector('[data-name="listil-modal"]')
+    ).toBeNull();
+
+    listB.dispatchEvent(new Event("pointerenter"));
+    expect(registry.getActiveId()).toBe(listB.id);
   });
 
   it("項目追加後の reapply で新規 li に効果が付く", async () => {

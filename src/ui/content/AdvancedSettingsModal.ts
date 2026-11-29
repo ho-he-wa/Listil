@@ -23,16 +23,19 @@ export class AdvancedSettingsModal {
     settingList: FilterSettingList,
     currentKey: string
   ) => void;
+  private onClose?: () => void;
 
   constructor(
     listSetting: ListSettingInterface,
     currentKey: string,
-    onchange: (settingList: FilterSettingList, currentKey: string) => void
+    onchange: (settingList: FilterSettingList, currentKey: string) => void,
+    onClose?: () => void
   ) {
     this.listSetting = listSetting;
     this.currentKey = currentKey;
     this.modal = this.createModal();
     this.onchange = onchange;
+    this.onClose = onClose;
 
     const modalBody = this.modal.querySelector<HTMLElement>(
       '[data-name="listil-modal-content"]'
@@ -283,6 +286,7 @@ export class AdvancedSettingsModal {
 
   private close(): void {
     this.modal.remove();
+    this.onClose?.();
   }
 }
 

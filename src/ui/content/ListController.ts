@@ -12,6 +12,7 @@ import {
   type FilterSettingList,
   type ListSettingInterface,
 } from "@/contexts/list-settings/domain/FilterSetting";
+import { AdvancedSettingsModal } from "./AdvancedSettingsModal";
 import { ControlFactory } from "./ControlFactory";
 import {
   runIgnoringListDomObserver,
@@ -135,6 +136,7 @@ export class ListControllerRegistry {
   private activeId: string | undefined;
   /** 見た目は1本なので、コントロール展開は全ドック共通 */
   private controlsExpanded = false;
+  private advancedSessionActive = false;
 
   get(listId: string): ListController | undefined {
     return this.byId.get(listId);
@@ -233,6 +235,7 @@ export class ListControllerRegistry {
       }
       this.activeId = undefined;
       this.controlsExpanded = false;
+      this.advancedSessionActive = false;
       MarkLite.clearAllListilHighlights();
     });
   }
@@ -255,6 +258,8 @@ export class ListControllerRegistry {
   }
 
   private syncControlsExpanded(): void {
+    const showControls =
+      this.controlsExpanded && !this.advancedSessionActive;
     for (const controller of this.byId.values()) {
       const controls = controller.rootDiv.querySelector<HTMLElement>(
         ".listil-controls"
@@ -263,7 +268,7 @@ export class ListControllerRegistry {
         '[name="listil-onoff-toggle"]'
       );
       if (controls) {
-        controls.style.display = this.controlsExpanded ? "" : "none";
+        controls.style.display = showControls ? "" : "none";
       }
       if (toggleBtn) {
         toggleBtn.textContent = this.controlsExpanded
@@ -271,6 +276,22 @@ export class ListControllerRegistry {
           : "Show Controls";
       }
     }
+  }
+
+  /** Advanced 編集中はホバー切替を止め、通常コントロールを隠す */
+  beginAdvancedSession(): void {
+    this.advancedSessionActive = true;
+    this.syncControlsExpanded();
+  }
+
+  endAdvancedSession(): void {
+    this.advancedSessionActive = false;
+    this.syncControlsExpanded();
+  }
+
+  /** テスト用 */
+  isAdvancedSessionActive(): boolean {
+    return this.advancedSessionActive;
   }
 
   disposeDisconnected(): void {
@@ -284,6 +305,9 @@ export class ListControllerRegistry {
 
   /** ホバー／初回 attach でドック対象を切替える。外れてもクリアしない。 */
   setActive(listId: string): void {
+    if (this.advancedSessionActive) {
+      return;
+    }
     if (!this.byId.has(listId)) {
       return;
     }
@@ -359,6 +383,15 @@ export class ListControllerRegistry {
       },
       onActiveKeyChange: (activeKey) => {
         controller.currentKey = activeKey;
+      },
+      openAdvancedSettings: (listSettingForModal, currentKey, onchange) => {
+        this.beginAdvancedSession();
+        new AdvancedSettingsModal(
+          listSettingForModal,
+          currentKey,
+          onchange,
+          () => this.endAdvancedSession()
+        ).open();
       },
     }).createFilterControls(list, listSetting);
     rootDiv.appendChild(controls);
