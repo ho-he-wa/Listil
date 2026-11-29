@@ -1,5 +1,7 @@
 const DOCK_HOST_ID = "listil-dock-host";
 
+let focusTimer: number | undefined;
+
 export function ensureDockHost(): HTMLElement {
   let host = document.getElementById(DOCK_HOST_ID);
   if (host) {
@@ -20,8 +22,16 @@ export function removeDockHostIfEmpty(): void {
 }
 
 export function flashListFocus(list: HTMLElement): void {
+  if (focusTimer !== undefined) {
+    window.clearTimeout(focusTimer);
+    focusTimer = undefined;
+  }
+  document.querySelectorAll(".listil-list-focus").forEach((el) => {
+    el.classList.remove("listil-list-focus");
+  });
   list.classList.add("listil-list-focus");
-  window.setTimeout(() => {
+  focusTimer = window.setTimeout(() => {
     list.classList.remove("listil-list-focus");
+    focusTimer = undefined;
   }, 1200);
 }

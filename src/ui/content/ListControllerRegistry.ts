@@ -140,13 +140,17 @@ export class ListControllerRegistry {
   toggleControlsExpanded(): boolean {
     this.controlsExpanded = !this.controlsExpanded;
     this.syncControlsExpanded();
-    if (this.controlsExpanded && this.activeId) {
-      const active = this.byId.get(this.activeId);
-      if (active) {
-        flashListFocus(active.list);
-      }
-    }
     return this.controlsExpanded;
+  }
+
+  private flashActiveList(): void {
+    if (!this.activeId) {
+      return;
+    }
+    const active = this.byId.get(this.activeId);
+    if (active) {
+      flashListFocus(active.list);
+    }
   }
 
   private syncControlsExpanded(): void {
@@ -286,7 +290,8 @@ export class ListControllerRegistry {
           listSettingForModal,
           currentKey,
           onchange,
-          () => this.endAdvancedSession()
+          () => this.endAdvancedSession(),
+          () => this.flashActiveList()
         ).open();
       },
     }).createFilterControls(list, listSetting);
@@ -313,6 +318,9 @@ export class ListControllerRegistry {
 
     ensureDockHost().appendChild(rootDiv);
     this.byId.set(list.id, controller);
+    rootDiv.addEventListener("pointerenter", () => {
+      flashListFocus(list);
+    });
     controller.bindHoverActivate(() => {
       this.setActive(list.id);
     });
