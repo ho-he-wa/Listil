@@ -28,13 +28,6 @@ export function filterControlsTemplate(): HTMLElement {
                 style="margin-right:4px;">
               invert matching
             </label>
-            <div class="listil-save-group">
-              <button type="button" name="listil-save-button"
-                form="not-exists">
-                Save
-              </button>
-              <select name="listil-setting-select" form="not-exists"></select>
-            </div>
           </div>
           <label style="margin-right:8px;">
             <input type="checkbox" name="marker"
@@ -72,11 +65,23 @@ export function filterControlsTemplate(): HTMLElement {
             Hide others
           </label>
         </fieldset>
-        <button type="button" name="listil-advanced-button"
-          form="not-exists"
-          style="margin-left:10px;">
-          Advanced
-        </button>
+        <div class="listil-actions-row">
+          <button type="button" name="listil-showhide-toggle"
+            form="not-exists">
+            Hide List
+          </button>
+          <button type="button" name="listil-advanced-button"
+            form="not-exists">
+            Advanced
+          </button>
+          <div class="listil-save-group">
+            <button type="button" name="listil-save-button"
+              form="not-exists">
+              Save
+            </button>
+            <select name="listil-setting-select" form="not-exists"></select>
+          </div>
+        </div>
       </div>
     `);
 }

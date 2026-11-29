@@ -163,7 +163,7 @@ describe("ListControllerRegistry", () => {
     expect(controlsB.style.display).toBe("");
   });
 
-  it("Advanced 表示中はホバー切替せず通常コントロールを隠す", async () => {
+  it("Advanced 表示中はホバー切替せずドック全体を隠す", async () => {
     main.innerHTML = `
       <ul>${makeLis(10)}</ul>
       <ul>${makeLis(10)}</ul>
@@ -184,7 +184,7 @@ describe("ListControllerRegistry", () => {
     )!;
     advancedBtn.click();
     expect(registry.isAdvancedSessionActive()).toBe(true);
-    expect(controlsA.style.display).toBe("none");
+    expect(rootA.hidden).toBe(true);
     expect(
       document.body.querySelector('[data-name="listil-modal"]')
     ).not.toBeNull();
@@ -193,12 +193,13 @@ describe("ListControllerRegistry", () => {
     expect(activeBefore).toBe(listA.id);
     listB.dispatchEvent(new Event("pointerenter"));
     expect(registry.getActiveId()).toBe(listA.id);
-    expect(rootA.hidden).toBe(false);
+    expect(rootA.hidden).toBe(true);
 
     document.body
       .querySelector<HTMLButtonElement>('button[name="close-corner"]')!
       .click();
     expect(registry.isAdvancedSessionActive()).toBe(false);
+    expect(rootA.hidden).toBe(false);
     expect(controlsA.style.display).toBe("");
     expect(
       document.body.querySelector('[data-name="listil-modal"]')

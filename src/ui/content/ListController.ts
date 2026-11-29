@@ -278,14 +278,16 @@ export class ListControllerRegistry {
     }
   }
 
-  /** Advanced 編集中はホバー切替を止め、通常コントロールを隠す */
+  /** Advanced 編集中はホバー切替を止め、ドック全体を隠す */
   beginAdvancedSession(): void {
     this.advancedSessionActive = true;
+    this.syncDockVisibility();
     this.syncControlsExpanded();
   }
 
   endAdvancedSession(): void {
     this.advancedSessionActive = false;
+    this.syncDockVisibility();
     this.syncControlsExpanded();
   }
 
@@ -321,7 +323,9 @@ export class ListControllerRegistry {
 
   private syncDockVisibility(): void {
     for (const [id, controller] of this.byId) {
-      controller.rootDiv.hidden = id !== this.activeId;
+      // Advanced 中はトグル行も含めドックを出さない
+      controller.rootDiv.hidden =
+        this.advancedSessionActive || id !== this.activeId;
     }
   }
 

@@ -128,11 +128,6 @@ export class AdvancedSettingsModal {
       listWrapper.appendChild(item);
     });
 
-    const closeBtn = modal.querySelector<HTMLButtonElement>(
-      'button[name="close"]'
-    )!;
-    closeBtn.addEventListener("click", () => this.close());
-
     const closeCornerBtn = modal.querySelector<HTMLButtonElement>(
       'button[name="close-corner"]'
     )!;

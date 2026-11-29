@@ -8,20 +8,22 @@ export function listilModal() {
             <h3 class="listil-modal-title">Advanced Filter Settings</h3>
             <button type="button" name="close-corner"
               class="listil-modal-close-corner"
+              data-dandd-ignore="on"
               aria-label="Close">✕</button>
           </div>
-          <div data-name="switch-setting-div" data-dandd-ignore="on">
-            <select name="setting-select"></select>
-            <input name="setting-name" type="text"
-              placeholder="Setting Name">
-            <button name="add-setting">＋Copy Setting</button>
-          </div>
-          <div data-name="listil-setting-list" class="listil-setting-list" data-dandd-ignore="on">
-            <!-- Add dynamically -->
-          </div>
-          <div data-dandd-ignore="on">
-            <button name="add-filter">＋ Add Filter</button>
-            <button name="close">✖ Close</button>
+          <div class="listil-modal-body" data-name="listil-modal-body">
+            <div data-name="switch-setting-div" data-dandd-ignore="on">
+              <select name="setting-select"></select>
+              <input name="setting-name" type="text"
+                placeholder="Setting Name">
+              <button name="add-setting">＋Copy Setting</button>
+            </div>
+            <div data-name="listil-setting-list" class="listil-setting-list" data-dandd-ignore="on">
+              <!-- Add dynamically -->
+            </div>
+            <div class="listil-modal-footer" data-dandd-ignore="on">
+              <button name="add-filter">＋ Add Filter</button>
+            </div>
           </div>
         </div>
       </div>

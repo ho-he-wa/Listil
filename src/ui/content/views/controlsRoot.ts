@@ -10,11 +10,6 @@ export function controlsRoot() {
             class="listil-toggle-button">
               Show Controls
           </button>
-          <button type="button" name="listil-showhide-toggle"
-            form="not-exists"
-            class="listil-toggle-button">
-              Hide List
-          </button>
         </div>
         <!-- Add dynamically -->
       </div>

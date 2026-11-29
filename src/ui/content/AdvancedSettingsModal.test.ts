@@ -86,7 +86,7 @@ describe("AdvancedSettingsModal", () => {
     expect(onchange).not.toHaveBeenCalled();
   });
 
-  it("右上と下部の閉じるボタンでモーダルを閉じる", () => {
+  it("右上の閉じるボタンでモーダルを閉じる", () => {
     const listSetting = makeListSetting();
     const modal = new AdvancedSettingsModal(listSetting, "setting1", vi.fn());
     modal.open();
@@ -97,20 +97,14 @@ describe("AdvancedSettingsModal", () => {
     expect(
       document.body.querySelector('[data-name="listil-overlay"]')
     ).toBeNull();
+    expect(
+      document.body.querySelector('button[name="close"]')
+    ).toBeNull();
 
     const corner = document.body.querySelector<HTMLButtonElement>(
       'button[name="close-corner"]'
     )!;
     corner.click();
-    expect(
-      document.body.querySelector('[data-name="listil-modal"]')
-    ).toBeNull();
-
-    modal.open();
-    const close = document.body.querySelector<HTMLButtonElement>(
-      'button[name="close"]'
-    )!;
-    close.click();
     expect(
       document.body.querySelector('[data-name="listil-modal"]')
     ).toBeNull();
