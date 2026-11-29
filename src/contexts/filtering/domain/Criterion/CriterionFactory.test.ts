@@ -24,15 +24,17 @@ describe("CriterionFactory", () => {
     });
   });
 
-  it("creates DispCriterion for *d:", () => {
-    expect(factory.create("*d:価格 <= 100円")).toBeInstanceOf(DispCriterion);
+  it("creates DispCriterion for *~", () => {
+    expect(factory.create("*~価格 <= 100円")).toBeInstanceOf(DispCriterion);
   });
 
-  it("throws for old *a:/*i:/*s: prefixes", () => {
+  it("throws for old *a:/*i:/*s:/*d: prefixes", () => {
     expect(() => factory.create("*a:data-price <= 100")).toThrow();
     expect(() => factory.create("*i:product-price <= 100")).toThrow();
     expect(() => factory.create("*s:span.price=>text <= 100")).toThrow();
+    expect(() => factory.create("*d:価格 <= 100円")).toThrow();
   });
+
 
   it("throws for unsupported prefix", () => {
     expect(() => factory.create("plain")).toThrow();
@@ -115,14 +117,14 @@ describe("DispCriterion", () => {
   it("findIn matches descendant text with hint and value", () => {
     const root = document.createElement("div");
     root.innerHTML = `<div>価格 80円</div><div>在庫 3</div>`;
-    const c = DispCriterion.from("*d:価格 <= 100円");
+    const c = DispCriterion.from("*~価格 <= 100円");
     expect(c.findIn(root)?.textContent).toContain("80");
   });
 
   it("findIn matches in-list via factory", () => {
     const root = document.createElement("div");
     root.innerHTML = `<div>価格 80円</div><div>在庫 3</div>`;
-    const c = new CriterionFactory().create("*d:価格 in (80円, 90円)");
+    const c = new CriterionFactory().create("*~価格 in (80円, 90円)");
     expect(c.findIn(root)?.textContent).toContain("80");
   });
 });

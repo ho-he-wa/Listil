@@ -10,7 +10,7 @@ const ATTR_OMIT_SELECTOR = /^\[([a-zA-Z_:][\w:-]*)\]$/;
 
 /**
  * 特殊条件文字列を AST にパースする。
- * 受理: `*@...` / `*d:...`。将来の `(...)` / AND/OR は未対応で弾く。
+ * 受理: `*@...` / `*~...`。将来の `(...)` / AND/OR は未対応で弾く。
  */
 export function parseCriterion(str: string): CriterionExpr {
   const trimmed = str.trim();
@@ -21,8 +21,8 @@ export function parseCriterion(str: string): CriterionExpr {
   if (body.startsWith("(")) {
     throw new Error("grouped expressions are not supported yet");
   }
-  if (body.startsWith("d:")) {
-    return { type: "atom", atom: parseDispAtom(trimmed) };
+  if (body.startsWith("~")) {
+    return { type: "atom", atom: parseDispAtom(body.slice(1).trimStart()) };
   }
   if (body.startsWith("@")) {
     return { type: "atom", atom: parseQueryAtom(body.slice(1).trimStart()) };
@@ -30,10 +30,10 @@ export function parseCriterion(str: string): CriterionExpr {
   throw new Error("not supported.");
 }
 
-function parseDispAtom(full: string): CriterionAtom {
-  const matches = full.match(
+function parseDispAtom(atomBody: string): CriterionAtom {
+  const matches = atomBody.match(
     new RegExp(
-      String.raw`^\*d:(\S+?)\s*(?:\(\S*\))?\s*(${OP_PATTERN})\s*(.+)$`
+      String.raw`^(\S+?)\s*(?:\(\S*\))?\s*(${OP_PATTERN})\s*(.+)$`
     )
   );
   if (!matches) {

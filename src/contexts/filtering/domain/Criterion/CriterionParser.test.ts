@@ -43,8 +43,8 @@ describe("parseCriterion", () => {
     });
   });
 
-  it("parses disp sugar", () => {
-    expect(parseCriterion("*d:価格 <= 100円")).toEqual({
+  it("parses disp hint atom", () => {
+    expect(parseCriterion("*~価格 <= 100円")).toEqual({
       type: "atom",
       atom: {
         type: "disp",
@@ -54,6 +54,7 @@ describe("parseCriterion", () => {
       },
     });
   });
+
 
   it("parses in-list operator", () => {
     expect(

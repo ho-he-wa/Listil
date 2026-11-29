@@ -25,16 +25,16 @@ export class DispCriterion implements CriterionInterface {
   public static from(str: string) {
     Logger.debug(`DispCriterion.from('${str}')`);
     const matches = str.match(
-      /^(\*d:)(\S+?)\s*(\(\S*\))?\s*(\*=|==|!=|>=|<=|=|>|<|in)\s*(.+)/
+      /^\*~(\S+?)\s*(\(\S*\))?\s*(\*=|==|!=|>=|<=|=|>|<|in)\s*(.+)/
     );
     if (!matches) {
       throw new Error("invalid hint criterion.");
     }
     return new this({
-      hint: matches[2].trim(),
-      option: (matches[3] ?? "").replace(/^\(|\)$/g, ""),
-      operator: matches[4].trim(),
-      value: matches[5].trim(),
+      hint: matches[1].trim(),
+      option: (matches[2] ?? "").replace(/^\(|\)$/g, ""),
+      operator: matches[3].trim(),
+      value: matches[4].trim(),
     });
   }
 
@@ -178,7 +178,7 @@ export class DispCriterion implements CriterionInterface {
 }
 
 // if (import.meta?.env == null || import.meta.env.DEV) {
-//   const eq100yen = DispCriterion.from("*d:あいうえお <= 100円");
+//   const eq100yen = DispCriterion.from("*~あいうえお <= 100円");
 //   console.log(eq100yen.matchValue("100"));
 //   console.log(eq100yen.matchValue("101"));
 // }
