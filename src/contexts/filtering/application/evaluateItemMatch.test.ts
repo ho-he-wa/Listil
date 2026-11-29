@@ -1,21 +1,17 @@
+/**
+ * @vitest-environment jsdom
+ */
 import { describe, expect, it } from "vitest";
-import { evaluateItemMatch } from "./evaluateItemMatch";
+import { defaultSetting } from "@/contexts/list-settings/domain/FilterSetting";
 import type { FilterSettingInterface } from "@/contexts/list-settings/domain/FilterSetting";
+import { evaluateItemMatch } from "./evaluateItemMatch";
 
 function setting(
   partial: Partial<FilterSettingInterface>
 ): FilterSettingInterface {
   return {
-    regex: null,
-    criterion: "",
+    ...defaultSetting,
     marker: false,
-    markerColor: "listil-custom-mark",
-    invertMarkerColor: "listil-custom-mark",
-    highlight: false,
-    grayOut: false,
-    hide: false,
-    invertMatch: false,
-    narrow: false,
     ...partial,
   };
 }
@@ -24,11 +20,7 @@ describe("evaluateItemMatch", () => {
   it("テキストが正規表現に一致する", () => {
     const item = document.createElement("li");
     item.textContent = "hello world";
-    const result = evaluateItemMatch(
-      item,
-      "hello world",
-      setting({ regex: /world/ })
-    );
+    const result = evaluateItemMatch(item, setting({ regex: /world/ }));
     expect(result.match).toBe(true);
     expect(result.source).toBe("text");
     expect(result.matchedElement).toBe(item);
@@ -41,7 +33,6 @@ describe("evaluateItemMatch", () => {
     item.textContent = "hello";
     const result = evaluateItemMatch(
       item,
-      "hello",
       setting({ regex: /world/, invertMatch: true })
     );
     expect(result.match).toBe(false);
@@ -59,7 +50,6 @@ describe("evaluateItemMatch", () => {
     item.appendChild(input);
     const result = evaluateItemMatch(
       item,
-      "visible",
       setting({ regex: /secret-token/ })
     );
     expect(result.match).toBe(true);
@@ -72,11 +62,7 @@ describe("evaluateItemMatch", () => {
     const child = document.createElement("span");
     child.setAttribute("data-label", "alpha");
     item.appendChild(child);
-    const result = evaluateItemMatch(
-      item,
-      "text",
-      setting({ regex: /alpha/ })
-    );
+    const result = evaluateItemMatch(item, setting({ regex: /alpha/ }));
     expect(result.match).toBe(true);
     expect(result.source).toBe("attribute");
     expect(result.matchedElement).toBe(child);
@@ -86,11 +72,7 @@ describe("evaluateItemMatch", () => {
     const item = document.createElement("li");
     item.setAttribute("data-label", "secret");
     item.textContent = "visible";
-    const result = evaluateItemMatch(
-      item,
-      "visible",
-      setting({ regex: /secret/ })
-    );
+    const result = evaluateItemMatch(item, setting({ regex: /secret/ }));
     expect(result.match).toBe(true);
     expect(result.source).toBe("attribute");
     expect(result.matchedElement).toBe(item);
@@ -103,7 +85,6 @@ describe("evaluateItemMatch", () => {
     item.appendChild(input);
     const result = evaluateItemMatch(
       item,
-      "visible",
       setting({ regex: /secret-token/ })
     );
     expect(result.match).toBe(true);
@@ -117,7 +98,6 @@ describe("evaluateItemMatch", () => {
     item.textContent = "x";
     const result = evaluateItemMatch(
       item,
-      "x",
       setting({ criterion: "*@[id] >= 50650000" })
     );
     expect(result.match).toBe(true);

@@ -1,6 +1,7 @@
-import { CriterionFactory } from "../domain/Criterion/CriterionFactory";
+import { collectItemText } from "@/Dom/collectItemText";
 import { extractValidFormElements } from "@/Dom/extractValidFormElements";
 import type { FilterSettingInterface } from "@/contexts/list-settings/domain/FilterSetting";
+import { CriterionFactory } from "../domain/Criterion/CriterionFactory";
 
 /**
  * 何でヒットしたか。将来の可視／非表示テキスト分割に備え、いまの textContent 一致は `text`。
@@ -28,15 +29,17 @@ const ATTRIBUTE_MATCH_EXTRAS = ["href", "src"] as const;
 /**
  * リスト項目に対するマッチ判定（副作用なしの判定部分）。
  * form / attribute の走査は DOM を読むが、書き換えはしない。
+ * テキストは collectItemText(..., true) で textContent 相当を使う。
  */
 export function evaluateItemMatch(
   item: HTMLElement,
-  text: string,
   setting: FilterSettingInterface
 ): ItemMatchResult {
   let match = false;
   let source: ItemMatchSource | undefined;
   let matchedElement: HTMLElement | undefined;
+
+  const text = collectItemText(item, true);
 
   if (setting.regex && text.match(setting.regex) !== null) {
     match = true;

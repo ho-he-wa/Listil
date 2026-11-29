@@ -131,9 +131,8 @@ export class ListFilter {
   }
 
   private applySettingsToItem(item: HTMLElement, reset: boolean): void {
-    const textContent = item.textContent ?? "";
     for (const setting of this.settingList.list) {
-      this.applyToItem(item, textContent, setting, reset);
+      this.applyToItem(item, setting, reset);
     }
     item.dataset.listilFiltered = "1";
   }
@@ -182,7 +181,6 @@ export class ListFilter {
    */
   public applyToItem(
     item: HTMLElement,
-    text: string,
     setting: FilterSettingInterface,
     reset: boolean = true
   ) {
@@ -208,7 +206,7 @@ export class ListFilter {
     reset && this.resetItem(item);
 
     const { matchedElement, source, isMatchedTarget, isNotMatchedTarget } =
-      evaluateItemMatch(item, text, setting);
+      evaluateItemMatch(item, setting);
 
     // 特殊条件ヒット時は従来どおりヒット要素に色クラス（criterion）。将来 source 別に印を振り分ける。
     const criterionHitElement =
