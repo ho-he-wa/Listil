@@ -63,6 +63,26 @@ describe("ListFilter", () => {
     expect(items[1].classList.contains("listil-hide")).toBe(true);
   });
 
+  it("複数フィルタは OR: どれかにマッチした行は others 対象外", () => {
+    const filter = new ListFilter(list, {
+      name: "s1",
+      list: [
+        setting({ regex: /apple/i, highlight: true }),
+        setting({ regex: /banana/i, grayOut: true }),
+      ],
+    });
+    filter.apply();
+
+    const items = Array.from(list.querySelectorAll("li"));
+    // apple: 1つ目でマッチ → highlight、2つ目の grayOut は乗らない
+    expect(items[0].classList.contains("listil-highlight-item")).toBe(true);
+    expect(items[0].classList.contains("listil-grayout")).toBe(false);
+    // banana: 2つ目でマッチ → grayOut 対象外（マッチ側に印はなし）
+    expect(items[1].classList.contains("listil-grayout")).toBe(false);
+    // cherry: どれにも非マッチ → grayOut
+    expect(items[2].classList.contains("listil-grayout")).toBe(true);
+  });
+
   it("inverts matching when invertMatch is true", () => {
     const filter = new ListFilter(list, {
       name: "s1",

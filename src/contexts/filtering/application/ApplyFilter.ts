@@ -56,10 +56,9 @@ export class ListFilter {
         Logger.timeLog(timerName);
         this.clear();
         Logger.timeLog(timerName);
-        // 効果適用順: 項目ごと → 設定ごと。DOM 変更（hide 等）とマーカーは applyToItem 内で
-        // 「マッチ判定 → CSS 効果 → マーカー」の順に行う。
+        // 項目ごと: 全フィルタ判定のあと、マッチ側の印 → どれにも非マッチなら others
         for (const item of items) {
-          this.applySettingsToItem(item, false);
+          this.applySettingsToItem(item);
         }
         Logger.timeEnd(timerName);
       })
@@ -93,7 +92,7 @@ export class ListFilter {
     );
     Logger.timeLog(timerName);
     for (const item of items) {
-      this.applySettingsToItem(item, false);
+      this.applySettingsToItem(item);
     }
     Logger.timeEnd(timerName);
   }
@@ -130,10 +129,99 @@ export class ListFilter {
     return [...dirty];
   }
 
-  private applySettingsToItem(item: HTMLElement, reset: boolean): void {
-    for (const setting of this.settingList.list) {
-      this.applyToItem(item, setting, reset);
+  /**
+   * 複数フィルタは OR。マッチしたフィルタの印を積み、どれにもマッチしないときだけ others。
+   */
+  private applySettingsToItem(item: HTMLElement): void {
+    // 元々非表示な要素は無視
+    const originallyHidden =
+      (item.dataset.ignore ?? null) == null && isDisplayNone(item);
+    if (originallyHidden || item.dataset.ignore === "yes") {
+      setDataAttr(item, "ignore", "yes");
+      return;
     }
+    setDataAttr(item, "ignore", "no");
+
+    if (item.classList.contains("listil-hide") || isDisplayNone(item)) {
+      // 既に非表示であれば表示の加工しても意味がないのでスキップ
+      return;
+    }
+
+    this.resetItem(item);
+
+    type EvalRow = {
+      setting: FilterSettingInterface;
+      isMatchedTarget: boolean;
+      isNotMatchedTarget: boolean;
+      criterionHitElement: HTMLElement | undefined;
+    };
+
+    const rows: EvalRow[] = [];
+    let matchedAny = false;
+    for (const setting of this.settingList.list) {
+      if (!setting.regex && !setting.criterion) {
+        continue;
+      }
+      const { matchedElement, source, isMatchedTarget, isNotMatchedTarget } =
+        evaluateItemMatch(item, setting);
+      if (isMatchedTarget) {
+        matchedAny = true;
+      }
+      rows.push({
+        setting,
+        isMatchedTarget,
+        isNotMatchedTarget,
+        criterionHitElement:
+          source === "criterion" ? matchedElement : undefined,
+      });
+    }
+
+    // マッチ側の印（OR で当たったフィルタごと）
+    for (const row of rows) {
+      if (!row.isMatchedTarget) {
+        continue;
+      }
+      const { setting, criterionHitElement } = row;
+      if (setting.highlight) {
+        this.applyHighlight(item);
+      }
+      if (setting.marker && criterionHitElement) {
+        addCssClass(criterionHitElement, "listil-criterion-matched");
+        addCssClass(criterionHitElement, "listil-critorion-matched");
+        addCssClass(criterionHitElement, setting.markerColor);
+      }
+      if (setting.marker) {
+        this.applyMarkers(item, setting, setting.markerColor);
+      }
+    }
+
+    // others: どれにもマッチしない項目だけ
+    if (!matchedAny) {
+      for (const row of rows) {
+        if (!row.isNotMatchedTarget) {
+          continue;
+        }
+        const { setting, criterionHitElement } = row;
+        if (setting.marker && criterionHitElement) {
+          addCssClass(criterionHitElement, "listil-criterion-matched");
+          addCssClass(criterionHitElement, "listil-critorion-matched");
+          addCssClass(criterionHitElement, setting.invertMarkerColor);
+        }
+        if (setting.grayOut) {
+          addCssClass(item, "listil-grayout");
+        }
+        if (setting.hide) {
+          addCssClass(item, "listil-hide");
+        }
+        if (setting.narrow) {
+          this.applyNarrow(item);
+        }
+        if (setting.marker) {
+          this.applyMarkers(item, setting, setting.invertMarkerColor);
+        }
+      }
+    }
+
     item.dataset.listilFiltered = "1";
   }
 
@@ -174,79 +262,6 @@ export class ListFilter {
           : querySelectorAllWithDepth(list, "li", 1);
     }
     return items;
-  }
-
-  /**
-   * リストの項目にフィルターを適用
-   */
-  public applyToItem(
-    item: HTMLElement,
-    setting: FilterSettingInterface,
-    reset: boolean = true
-  ) {
-    if (!setting.regex && !setting.criterion) {
-      return;
-    }
-
-    // 元々非表示な要素は無視
-    const originallyHidden =
-      (item.dataset.ignore ?? null) == null && isDisplayNone(item);
-    if (originallyHidden || item.dataset.ignore === "yes") {
-      setDataAttr(item, "ignore", "yes");
-      return;
-    }
-    setDataAttr(item, "ignore", "no");
-
-    if (item.classList.contains("listil-hide") || isDisplayNone(item)) {
-      // 既に非表示であれば表示の加工しても意味がないのでスキップ
-      return;
-    }
-
-    // 表示リセット
-    reset && this.resetItem(item);
-
-    const { matchedElement, source, isMatchedTarget, isNotMatchedTarget } =
-      evaluateItemMatch(item, setting);
-
-    // 特殊条件ヒット時は従来どおりヒット要素に色クラス（criterion）。将来 source 別に印を振り分ける。
-    const criterionHitElement =
-      source === "criterion" ? matchedElement : undefined;
-
-    if (isMatchedTarget) {
-      if (setting.highlight) {
-        this.applyHighlight(item);
-      }
-      if (setting.marker && criterionHitElement) {
-        addCssClass(criterionHitElement, "listil-criterion-matched");
-        // 旧タイポクラス（互換のため併記）
-        addCssClass(criterionHitElement, "listil-critorion-matched");
-        addCssClass(criterionHitElement, setting.markerColor);
-      }
-      if (setting.marker) {
-        // NOTE : DOM構造が変化するフィルタはマーカーより前で行う必要あり。マーカー後にDOM構造が変化するとマーカーが正常に描画されない
-        this.applyMarkers(item, setting, setting.markerColor);
-      }
-    }
-    if (isNotMatchedTarget) {
-      if (setting.marker && criterionHitElement) {
-        addCssClass(criterionHitElement, "listil-criterion-matched");
-        // 旧タイポクラス（互換のため併記）
-        addCssClass(criterionHitElement, "listil-critorion-matched");
-        addCssClass(criterionHitElement, setting.invertMarkerColor);
-      }
-      if (setting.grayOut) {
-        addCssClass(item, "listil-grayout");
-      }
-      if (setting.hide) {
-        addCssClass(item, "listil-hide");
-      }
-      if (setting.narrow) {
-        this.applyNarrow(item);
-      }
-      if (setting.marker) {
-        this.applyMarkers(item, setting, setting.invertMarkerColor);
-      }
-    }
   }
 
   public resetItem(item: HTMLElement) {

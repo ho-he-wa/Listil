@@ -51,7 +51,7 @@ export function filterControlsTemplate(): HTMLElement {
             Highlight
           </label>
           <label style="margin-right:8px;"
-            title="Dim non-matching items">
+            title="GrayOut items that match none of the filters">
             <input type="checkbox" name="grayout-others"
               form="not-exists"
               class="listil-checkbox"
@@ -59,7 +59,7 @@ export function filterControlsTemplate(): HTMLElement {
             GrayOut others
           </label>
           <label style="margin-right:8px;"
-            title="Collapse non-matching items">
+            title="Narrow items that match none of the filters">
             <input type="checkbox" name="narrow-others"
               form="not-exists"
               class="listil-checkbox"
@@ -67,7 +67,7 @@ export function filterControlsTemplate(): HTMLElement {
             Narrow others
           </label>
           <label style="margin-right:8px;"
-            title="Hide non-matching items">
+            title="Hide items that match none of the filters">
             <input type="checkbox" name="hide-others"
               form="not-exists"
               class="listil-checkbox"
