@@ -144,7 +144,10 @@ button.listil-toggle-button {
   display: inline-block;
   margin: 5px 0;
   padding: 0;
+  /* Advanced の狭い flex 行で潰れて「謎チェック」に見えないよう固定 */
+  flex: 0 0 28px;
   width: 28px;
+  min-width: 28px;
   height: 28px;
   border: 1px solid #999;
   border-radius: 4px;
@@ -441,8 +444,32 @@ select.listil-color-select {
   margin-right: 2px;
 }
 
+/* Advanced 条件行: 基本欄と同じく input+スポイト+invert を横並び */
+.listil-root .listil-modal-top-row {
+  width: 100%;
+  flex-wrap: wrap;
+}
+
+.listil-modal-content .listil-pattern-group {
+  flex: 0 0 auto;
+  max-width: none;
+}
+
 .listil-modal-setting-input {
-  margin-right: 6px;
-  flex: 1;
-  max-width: 30%;
+  display: inline-block;
+  margin: 5px 0;
+  padding: 4px 10px;
+  width: 180px;
+  flex: 0 0 auto;
+  min-width: 120px;
+  max-width: none;
+}
+
+.listil-modal-invert-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 8px;
+  white-space: nowrap;
+  flex: 0 0 auto;
 }
