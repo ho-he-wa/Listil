@@ -12,6 +12,12 @@ export interface FilterSettingInterface {
   hide: boolean;
   invertMatch: boolean;
   narrow: boolean;
+  /** 非表示要素のテキストも正規表現対象にする（既定 false） */
+  includeHiddenText: boolean;
+  /** data-* / href / src も正規表現対象にする（既定 false） */
+  includeAttributes: boolean;
+  /** form の value も正規表現対象にする（既定 false） */
+  includeFormValues: boolean;
 }
 /**
  * フィルタ設定インタフェース(シリアライズド)
@@ -28,6 +34,9 @@ export interface SerializedFilterSettingInterface {
   hide: boolean;
   invertMatch: boolean;
   narrow: boolean;
+  includeHiddenText?: boolean;
+  includeAttributes?: boolean;
+  includeFormValues?: boolean;
 }
 export interface FilterSettingList<
   T extends FilterSettingInterface | SerializedFilterSettingInterface =
@@ -69,4 +78,7 @@ export const defaultSetting: FilterSettingInterface = {
   hide: false,
   invertMatch: false,
   narrow: false,
+  includeHiddenText: false,
+  includeAttributes: false,
+  includeFormValues: false,
 };

@@ -113,6 +113,9 @@ export class ListSettingRepository implements ListSettingRepositoryPort {
       hide: setting.hide,
       invertMatch: setting.invertMatch,
       narrow: setting.narrow,
+      includeHiddenText: setting.includeHiddenText,
+      includeAttributes: setting.includeAttributes,
+      includeFormValues: setting.includeFormValues,
     };
   }
 
@@ -143,6 +146,12 @@ export class ListSettingRepository implements ListSettingRepositoryPort {
       hide: serialized.hide,
       invertMatch: serialized.invertMatch,
       narrow: serialized.narrow,
+      includeHiddenText:
+        serialized.includeHiddenText ?? defaultSetting.includeHiddenText,
+      includeAttributes:
+        serialized.includeAttributes ?? defaultSetting.includeAttributes,
+      includeFormValues:
+        serialized.includeFormValues ?? defaultSetting.includeFormValues,
     };
   }
 

@@ -32,6 +32,31 @@ export function listilModalSettingEditor() {
               invert matching
             </label>
           </div>
+          <div class="listil-includes-row"
+            title="Also match beyond visible text (regex only; special queries ignore these)">
+            <span class="listil-includes-label">includes</span>
+            <label class="listil-includes-option"
+              title="Also match text inside hidden elements">
+              <input type="checkbox" name="include-hidden-text"
+                form="not-exists"
+                class="listil-checkbox">
+              hidden
+            </label>
+            <label class="listil-includes-option"
+              title="Also match data-*, href, and src">
+              <input type="checkbox" name="include-attributes"
+                form="not-exists"
+                class="listil-checkbox">
+              attributes
+            </label>
+            <label class="listil-includes-option"
+              title="Also match input, select, and textarea values">
+              <input type="checkbox" name="include-form-values"
+                form="not-exists"
+                class="listil-checkbox">
+              form values
+            </label>
+          </div>
 
           <label style="margin-right:8px;"
             title="Mark matching text or matched elements">

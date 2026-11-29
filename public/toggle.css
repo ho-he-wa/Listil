@@ -576,3 +576,27 @@ select.listil-color-select {
   white-space: nowrap;
   flex: 0 0 auto;
 }
+
+.listil-includes-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  width: 100%;
+  margin: 2px 0 6px;
+  font-size: 12px;
+  opacity: 0.92;
+}
+
+.listil-includes-label {
+  font-weight: 600;
+  margin-right: 2px;
+}
+
+.listil-includes-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  cursor: pointer;
+}

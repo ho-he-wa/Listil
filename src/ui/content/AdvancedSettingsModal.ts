@@ -7,6 +7,7 @@ import type {
   ListSettingInterface,
 } from "@/contexts/list-settings/domain/FilterSetting";
 import { bindFilterEditorControls } from "./bindFilterEditorControls";
+import { initCheckbox } from "./initCheckbox";
 import {
   bindPatternCriteriaHelp,
   type PatternCriteriaHelpBinding,
@@ -165,6 +166,33 @@ export class AdvancedSettingsModal {
     bindFilterEditorControls(wrapper, {
       getSetting: () => setting,
       onChange: () => this.onchange(this.currentSettingList(), this.currentKey),
+    });
+
+    const onIncludesChange = () =>
+      this.onchange(this.currentSettingList(), this.currentKey);
+
+    const includeHidden = wrapper.querySelector<HTMLInputElement>(
+      'input[name="include-hidden-text"]'
+    )!;
+    initCheckbox(includeHidden, setting.includeHiddenText, (checked) => {
+      setting.includeHiddenText = checked;
+      onIncludesChange();
+    });
+
+    const includeAttributes = wrapper.querySelector<HTMLInputElement>(
+      'input[name="include-attributes"]'
+    )!;
+    initCheckbox(includeAttributes, setting.includeAttributes, (checked) => {
+      setting.includeAttributes = checked;
+      onIncludesChange();
+    });
+
+    const includeFormValues = wrapper.querySelector<HTMLInputElement>(
+      'input[name="include-form-values"]'
+    )!;
+    initCheckbox(includeFormValues, setting.includeFormValues, (checked) => {
+      setting.includeFormValues = checked;
+      onIncludesChange();
     });
 
     const removeBtn = wrapper.querySelector<HTMLButtonElement>(

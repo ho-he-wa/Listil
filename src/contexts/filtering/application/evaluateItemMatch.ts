@@ -29,7 +29,10 @@ const ATTRIBUTE_MATCH_EXTRAS = ["href", "src"] as const;
 /**
  * リスト項目に対するマッチ判定（副作用なしの判定部分）。
  * form / attribute の走査は DOM を読むが、書き換えはしない。
- * テキストは collectItemText(..., true) で textContent 相当を使う。
+ *
+ * 正規表現のテキスト対象は setting.includeHiddenText に従う。
+ * form / attribute はそれぞれの include* フラグが true のときのみ。
+ * 特殊条件（criterion）はフラグ対象外。
  */
 export function evaluateItemMatch(
   item: HTMLElement,
@@ -39,7 +42,7 @@ export function evaluateItemMatch(
   let source: ItemMatchSource | undefined;
   let matchedElement: HTMLElement | undefined;
 
-  const text = collectItemText(item, true);
+  const text = collectItemText(item, setting.includeHiddenText);
 
   if (setting.regex && text.match(setting.regex) !== null) {
     match = true;
@@ -55,7 +58,7 @@ export function evaluateItemMatch(
     matchedElement = found;
   }
 
-  if (!match && setting.regex) {
+  if (!match && setting.regex && setting.includeFormValues) {
     const formElements = extractValidFormElements(item, true);
     for (const [, formElement] of formElements) {
       if (formElement.value?.match(setting.regex) != null) {
@@ -67,7 +70,7 @@ export function evaluateItemMatch(
     }
   }
 
-  if (!match && setting.regex) {
+  if (!match && setting.regex && setting.includeAttributes) {
     const hit = findAttributeMatch(item, setting.regex);
     if (hit) {
       match = true;
