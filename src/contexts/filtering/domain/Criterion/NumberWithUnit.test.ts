@@ -24,9 +24,17 @@ describe("NumberWithUnit", () => {
     expect(NumberWithUnit.of("5g")?.dimension).toBe("mass");
     expect(NumberWithUnit.of("1GB")?.dimension).toBe("data");
     expect(NumberWithUnit.of("2.5km")?.dimension).toBe("length");
+    expect(NumberWithUnit.of("1.5万")?.dimension).toBe("count");
     expect(NumberWithUnit.of("100")?.dimension).toBe("unknown");
     expect(NumberWithUnit.of("100foo")?.dimension).toBe("unknown");
     expect(NumberWithUnit.of("1G")?.dimension).toBe("unknown");
+  });
+
+  it("converts Japanese scale units to base count", () => {
+    expect(NumberWithUnit.of("3千")?.toBase()).toBe(3000);
+    expect(NumberWithUnit.of("1.5万")?.toBase()).toBe(15000);
+    expect(NumberWithUnit.of("2億")?.toBase()).toBe(2e8);
+    expect(NumberWithUnit.of("1兆")?.toBase()).toBe(1e12);
   });
 
   it("does not treat lone G as grams or giga", () => {

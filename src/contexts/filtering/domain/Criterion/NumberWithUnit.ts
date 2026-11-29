@@ -1,17 +1,23 @@
 import { Logger } from "@/shared/infrastructure/logging/Logger";
 
 /** 単位の次元。カタログ外は unknown */
-export type UnitDimension = "mass" | "data" | "length" | "unknown";
+export type UnitDimension =
+  | "mass"
+  | "data"
+  | "length"
+  | "count"
+  | "unknown";
 
 type CatalogEntry = {
   dimension: Exclude<UnitDimension, "unknown">;
-  /** 基準単位への係数（mass:g / data:B / length:m） */
+  /** 基準単位への係数（mass:g / data:B / length:m / count:1） */
   scaleToBase: number;
 };
 
 /**
  * 既知単位カタログ。キーは照合用の正規形。
  * mass/length は小文字、data は慣例どおり B/KB/MB/GB/TB。
+ * count は漢数字倍率（千・万・億・兆）。
  */
 const UNIT_CATALOG: Record<string, CatalogEntry> = {
   // mass (base: g)
@@ -34,6 +40,11 @@ const UNIT_CATALOG: Record<string, CatalogEntry> = {
   km: { dimension: "length", scaleToBase: 1e3 },
   μm: { dimension: "length", scaleToBase: 1e-6 },
   um: { dimension: "length", scaleToBase: 1e-6 },
+  // count (base: 1) — 漢数字倍率
+  千: { dimension: "count", scaleToBase: 1e3 },
+  万: { dimension: "count", scaleToBase: 1e4 },
+  億: { dimension: "count", scaleToBase: 1e8 },
+  兆: { dimension: "count", scaleToBase: 1e12 },
 };
 
 function resolveCatalog(unit: string): CatalogEntry | undefined {
