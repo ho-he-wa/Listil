@@ -13,6 +13,7 @@ import {
   rebuildSettingSelect,
 } from "./filterControlsTemplate";
 import { initCheckbox } from "./initCheckbox";
+import { bindPatternCriteriaHelp } from "./patternCriteriaHelp";
 import { parsePatternInput } from "./parsePatternInput";
 import {
   escapeAsRegexLiteral,
@@ -101,6 +102,7 @@ export class ControlFactory {
     const setting = listSetting.filterSettingSet[currentKey].list[0];
 
     const wrapper = filterControlsTemplate();
+    bindPatternCriteriaHelp(wrapper);
 
     // [ ] TODO criterionも対象にする
     // 正規表現入力

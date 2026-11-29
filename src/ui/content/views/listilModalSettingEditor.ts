@@ -1,4 +1,5 @@
 import { createElementByHtml } from "@/Dom/createElementByHtml";
+import { patternCriteriaHelpHtml } from "../patternCriteriaHelp";
 
 export function listilModalSettingEditor() {
   return createElementByHtml(/*html*/ `
@@ -16,6 +17,7 @@ export function listilModalSettingEditor() {
                 class="listil-selection-paste"
                 title="Paste the current page selection into the criteria field"
                 aria-label="Paste selection into criteria"></button>
+              ${patternCriteriaHelpHtml()}
             </div>
             <span data-name="listil-pattern-error"
               class="listil-validation-error" style="display: none;">
@@ -28,6 +30,7 @@ export function listilModalSettingEditor() {
               invert matching
             </label>
           </div>
+
           <label style="margin-right:8px;">
             <input type="checkbox" name="marker"
               form="not-exists"

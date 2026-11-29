@@ -7,6 +7,7 @@ import type {
   ListSettingInterface,
 } from "@/contexts/list-settings/domain/FilterSetting";
 import { initCheckbox } from "./initCheckbox";
+import { bindPatternCriteriaHelp } from "./patternCriteriaHelp";
 import { parsePatternInput } from "./parsePatternInput";
 import {
   escapeAsRegexLiteral,
@@ -141,6 +142,7 @@ export class AdvancedSettingsModal {
     index: number
   ): HTMLElement {
     const wrapper = listilModalSettingEditor();
+    bindPatternCriteriaHelp(wrapper);
 
     const title = wrapper.querySelector('[data-name="setting-no"]')!;
     title.textContent = `#${index + 1}`;

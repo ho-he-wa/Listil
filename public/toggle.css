@@ -193,6 +193,72 @@ button.listil-toggle-button {
   margin-left: 2px;
 }
 
+.listil-root .listil-pattern-help {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  margin: 5px 0;
+}
+
+.listil-root .listil-pattern-help-toggle {
+  margin: 0;
+  padding: 0 6px;
+  min-width: 28px;
+  height: 28px;
+  font-size: 13px;
+  line-height: 1;
+  border: 1px solid #999;
+  border-radius: 4px;
+  background: #f3f3f3;
+  color: #333;
+  cursor: pointer;
+}
+
+.listil-root .listil-pattern-help-toggle:hover,
+.listil-root .listil-pattern-help-toggle[aria-expanded="true"] {
+  background: #e6e6e6;
+}
+
+/* body 直下に出しても効くよう .listil-root 外でも定義 */
+.listil-pattern-help-panel {
+  position: fixed;
+  z-index: 100010;
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid rgba(0, 0, 0, 0.14);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.98);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+  color: #333;
+  font-size: 11px;
+  line-height: 1.45;
+  max-height: min(50vh, 280px);
+  overflow: auto;
+}
+
+.listil-pattern-help-panel[hidden] {
+  display: none !important;
+}
+
+.listil-pattern-help-panel-title {
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: #222;
+}
+
+.listil-pattern-help-panel div + div {
+  margin-top: 4px;
+}
+
+.listil-pattern-help-panel code {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 10.5px;
+  padding: 1px 3px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.06);
+}
+
 .listil-root,
 [data-list-setting-id] {
   /**

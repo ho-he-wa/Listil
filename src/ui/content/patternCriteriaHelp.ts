@@ -1,0 +1,114 @@
+import { createElementByHtml } from "@/Dom/createElementByHtml";
+
+/** 条件入力横の ? とフローティング例示パネル */
+export function patternCriteriaHelpHtml(): string {
+  return /*html*/ `<span class="listil-pattern-help" data-dandd-ignore="on">
+      <button type="button" name="listil-pattern-help"
+        class="listil-pattern-help-toggle"
+        aria-expanded="false"
+        aria-label="Criteria syntax help"
+        title="Criteria syntax">?</button>
+      <div class="listil-pattern-help-panel" hidden>
+        <div class="listil-pattern-help-panel-title">Criteria syntax</div>
+        <div><code>foo|bar</code> — regular expression</div>
+        <div><code>*@span.distance text &lt;= 2.5km</code> — selector text</div>
+        <div><code>*@[data-distance] &lt;= 2500m</code> — attribute</div>
+        <div><code>*@[name="len"] value &lt;= 1.5km</code> — form value</div>
+        <div><code>*@li attr(data-id) in (1, 2)</code> — attr + in</div>
+        <div><code>*~Distance &lt;= 2.5km</code> — visible hint text</div>
+        <div>Ops: <code>= *= != &lt; &lt;= &gt; &gt;= in (…)</code></div>
+        <div>Units: <code>km m mm kg g MB GB</code> (same dimension only)</div>
+      </div>
+    </span>`;
+}
+
+export function patternCriteriaHelpElement(): HTMLElement {
+  return createElementByHtml(patternCriteriaHelpHtml());
+}
+
+/** ? でパネルをボタン下に fixed 表示。レイアウトは押し下げない */
+export function bindPatternCriteriaHelp(root: ParentNode): void {
+  const help = root.querySelector<HTMLElement>(".listil-pattern-help");
+  if (!help) {
+    return;
+  }
+  const toggle = help.querySelector<HTMLButtonElement>(
+    '[name="listil-pattern-help"]'
+  )!;
+  const panel = help.querySelector<HTMLElement>(".listil-pattern-help-panel")!;
+  const anchor = document.createComment("listil-pattern-help-panel");
+
+  let onDoc: ((e: PointerEvent) => void) | null = null;
+  let onScroll: (() => void) | null = null;
+
+  const placePanel = () => {
+    const rect = toggle.getBoundingClientRect();
+    const width = Math.min(340, Math.max(240, window.innerWidth - 24));
+    let left = rect.left;
+    if (left + width > window.innerWidth - 12) {
+      left = Math.max(12, window.innerWidth - width - 12);
+    }
+    let top = rect.bottom + 4;
+    panel.style.width = `${width}px`;
+    panel.style.left = `${left}px`;
+    panel.style.top = `${top}px`;
+    requestAnimationFrame(() => {
+      const ph = panel.getBoundingClientRect().height;
+      if (top + ph > window.innerHeight - 8) {
+        top = Math.max(8, rect.top - ph - 4);
+        panel.style.top = `${top}px`;
+      }
+    });
+  };
+
+  const setOpen = (open: boolean) => {
+    toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) {
+      if (!anchor.isConnected) {
+        help.insertBefore(anchor, panel);
+      }
+      document.body.appendChild(panel);
+      panel.hidden = false;
+      placePanel();
+      if (!onDoc) {
+        onDoc = (e: PointerEvent) => {
+          const t = e.target;
+          if (
+            t instanceof Node &&
+            (help.contains(t) || panel.contains(t))
+          ) {
+            return;
+          }
+          setOpen(false);
+        };
+        document.addEventListener("pointerdown", onDoc, true);
+      }
+      if (!onScroll) {
+        onScroll = () => setOpen(false);
+        window.addEventListener("scroll", onScroll, true);
+        window.addEventListener("resize", onScroll);
+      }
+    } else {
+      panel.hidden = true;
+      if (anchor.parentNode) {
+        anchor.parentNode.insertBefore(panel, anchor);
+        anchor.remove();
+      }
+      if (onDoc) {
+        document.removeEventListener("pointerdown", onDoc, true);
+        onDoc = null;
+      }
+      if (onScroll) {
+        window.removeEventListener("scroll", onScroll, true);
+        window.removeEventListener("resize", onScroll);
+        onScroll = null;
+      }
+    }
+  };
+
+  toggle.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    setOpen(panel.hidden);
+  });
+}
