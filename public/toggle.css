@@ -222,7 +222,7 @@ button.listil-toggle-button {
 }
 
 html.listil-selection-pick-active {
-  cursor: crosshair;
+  cursor: text;
 }
 
 html.listil-selection-pick-active .listil-root,
