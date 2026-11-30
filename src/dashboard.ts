@@ -1,23 +1,10 @@
-// dashboard.ts
+// dashboard.ts — オプション（Export / Import）
 
 import { ExportImportStore } from "@/contexts/global-settings/application/ExportImportStore";
-import { GlobalSetting } from "@/contexts/global-settings/domain/GlobalSetting";
-import { GlobalSettingManager } from "@/contexts/global-settings/infrastructure/GlobalSettingRepository";
 
 document.addEventListener("DOMContentLoaded", async () => {
-  const toggle = document.getElementById("global-toggle") as HTMLInputElement;
-  const globalSettingManager = new GlobalSettingManager();
   const exportImportStore = new ExportImportStore();
 
-  const setting = await globalSettingManager.load();
-  toggle.checked = setting.enabled;
-
-  toggle.addEventListener("change", () => {
-    const newSetting: GlobalSetting = { enabled: toggle.checked };
-    globalSettingManager.save(newSetting);
-  });
-
-  // エクスポート
   const exportButton = document.getElementById(
     "export-button"
   ) as HTMLButtonElement;
@@ -34,7 +21,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     URL.revokeObjectURL(url);
   });
 
-  // インポート
   const importFileInput = document.getElementById(
     "import-file"
   ) as HTMLInputElement;
@@ -53,7 +39,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         const text = e.target?.result as string;
         await exportImportStore.import(text);
         alert("インポート完了。必要に応じて拡張を再読み込みしてください。");
-      } catch (err) {
+      } catch {
         alert("読み込んだファイルが不正です。");
       }
     };
