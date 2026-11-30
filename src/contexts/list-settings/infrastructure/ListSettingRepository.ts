@@ -53,6 +53,49 @@ export class ListSettingRepository implements ListSettingRepositoryPort {
   }
 
   /**
+   * 全リスト設定を列挙する（デシリアライズ済み）
+   */
+  public async getAll(): Promise<Record<string, ListSettingInterface>> {
+    const record = await this.storage.get<
+      Record<string, ListSettingInterface<SerializedFilterSettingInterface>>
+    >(null);
+    const result: Record<string, ListSettingInterface> = {};
+    for (const [key, value] of Object.entries(record)) {
+      if (!key.startsWith(KeyPrefix.listSettings) || value == null) {
+        continue;
+      }
+      try {
+        result[key] = this.deserializeListSetting(value);
+      } catch (e) {
+        Logger.warn("[Listil] 保存データのデシリアライズ失敗", key, e);
+      }
+    }
+    return result;
+  }
+
+  public async remove(key: string): Promise<void> {
+    if (!key.startsWith(KeyPrefix.listSettings)) {
+      throw new Error(`Not a listSettings key: ${key}`);
+    }
+    await this.storage.remove(key);
+  }
+
+  /**
+   * 同一 URL パターン配下の listSettings をすべて削除する。
+   * @returns 削除したキー数
+   */
+  public async removeByUrlPattern(urlPattern: string): Promise<number> {
+    const prefix = `${KeyPrefix.listSettings}${urlPattern}#`;
+    const entries = await this.getEntriesByPredicate((key) =>
+      key.startsWith(prefix)
+    );
+    for (const [key] of entries) {
+      await this.storage.remove(key);
+    }
+    return entries.length;
+  }
+
+  /**
    * 設定のシリアライズ（ListSettingInterface → JSON）
    */
   private serializeListSetting(

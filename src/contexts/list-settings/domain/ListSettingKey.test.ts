@@ -1,5 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { rewriteListSettingKey } from "./ListSettingKey";
+import { parseListSettingKey, rewriteListSettingKey } from "./ListSettingKey";
+
+describe("parseListSettingKey", () => {
+  it("parses urlPattern and listId", () => {
+    expect(parseListSettingKey("listSettings:https://a.com/*#list-0")).toEqual({
+      urlPattern: "https://a.com/*",
+      listId: "list-0",
+    });
+  });
+
+  it("returns null for invalid keys", () => {
+    expect(parseListSettingKey("pageSetting:https://a.com")).toBeNull();
+    expect(parseListSettingKey("listSettings:https://a.com/*")).toBeNull();
+    expect(parseListSettingKey("listSettings:#list-0")).toBeNull();
+  });
+});
 
 describe("rewriteListSettingKey", () => {
   it("rewrites only the URL pattern segment", () => {

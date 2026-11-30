@@ -20,6 +20,47 @@ function listSetting(
   };
 }
 
+describe("ListSettingRepository.getAll/remove", () => {
+  it("lists all listSettings keys", async () => {
+    const storage = new MemoryStorage();
+    const repo = new ListSettingRepository(storage);
+    await repo.save(
+      "listSettings:https://example.com/*#list-0",
+      listSetting("list-0")
+    );
+    await storage.set({ "pageSetting:https://example.com/*": { enabled: true } });
+
+    const all = await repo.getAll();
+    expect(Object.keys(all)).toEqual([
+      "listSettings:https://example.com/*#list-0",
+    ]);
+    expect(all["listSettings:https://example.com/*#list-0"].listId).toBe(
+      "list-0"
+    );
+  });
+
+  it("removes one key and by url pattern", async () => {
+    const storage = new MemoryStorage();
+    const repo = new ListSettingRepository(storage);
+    await storage.set({
+      "listSettings:https://example.com/*#list-0": listSetting("list-0"),
+      "listSettings:https://example.com/*#list-1": listSetting("list-1"),
+      "listSettings:https://other.com/*#list-0": listSetting("list-0", "other"),
+    });
+
+    await repo.remove("listSettings:https://example.com/*#list-0");
+    expect(
+      (await storage.get(null))["listSettings:https://example.com/*#list-0"]
+    ).toBeUndefined();
+
+    const removed = await repo.removeByUrlPattern("https://example.com/*");
+    expect(removed).toBe(1);
+    const all = await storage.get(null);
+    expect(all["listSettings:https://example.com/*#list-1"]).toBeUndefined();
+    expect(all["listSettings:https://other.com/*#list-0"]).toBeTruthy();
+  });
+});
+
 describe("ListSettingRepository.changeKeys", () => {
   it("rewrites all matching keys for a URL pattern", async () => {
     const storage = new MemoryStorage();
