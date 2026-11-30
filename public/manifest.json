@@ -11,7 +11,7 @@
   "options_page": "dashboard.html",
   "web_accessible_resources": [
     {
-      "resources": ["dashboard.html", "*.map"],
+      "resources": ["dashboard.html", "catalog.html", "*.map"],
       "matches": ["<all_urls>"]
     }
   ],

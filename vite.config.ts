@@ -11,6 +11,7 @@ export default defineConfig({
         popup: resolve(__dirname, "src/popup.ts"),
         background: resolve(__dirname, "src/background.ts"),
         dashboard: resolve(__dirname, "src/dashboard.ts"),
+        catalog: resolve(__dirname, "src/catalog.ts"),
       },
       output: {
         entryFileNames: "[name].js",

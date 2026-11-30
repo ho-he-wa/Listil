@@ -52,6 +52,9 @@ class ThisDocument {
   globalBtn() {
     return document.getElementById("global-settings-btn") as HTMLButtonElement;
   }
+  catalogBtn() {
+    return document.getElementById("catalog-settings-btn") as HTMLButtonElement;
+  }
   matchedPatternTemplate() {
     return document.getElementById(
       "matched-pattern-template"
@@ -207,6 +210,9 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     thisDocument.globalBtn().addEventListener("click", () => {
       chrome.runtime.openOptionsPage();
+    });
+    thisDocument.catalogBtn().addEventListener("click", () => {
+      chrome.tabs.create({ url: chrome.runtime.getURL("catalog.html") });
     });
   } catch (error) {
     console.error(error);

@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>設定一覧 — Listil</title>
+    <style>
+      body {
+        font-family: sans-serif;
+        padding: 20px;
+        max-width: 920px;
+        margin: auto;
+        color: #333;
+      }
+
+      nav {
+        display: flex;
+        gap: 12px;
+        margin-bottom: 16px;
+        font-size: 14px;
+      }
+
+      nav a {
+        color: #066;
+      }
+
+      h1 {
+        font-size: 22px;
+        margin: 0 0 8px;
+      }
+
+      .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        margin: 16px 0;
+      }
+
+      #search {
+        flex: 1;
+        min-width: 200px;
+        padding: 6px 8px;
+        font-size: 14px;
+      }
+
+      .hint {
+        color: #666;
+        font-size: 13px;
+        margin-bottom: 12px;
+      }
+
+      .empty {
+        color: #666;
+        padding: 24px 0;
+      }
+
+      .group {
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        margin-bottom: 12px;
+        padding: 12px;
+      }
+
+      .group-header {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .group-title {
+        font-weight: bold;
+        word-break: break-all;
+        flex: 1;
+        min-width: 200px;
+      }
+
+      .group-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+
+      .meta {
+        font-size: 12px;
+        color: #666;
+      }
+
+      .orphan {
+        color: #a60;
+      }
+
+      details {
+        margin-top: 10px;
+      }
+
+      .list-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 0;
+        border-top: 1px solid #eee;
+      }
+
+      .list-main {
+        flex: 1;
+        min-width: 180px;
+      }
+
+      .list-id {
+        font-family: monospace;
+        font-size: 13px;
+      }
+
+      button {
+        padding: 4px 10px;
+        font-size: 13px;
+        cursor: pointer;
+      }
+
+      .status {
+        min-height: 1.2em;
+        font-size: 13px;
+        color: #066;
+        margin-top: 8px;
+      }
+
+      .status.error {
+        color: #a00;
+      }
+
+      label.switch-label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <nav>
+      <a href="dashboard.html">オプション（バックアップ）</a>
+      <span>設定一覧</span>
+    </nav>
+
+    <h1>設定一覧</h1>
+    <p class="hint">
+      保存済みのページ設定とリストフィルタを横断表示します。listId
+      はページ上のリスト対応を保証しません。
+    </p>
+
+    <div class="toolbar">
+      <input
+        id="search"
+        type="search"
+        placeholder="URL・listId・条件で検索"
+        autocomplete="off"
+      />
+      <button type="button" id="reload">再読み込み</button>
+    </div>
+
+    <div id="status" class="status" aria-live="polite"></div>
+    <div id="catalog"></div>
+
+    <script type="module" src="catalog.js" defer></script>
+  </body>
+</html>
