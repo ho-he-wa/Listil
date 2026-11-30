@@ -30,20 +30,18 @@ export function filterControlsTemplate(): HTMLElement {
                 title="Use regular expression"
                 aria-label="Use regular expression"
                 aria-pressed="false">.*</button>
+              <button type="button" name="listil-invert-match"
+                form="not-exists"
+                class="listil-invert-match"
+                title="Invert matching: target items that do not match"
+                aria-label="Invert matching"
+                aria-pressed="false"></button>
               ${patternCriteriaHelpHtml("basic")}
             </div>
             <span data-name="listil-pattern-error"
               class="listil-validation-error" style="display: none;">
                 Invalid pattern.
             </span>
-            <label style="margin-right:8px;"
-              title="Show items that do not match the criteria">
-              <input type="checkbox" name="invert-matching"
-                form="not-exists"
-                class="listil-checkbox"
-                style="margin-right:4px;">
-              invert matching
-            </label>
           </div>
 
           <label style="margin-right:8px;"

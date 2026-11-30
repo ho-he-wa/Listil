@@ -160,14 +160,20 @@ export function bindFilterEditorControls(
     })();
   });
 
-  const invertBox = root.querySelector<HTMLInputElement>(
-    'input[name="invert-matching"]'
+  const invertBtn = root.querySelector<HTMLButtonElement>(
+    '[name="listil-invert-match"]'
   )!;
-  invertBox.checked = setting.invertMatch ?? false;
-  invertBox.addEventListener("change", (e) => {
+  const syncInvertBtn = (invertMatch: boolean) => {
+    invertBtn.setAttribute("aria-pressed", invertMatch ? "true" : "false");
+    invertBtn.classList.toggle("is-active", invertMatch);
+  };
+  syncInvertBtn(setting.invertMatch ?? false);
+  invertBtn.addEventListener("click", (e) => {
     e.preventDefault();
     e.stopImmediatePropagation();
-    getSetting().invertMatch = invertBox.checked;
+    const target = getSetting();
+    target.invertMatch = !target.invertMatch;
+    syncInvertBtn(target.invertMatch);
     onChange();
   });
 
@@ -217,7 +223,7 @@ export function bindFilterEditorControls(
       syncUseRegexBtn(next.useRegex);
       input.style.borderColor = "";
       errorMessage.style.display = "none";
-      invertBox.checked = next.invertMatch ?? false;
+      syncInvertBtn(next.invertMatch ?? false);
       markerBox.checked = next.marker;
       highlightBox.checked = next.highlight;
       grayOutBox.checked = next.grayOut;

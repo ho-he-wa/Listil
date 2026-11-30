@@ -30,19 +30,18 @@ export function listilModalSettingEditor() {
                 title="Use regular expression"
                 aria-label="Use regular expression"
                 aria-pressed="false">.*</button>
+              <button type="button" name="listil-invert-match"
+                form="not-exists"
+                class="listil-invert-match"
+                title="Invert matching: target items that do not match"
+                aria-label="Invert matching"
+                aria-pressed="false"></button>
               ${patternCriteriaHelpHtml("advanced")}
             </div>
             <span data-name="listil-pattern-error"
               class="listil-validation-error" style="display: none;">
                 Invalid pattern.
             </span>
-            <label class="listil-modal-invert-label"
-              title="Show items that do not match the criteria">
-              <input type="checkbox" name="invert-matching"
-                form="not-exists"
-                class="listil-checkbox">
-              invert matching
-            </label>
           </div>
           <div class="listil-includes-row"
             title="Also match beyond visible text (regex only; special queries ignore these)">
