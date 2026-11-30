@@ -12,7 +12,7 @@ import {
 import { AdvancedSettingsModal } from "./AdvancedSettingsModal";
 import { ListController } from "./ListController";
 import { ControlFactory } from "./ControlFactory";
-import { ensureDockHost, flashDockLabel } from "./dockHost";
+import { ensureDockHost, flashDockLabel, flashListFocus } from "./dockHost";
 import {
   runIgnoringListDomObserver,
   runIgnoringListDomObserverAsync,
@@ -224,6 +224,16 @@ export class ListControllerRegistry {
     }
   }
 
+  private flashActiveList(): void {
+    if (!this.activeId) {
+      return;
+    }
+    const active = this.byId.get(this.activeId);
+    if (active) {
+      flashListFocus(active.list);
+    }
+  }
+
   private syncDockVisibility(): void {
     for (const [id, controller] of this.byId) {
       // Advanced 中はトグル行も含めドックを出さない
@@ -297,7 +307,8 @@ export class ListControllerRegistry {
           listSettingForModal,
           currentKey,
           onchange,
-          () => this.endAdvancedSession()
+          () => this.endAdvancedSession(),
+          () => this.flashActiveList()
         ).open();
       },
     }).createFilterControls(list, listSetting);
@@ -324,6 +335,9 @@ export class ListControllerRegistry {
 
     ensureDockHost().appendChild(rootDiv);
     this.byId.set(list.id, controller);
+    rootDiv.addEventListener("pointerenter", () => {
+      flashListFocus(list);
+    });
     controller.bindHoverActivate(() => {
       this.setActive(list.id);
     });

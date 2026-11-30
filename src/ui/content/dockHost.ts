@@ -2,6 +2,7 @@ const DOCK_HOST_ID = "listil-dock-host";
 
 const LABEL_FLASH_CLASS = "listil-dock-label-flash";
 let labelFlashTimer: number | undefined;
+let listFocusTimer: number | undefined;
 
 export function ensureDockHost(): HTMLElement {
   let host = document.getElementById(DOCK_HOST_ID);
@@ -46,4 +47,20 @@ export function flashDockLabel(label: HTMLElement): void {
   requestAnimationFrame(() => {
     requestAnimationFrame(start);
   });
+}
+
+/** コントローラ操作中に対象リスト本体を短く強調する */
+export function flashListFocus(list: HTMLElement): void {
+  if (listFocusTimer !== undefined) {
+    window.clearTimeout(listFocusTimer);
+    listFocusTimer = undefined;
+  }
+  document.querySelectorAll(".listil-list-focus").forEach((el) => {
+    el.classList.remove("listil-list-focus");
+  });
+  list.classList.add("listil-list-focus");
+  listFocusTimer = window.setTimeout(() => {
+    list.classList.remove("listil-list-focus");
+    listFocusTimer = undefined;
+  }, 1200);
 }

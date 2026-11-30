@@ -24,6 +24,7 @@ export class AdvancedSettingsModal {
     currentKey: string
   ) => void;
   private onClose?: () => void;
+  private onFocusList?: () => void;
   private disposeDrag: (() => void) | null = null;
   private helpBindings: PatternCriteriaHelpBinding[] = [];
 
@@ -31,12 +32,14 @@ export class AdvancedSettingsModal {
     listSetting: ListSettingInterface,
     currentKey: string,
     onchange: (settingList: FilterSettingList, currentKey: string) => void,
-    onClose?: () => void
+    onClose?: () => void,
+    onFocusList?: () => void
   ) {
     this.listSetting = listSetting;
     this.currentKey = currentKey;
     this.onchange = onchange;
     this.onClose = onClose;
+    this.onFocusList = onFocusList;
     this.modal = this.createModal();
     this.attachDrag();
   }
@@ -47,6 +50,7 @@ export class AdvancedSettingsModal {
 
   public open(): void {
     document.body.appendChild(this.modal);
+    this.onFocusList?.();
   }
 
   private attachDrag(): void {
@@ -149,6 +153,10 @@ export class AdvancedSettingsModal {
       'button[name="close-corner"]'
     )!;
     closeCornerBtn.addEventListener("click", () => this.close());
+
+    modal.addEventListener("pointerenter", () => {
+      this.onFocusList?.();
+    });
 
     return modal;
   }

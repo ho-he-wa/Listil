@@ -130,6 +130,47 @@ describe("ListControllerRegistry", () => {
     expect(rootB.hidden).toBe(true);
   });
 
+  it("ドックに pointerenter すると対象リストを強調する", async () => {
+    main.innerHTML = `<ul>${makeLis(10)}</ul>`;
+    await registry.reconcile(session);
+    const list = main.querySelector("ul")!;
+    const root = registry.getByElement(list)!.rootDiv;
+
+    expect(list.classList.contains("listil-list-focus")).toBe(false);
+    root.dispatchEvent(new Event("pointerenter"));
+    expect(list.classList.contains("listil-list-focus")).toBe(true);
+  });
+
+  it("Advanced を開くと対象リストを強調する", async () => {
+    main.innerHTML = `
+      <ul>${makeLis(10)}</ul>
+      <ul>${makeLis(10)}</ul>
+    `;
+    await registry.reconcile(session);
+    const lists = Array.from(main.querySelectorAll("ul"));
+    const [listA, listB] = lists;
+    const rootA = registry.getByElement(listA)!.rootDiv;
+    const showBtn = rootA.querySelector<HTMLButtonElement>(
+      '[name="listil-onoff-toggle"]'
+    )!;
+    showBtn.click();
+
+    listA.classList.remove("listil-list-focus");
+    const advancedBtn = rootA.querySelector<HTMLButtonElement>(
+      '[name="listil-advanced-button"]'
+    )!;
+    advancedBtn.click();
+    expect(listA.classList.contains("listil-list-focus")).toBe(true);
+    expect(listB.classList.contains("listil-list-focus")).toBe(false);
+
+    listA.classList.remove("listil-list-focus");
+    const modal = document.body.querySelector<HTMLElement>(
+      '[data-name="listil-modal"]'
+    )!;
+    modal.dispatchEvent(new Event("pointerenter"));
+    expect(listA.classList.contains("listil-list-focus")).toBe(true);
+  });
+
   it("リスト切替時にドックのリスト名を強調する", async () => {
     main.innerHTML = `
       <ul>${makeLis(10)}</ul>
