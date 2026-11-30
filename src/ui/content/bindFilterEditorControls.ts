@@ -2,6 +2,11 @@ import type { FilterSettingInterface } from "@/contexts/list-settings/domain/Fil
 import { initCheckbox } from "./initCheckbox";
 import { parsePatternInput, patternInputValue } from "./parsePatternInput";
 import {
+  cancelSelectionPickMode,
+  startSelectionPickMode,
+  type SelectionPickSession,
+} from "./selectionPickMode";
+import {
   escapeAsRegexLiteral,
   readTrimmedSelection,
 } from "./selectionToPatternInput";
@@ -9,6 +14,8 @@ import {
 export type FilterEditorControls = {
   /** パターン欄と効果チェックの表示を setting に合わせる */
   refresh: (setting: FilterSettingInterface) => void;
+  /** pick モード解除など */
+  dispose: () => void;
 };
 
 /**
@@ -61,6 +68,14 @@ export function bindFilterEditorControls(
     onChange();
   };
 
+  const applySelectedText = (selected: string) => {
+    const target = getSetting();
+    input.value = target.useRegex
+      ? escapeAsRegexLiteral(selected)
+      : selected;
+    commitPatternInput();
+  };
+
   input.addEventListener("change", (e) => {
     e.preventDefault();
     e.stopImmediatePropagation();
@@ -82,15 +97,49 @@ export function bindFilterEditorControls(
   selectionPaste.addEventListener("pointerdown", (e) => {
     e.preventDefault();
     e.stopImmediatePropagation();
+    cancelSelectionPickMode();
+    syncPickBtn(false);
+    pickSession = null;
     const selected = readTrimmedSelection();
     if (selected == null) {
       return;
     }
-    const target = getSetting();
-    input.value = target.useRegex
-      ? escapeAsRegexLiteral(selected)
-      : selected;
-    commitPatternInput();
+    applySelectedText(selected);
+  });
+
+  const selectionPick = root.querySelector<HTMLButtonElement>(
+    '[name="listil-selection-pick"]'
+  )!;
+  let pickSession: SelectionPickSession | null = null;
+  const syncPickBtn = (active: boolean) => {
+    selectionPick.setAttribute("aria-pressed", active ? "true" : "false");
+    selectionPick.classList.toggle("is-active", active);
+  };
+  selectionPick.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (pickSession) {
+      pickSession.cancel();
+      pickSession = null;
+      syncPickBtn(false);
+      return;
+    }
+    syncPickBtn(true);
+    pickSession = startSelectionPickMode({
+      armButton: selectionPick,
+      onPicked: (text) => {
+        pickSession = null;
+        syncPickBtn(false);
+        if (!input.isConnected) {
+          return;
+        }
+        applySelectedText(text);
+      },
+      onCancel: () => {
+        pickSession = null;
+        syncPickBtn(false);
+      },
+    });
   });
 
   const invertBox = root.querySelector<HTMLInputElement>(
@@ -156,6 +205,11 @@ export function bindFilterEditorControls(
       grayOutBox.checked = next.grayOut;
       narrowBox.checked = next.narrow;
       hideBox.checked = next.hide;
+    },
+    dispose() {
+      pickSession?.cancel();
+      pickSession = null;
+      syncPickBtn(false);
     },
   };
 }

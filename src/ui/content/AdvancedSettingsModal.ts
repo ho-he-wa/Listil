@@ -6,12 +6,16 @@ import type {
   FilterSettingList,
   ListSettingInterface,
 } from "@/contexts/list-settings/domain/FilterSetting";
-import { bindFilterEditorControls } from "./bindFilterEditorControls";
+import {
+  bindFilterEditorControls,
+  type FilterEditorControls,
+} from "./bindFilterEditorControls";
 import { initCheckbox } from "./initCheckbox";
 import {
   bindPatternCriteriaHelp,
   type PatternCriteriaHelpBinding,
 } from "./patternCriteriaHelp";
+import { cancelSelectionPickMode } from "./selectionPickMode";
 import { listilModal } from "./views/listilModal";
 import { listilModalSettingEditor } from "./views/listilModalSettingEditor";
 
@@ -27,6 +31,7 @@ export class AdvancedSettingsModal {
   private onFocusList?: () => void;
   private disposeDrag: (() => void) | null = null;
   private helpBindings: PatternCriteriaHelpBinding[] = [];
+  private editorBindings: FilterEditorControls[] = [];
 
   constructor(
     listSetting: ListSettingInterface,
@@ -78,10 +83,16 @@ export class AdvancedSettingsModal {
       help.dispose();
     }
     this.helpBindings = [];
+    for (const editor of this.editorBindings) {
+      editor.dispose();
+    }
+    this.editorBindings = [];
+    cancelSelectionPickMode();
   }
 
   private createModal(): HTMLDivElement {
     this.helpBindings = [];
+    this.editorBindings = [];
     const modal = listilModal();
 
     const settingSelect = modal.querySelector<HTMLSelectElement>(
@@ -171,10 +182,13 @@ export class AdvancedSettingsModal {
     const title = wrapper.querySelector('[data-name="setting-no"]')!;
     title.textContent = `#${index + 1}`;
 
-    bindFilterEditorControls(wrapper, {
-      getSetting: () => setting,
-      onChange: () => this.onchange(this.currentSettingList(), this.currentKey),
-    });
+    this.editorBindings.push(
+      bindFilterEditorControls(wrapper, {
+        getSetting: () => setting,
+        onChange: () =>
+          this.onchange(this.currentSettingList(), this.currentKey),
+      })
+    );
 
     const onIncludesChange = () =>
       this.onchange(this.currentSettingList(), this.currentKey);

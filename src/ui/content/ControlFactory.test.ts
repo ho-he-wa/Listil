@@ -164,4 +164,41 @@ describe("ControlFactory", () => {
     );
     expect(applyFilter).toHaveBeenCalled();
   });
+
+  it("Pick ボタン後の選択で条件欄へ取り込む", async () => {
+    vi.useFakeTimers();
+    const applyFilter = vi.fn();
+    const factory = new ControlFactory({
+      applyFilter,
+      saveListSetting: vi.fn(),
+      openAdvancedSettings: vi.fn(),
+    });
+    const list = document.createElement("ul");
+    list.id = "list-1";
+    const listSetting = makeListSetting();
+    const controls = await factory.createFilterControls(list, listSetting);
+    document.body.appendChild(controls);
+
+    const input = controls.querySelector<HTMLInputElement>(
+      'input[name="listil-pattern-input"]'
+    )!;
+    const pick = controls.querySelector<HTMLButtonElement>(
+      '[name="listil-selection-pick"]'
+    )!;
+    pick.click();
+    expect(pick.getAttribute("aria-pressed")).toBe("true");
+
+    vi.spyOn(window, "getSelection").mockReturnValue({
+      rangeCount: 1,
+      anchorNode: document.body,
+      toString: () => " picked ",
+    } as unknown as Selection);
+    vi.runAllTimers();
+    document.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+
+    expect(input.value).toBe("picked");
+    expect(pick.getAttribute("aria-pressed")).toBe("false");
+    expect(applyFilter).toHaveBeenCalled();
+    vi.useRealTimers();
+  });
 });

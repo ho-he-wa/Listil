@@ -7,6 +7,7 @@ import {
 } from "@/contexts/list-settings/domain/FilterSetting";
 import { removeDockHostIfEmpty } from "./dockHost";
 import { runIgnoringListDomObserver } from "./listDomObserverGuard";
+import { cancelSelectionPickMode } from "./selectionPickMode";
 
 /**
  * 1 リスト分のコントロールとフィルタ状態を保持する。
@@ -72,6 +73,7 @@ export class ListController {
 
   dispose(): void {
     runIgnoringListDomObserver(() => {
+      cancelSelectionPickMode();
       this.unbindHover?.();
       this.unbindHover = undefined;
       new ListFilter(this.list, {

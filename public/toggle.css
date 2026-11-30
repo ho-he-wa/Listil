@@ -192,6 +192,46 @@ button.listil-toggle-button {
   background-color: #e6e6e6;
 }
 
+.listil-root button.listil-selection-pick {
+  display: inline-block;
+  margin: 5px 0;
+  padding: 0;
+  flex: 0 0 28px;
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  border: 1px solid #999;
+  border-radius: 4px;
+  background-color: #f3f3f3;
+  /* 十字：ページから範囲選択して拾う */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath stroke='%23222' stroke-width='1.4' stroke-linecap='round' d='M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3'/%3E%3Ccircle cx='8' cy='8' r='2.2' stroke='%23222' stroke-width='1.4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 16px 16px;
+  cursor: pointer;
+}
+
+.listil-root button.listil-selection-pick:hover {
+  background-color: #e6e6e6;
+}
+
+.listil-root button.listil-selection-pick.is-active,
+.listil-root button.listil-selection-pick[aria-pressed="true"] {
+  background-color: #d7ebff;
+  border-color: #4a90d9;
+}
+
+html.listil-selection-pick-active {
+  cursor: crosshair;
+}
+
+html.listil-selection-pick-active .listil-root,
+html.listil-selection-pick-active .listil-root *,
+html.listil-selection-pick-active [data-name="listil-modal"],
+html.listil-selection-pick-active [data-name="listil-modal"] * {
+  cursor: default;
+}
+
 .listil-root button.listil-use-regex {
   display: inline-flex;
   align-items: center;

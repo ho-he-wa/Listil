@@ -18,6 +18,12 @@ export function listilModalSettingEditor() {
                 class="listil-selection-paste"
                 title="Paste the current page selection into the criteria field"
                 aria-label="Paste selection into criteria"></button>
+              <button type="button" name="listil-selection-pick"
+                form="not-exists"
+                class="listil-selection-pick"
+                title="Pick from page: click here, then select text"
+                aria-label="Pick text from page"
+                aria-pressed="false"></button>
               <button type="button" name="listil-use-regex"
                 form="not-exists"
                 class="listil-use-regex"
