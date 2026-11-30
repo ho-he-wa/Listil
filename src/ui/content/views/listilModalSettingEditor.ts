@@ -12,7 +12,7 @@ export function listilModalSettingEditor() {
                 form="not-exists"
                 placeholder="Enter search criteria..."
                 class="listil-modal-setting-input"
-                title="Keyword, regex (.*), or special query (? for examples)">
+                title="Keyword by default; .* for regex; *@ / *~ special queries (? for examples)">
               <button type="button" name="listil-selection-paste"
                 form="not-exists"
                 class="listil-selection-paste"
@@ -24,7 +24,7 @@ export function listilModalSettingEditor() {
                 title="Use regular expression"
                 aria-label="Use regular expression"
                 aria-pressed="false">.*</button>
-              ${patternCriteriaHelpHtml()}
+              ${patternCriteriaHelpHtml("advanced")}
             </div>
             <span data-name="listil-pattern-error"
               class="listil-validation-error" style="display: none;">

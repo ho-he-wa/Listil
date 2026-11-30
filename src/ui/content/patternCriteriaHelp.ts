@@ -1,29 +1,49 @@
 import { createElementByHtml } from "@/Dom/createElementByHtml";
 
+export type PatternCriteriaHelpVariant = "basic" | "advanced";
+
 /** 条件入力横の ? とフローティング例示パネル */
-export function patternCriteriaHelpHtml(): string {
+export function patternCriteriaHelpHtml(
+  variant: PatternCriteriaHelpVariant = "advanced"
+): string {
+  const panelBody =
+    variant === "basic" ? basicHelpPanelBody() : advancedHelpPanelBody();
   return /*html*/ `<span class="listil-pattern-help" data-dandd-ignore="on">
       <button type="button" name="listil-pattern-help"
         class="listil-pattern-help-toggle"
         aria-expanded="false"
-        aria-label="Criteria syntax help"
-        title="Criteria syntax">?</button>
+        aria-label="Criteria help"
+        title="Criteria help">?</button>
       <div class="listil-pattern-help-panel" hidden>
-        <div class="listil-pattern-help-panel-title">Criteria syntax</div>
-        <div><code>foo|bar</code> — regular expression</div>
+        ${panelBody}
+      </div>
+    </span>`;
+}
+
+function basicHelpPanelBody(): string {
+  return /*html*/ `<div class="listil-pattern-help-panel-title">Search tips</div>
+        <div>Type a word to search as plain text.</div>
+        <div>Turn on <code>.*</code> for patterns like <code>apple|orange</code> (OR) or <code>foo.*bar</code> (wildcard).</div>
+        <div>For other special search methods, see <code>?</code> in Advanced.</div>`;
+}
+
+function advancedHelpPanelBody(): string {
+  return /*html*/ `<div class="listil-pattern-help-panel-title">Criteria syntax</div>
+        <div>Default: keyword (literal). <code>.*</code> ON — regex</div>
+        <div><code>foo|bar</code> — regex (with <code>.*</code> ON)</div>
         <div><code>*@span.distance text &lt;= 2.5km</code> — selector text</div>
         <div><code>*@[data-distance] &lt;= 2500m</code> — attribute</div>
         <div><code>*@[name="len"] value &lt;= 1.5km</code> — form value</div>
         <div><code>*@li attr(data-id) in (1, 2)</code> — attr + in</div>
         <div><code>*~Distance &lt;= 2.5km</code> — visible hint text</div>
         <div>Ops: <code>= *= != &lt; &lt;= &gt; &gt;= in (…)</code></div>
-        <div>Units: <code>km m mm kg g MB GB</code> (same dimension only)</div>
-      </div>
-    </span>`;
+        <div>Units: <code>km m mm kg g MB GB</code> (same dimension only)</div>`;
 }
 
-export function patternCriteriaHelpElement(): HTMLElement {
-  return createElementByHtml(patternCriteriaHelpHtml());
+export function patternCriteriaHelpElement(
+  variant: PatternCriteriaHelpVariant = "advanced"
+): HTMLElement {
+  return createElementByHtml(patternCriteriaHelpHtml(variant));
 }
 
 export type PatternCriteriaHelpBinding = {
