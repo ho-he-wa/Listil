@@ -76,6 +76,41 @@ describe("ControlFactory", () => {
     expect(applyFilter).not.toHaveBeenCalled();
   });
 
+  it("編集すると Save が未保存表示になり、Save 成功で消える", async () => {
+    const saveListSetting = vi.fn().mockResolvedValue(undefined);
+    const factory = new ControlFactory({
+      applyFilter: vi.fn(),
+      saveListSetting,
+      openAdvancedSettings: vi.fn(),
+    });
+    const list = document.createElement("ul");
+    list.id = "list-1";
+    const controls = await factory.createFilterControls(
+      list,
+      makeListSetting()
+    );
+    const save = controls.querySelector<HTMLButtonElement>(
+      '[name="listil-save-button"]'
+    )!;
+    expect(save.textContent).toBe("Save");
+    expect(save.classList.contains("is-dirty")).toBe(false);
+
+    const highlight = controls.querySelector<HTMLInputElement>(
+      'input[name="highlight"]'
+    )!;
+    highlight.checked = true;
+    highlight.dispatchEvent(new Event("change"));
+    expect(save.textContent).toBe("Save*");
+    expect(save.classList.contains("is-dirty")).toBe(true);
+
+    save.click();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(saveListSetting).toHaveBeenCalled();
+    expect(save.textContent).toBe("Save");
+    expect(save.classList.contains("is-dirty")).toBe(false);
+  });
+
   it("Save で saveListSetting が呼ばれる", async () => {
     const saveListSetting = vi.fn();
     const factory = new ControlFactory({

@@ -25,11 +25,13 @@ export class ListSettingRepository implements ListSettingRepositoryPort {
   /**
    * 保存
    */
-  public save(key: string, setting: ListSettingInterface): void {
+  public async save(
+    key: string,
+    setting: ListSettingInterface
+  ): Promise<void> {
     const serialized = this.serializeListSetting(setting);
-    void this.storage.set({ [key]: serialized }).then(() => {
-      Logger.info(`[listil] Saved list setting for ${key}`);
-    });
+    await this.storage.set({ [key]: serialized });
+    Logger.info(`[listil] Saved list setting for ${key}`);
   }
 
   /**

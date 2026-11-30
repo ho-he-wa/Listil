@@ -52,7 +52,7 @@ const defaultSaveListSetting: SaveListSettingFn = async (
   listSetting
 ) => {
   const key = await createListSettingStorageKey(listId);
-  new ListSettingRepository().save(key, listSetting);
+  await new ListSettingRepository().save(key, listSetting);
 };
 
 const defaultOpenAdvancedSettings: OpenAdvancedSettingsFn = (
@@ -62,6 +62,11 @@ const defaultOpenAdvancedSettings: OpenAdvancedSettingsFn = (
 ) => {
   new AdvancedSettingsModal(listSetting, currentKey, onchange).open();
 };
+
+const SAVE_LABEL = "Save";
+const SAVE_DIRTY_LABEL = "Save*";
+const SAVE_TITLE = "Save settings for this list";
+const SAVE_DIRTY_TITLE = "Unsaved changes — click to save";
 
 export class ControlFactory {
   private applyFilter: ApplyFilterFn;
@@ -115,9 +120,31 @@ export class ControlFactory {
       return currentSetting().list[0];
     };
 
+    const saveButton = wrapper.querySelector<HTMLButtonElement>(
+      '[name="listil-save-button"]'
+    )!;
+    let dirty = false;
+    const syncSaveButton = () => {
+      saveButton.textContent = dirty ? SAVE_DIRTY_LABEL : SAVE_LABEL;
+      saveButton.title = dirty ? SAVE_DIRTY_TITLE : SAVE_TITLE;
+      saveButton.classList.toggle("is-dirty", dirty);
+    };
+    const markDirty = () => {
+      dirty = true;
+      syncSaveButton();
+    };
+    const clearDirty = () => {
+      dirty = false;
+      syncSaveButton();
+    };
+    syncSaveButton();
+
     const editor = bindFilterEditorControls(wrapper, {
       getSetting: () => currentFirstSetting(),
-      onChange: () => this.applyFilter(list, currentSetting()),
+      onChange: () => {
+        markDirty();
+        this.applyFilter(list, currentSetting());
+      },
     });
 
     settingSelect.addEventListener("change", () => {
@@ -129,13 +156,16 @@ export class ControlFactory {
       refreshBasicControls(newSetting.list[0], currentKey);
     });
 
-    const saveButton = wrapper.querySelector<HTMLButtonElement>(
-      '[name="listil-save-button"]'
-    )!;
     saveButton.addEventListener("click", async (e) => {
       e.preventDefault();
       e.stopImmediatePropagation();
-      await this.saveListSetting(list.id, listSetting);
+      try {
+        await this.saveListSetting(list.id, listSetting);
+        clearDirty();
+      } catch (err) {
+        Logger.error("[listil] Failed to save list setting", err);
+        saveButton.title = "Save failed — click to retry";
+      }
     });
 
     const advancedBtn = wrapper.querySelector(
@@ -150,6 +180,7 @@ export class ControlFactory {
         (newSettingList, newCurrentKey) => {
           currentKey = newCurrentKey;
           this.onActiveKeyChange?.(currentKey);
+          markDirty();
           this.applyFilter(list, newSettingList);
           if (newSettingList.list.length <= 0) {
             throw new Error("Violation. The settingList is Empty.");

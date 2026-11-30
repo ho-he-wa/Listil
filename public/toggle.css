@@ -232,6 +232,10 @@ button.listil-toggle-button {
   margin-left: 4px;
 }
 
+.listil-controls button[name="listil-save-button"].is-dirty {
+  font-weight: 700;
+}
+
 .listil-fieldset {
   all: unset;
   display: inline-block;
