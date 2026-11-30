@@ -58,7 +58,7 @@ describe("startSelectionPickMode", () => {
     expect(isSelectionPickModeActive()).toBe(true);
   });
 
-  it("picks word at point when selection is empty", () => {
+  it("picks word at point when enableClickWord and selection is empty", () => {
     vi.useFakeTimers();
     const onPicked = vi.fn();
     const getSelection = vi.fn(() => ({
@@ -70,6 +70,7 @@ describe("startSelectionPickMode", () => {
     startSelectionPickMode({
       onPicked,
       getSelection,
+      enableClickWord: true,
       expandWordAtPoint: () => "widget",
     });
     vi.runAllTimers();
@@ -78,6 +79,29 @@ describe("startSelectionPickMode", () => {
     );
     expect(onPicked).toHaveBeenCalledWith("widget");
     expect(isSelectionPickModeActive()).toBe(false);
+  });
+
+  it("does not pick word at point when enableClickWord is off", () => {
+    vi.useFakeTimers();
+    const onPicked = vi.fn();
+    const getSelection = vi.fn(() => ({
+      rangeCount: 1,
+      anchorNode: document.body,
+      toString: () => "",
+    })) as unknown as () => Selection | null;
+
+    startSelectionPickMode({
+      onPicked,
+      getSelection,
+      enableClickWord: false,
+      expandWordAtPoint: () => "widget",
+    });
+    vi.runAllTimers();
+    document.dispatchEvent(
+      new MouseEvent("mouseup", { bubbles: true, clientX: 10, clientY: 20 })
+    );
+    expect(onPicked).not.toHaveBeenCalled();
+    expect(isSelectionPickModeActive()).toBe(true);
   });
 
   it("ignores selection inside listil chrome", () => {

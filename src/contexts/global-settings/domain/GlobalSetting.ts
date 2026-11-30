@@ -1,6 +1,9 @@
 /**
- * 将来のデフォルトフィルタ等用。enabled は使わない（旧データにあっても無視）。
+ * 全体デフォルト設定。旧 `enabled` は使わない（あっても無視）。
  */
-export type GlobalSetting = Record<string, never>;
+export type GlobalSetting = {
+  /** pick: 空クリックで語を取る。未設定は false */
+  pickClickWord?: boolean;
+};
 
 export const GLOBAL_SETTING_KEY = "globalSetting";

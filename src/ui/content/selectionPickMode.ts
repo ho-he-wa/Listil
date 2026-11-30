@@ -41,13 +41,16 @@ function eventTouchesListilChrome(target: EventTarget | null): boolean {
 }
 
 /**
- * スポイト pick モード: 範囲選択、またはクリック位置の語を取り込む。
+ * スポイト pick モード: 範囲選択を取り込む。
+ * enableClickWord 時のみ、空選択ならクリック位置の語も取り込む。
  * Esc／cancel で解除。同時に有効なセッションは1つ。
  */
 export function startSelectionPickMode(options: {
   onPicked: (text: string) => void;
   onCancel?: () => void;
   armButton?: HTMLElement | null;
+  /** 既定 false。true のときだけクリック単語パスを使う */
+  enableClickWord?: boolean;
   getSelection?: () => Selection | null;
   expandWordAtPoint?: (
     clientX: number,
@@ -59,6 +62,7 @@ export function startSelectionPickMode(options: {
   const getSelection = options.getSelection ?? (() => window.getSelection());
   const expandWord =
     options.expandWordAtPoint ?? defaultExpandWordAtPoint;
+  const enableClickWord = options.enableClickWord === true;
   let armed = false;
   let finished = false;
 
@@ -99,6 +103,10 @@ export function startSelectionPickMode(options: {
     if (selected != null) {
       cleanup();
       options.onPicked(selected);
+      return;
+    }
+
+    if (!enableClickWord) {
       return;
     }
 

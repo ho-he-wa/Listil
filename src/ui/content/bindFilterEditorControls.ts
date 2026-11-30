@@ -1,3 +1,4 @@
+import { GlobalSettingManager } from "@/contexts/global-settings/infrastructure/GlobalSettingRepository";
 import type { FilterSettingInterface } from "@/contexts/list-settings/domain/FilterSetting";
 import { initCheckbox } from "./initCheckbox";
 import { parsePatternInput, patternInputValue } from "./parsePatternInput";
@@ -10,6 +11,8 @@ import {
   escapeAsRegexLiteral,
   readTrimmedSelection,
 } from "./selectionToPatternInput";
+
+const globalSettingManager = new GlobalSettingManager();
 
 export type FilterEditorControls = {
   /** パターン欄と効果チェックの表示を setting に合わせる */
@@ -111,6 +114,7 @@ export function bindFilterEditorControls(
     '[name="listil-selection-pick"]'
   )!;
   let pickSession: SelectionPickSession | null = null;
+  let pickStarting = false;
   const syncPickBtn = (active: boolean) => {
     selectionPick.setAttribute("aria-pressed", active ? "true" : "false");
     selectionPick.classList.toggle("is-active", active);
@@ -124,22 +128,37 @@ export function bindFilterEditorControls(
       syncPickBtn(false);
       return;
     }
+    if (pickStarting) {
+      return;
+    }
+    pickStarting = true;
     syncPickBtn(true);
-    pickSession = startSelectionPickMode({
-      armButton: selectionPick,
-      onPicked: (text) => {
-        pickSession = null;
-        syncPickBtn(false);
-        if (!input.isConnected) {
+    void (async () => {
+      try {
+        const global = await globalSettingManager.load();
+        if (!selectionPick.classList.contains("is-active")) {
           return;
         }
-        applySelectedText(text);
-      },
-      onCancel: () => {
-        pickSession = null;
-        syncPickBtn(false);
-      },
-    });
+        pickSession = startSelectionPickMode({
+          armButton: selectionPick,
+          enableClickWord: global.pickClickWord === true,
+          onPicked: (text) => {
+            pickSession = null;
+            syncPickBtn(false);
+            if (!input.isConnected) {
+              return;
+            }
+            applySelectedText(text);
+          },
+          onCancel: () => {
+            pickSession = null;
+            syncPickBtn(false);
+          },
+        });
+      } finally {
+        pickStarting = false;
+      }
+    })();
   });
 
   const invertBox = root.querySelector<HTMLInputElement>(

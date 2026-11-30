@@ -7,6 +7,20 @@ import {
 } from "../domain/GlobalSetting";
 import { ExportImportStore } from "../application/ExportImportStore";
 
+function normalizeGlobalSetting(raw: unknown): GlobalSetting {
+  if (!raw || typeof raw !== "object") {
+    return {};
+  }
+  const record = raw as Record<string, unknown>;
+  const setting: GlobalSetting = {};
+  if (record.pickClickWord === true) {
+    setting.pickClickWord = true;
+  } else if (record.pickClickWord === false) {
+    setting.pickClickWord = false;
+  }
+  return setting;
+}
+
 export class GlobalSettingRepository implements GlobalSettingRepositoryPort {
   private readonly exportImportStore: ExportImportStore;
 
@@ -17,16 +31,15 @@ export class GlobalSettingRepository implements GlobalSettingRepositoryPort {
   }
 
   public async load(): Promise<GlobalSetting> {
-    const result = await this.storage.get<
-      Record<string, GlobalSetting | undefined>
-    >([GLOBAL_SETTING_KEY]);
-    // 旧 { enabled } 等は型に含めず、将来用の空オブジェクトとして扱う
-    return (result[GLOBAL_SETTING_KEY] as GlobalSetting | undefined) ?? {};
+    const result = await this.storage.get<Record<string, unknown>>([
+      GLOBAL_SETTING_KEY,
+    ]);
+    return normalizeGlobalSetting(result[GLOBAL_SETTING_KEY]);
   }
 
   public async save(setting: GlobalSetting): Promise<void> {
     await this.storage.set({
-      [GLOBAL_SETTING_KEY]: setting,
+      [GLOBAL_SETTING_KEY]: normalizeGlobalSetting(setting),
     });
   }
 

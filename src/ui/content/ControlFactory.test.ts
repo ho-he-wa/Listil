@@ -167,6 +167,20 @@ describe("ControlFactory", () => {
 
   it("Pick ボタン後の選択で条件欄へ取り込む", async () => {
     vi.useFakeTimers();
+    vi.stubGlobal("chrome", {
+      storage: {
+        local: {
+          get: (
+            _keys: unknown,
+            cb: (items: Record<string, unknown>) => void
+          ) => {
+            cb({});
+          },
+          set: (_items: unknown, cb?: () => void) => cb?.(),
+          remove: (_keys: unknown, cb?: () => void) => cb?.(),
+        },
+      },
+    });
     const applyFilter = vi.fn();
     const factory = new ControlFactory({
       applyFilter,
@@ -187,18 +201,19 @@ describe("ControlFactory", () => {
     )!;
     pick.click();
     expect(pick.getAttribute("aria-pressed")).toBe("true");
+    await vi.runAllTimersAsync();
 
     vi.spyOn(window, "getSelection").mockReturnValue({
       rangeCount: 1,
       anchorNode: document.body,
       toString: () => " picked ",
     } as unknown as Selection);
-    vi.runAllTimers();
     document.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
 
     expect(input.value).toBe("picked");
     expect(pick.getAttribute("aria-pressed")).toBe("false");
     expect(applyFilter).toHaveBeenCalled();
     vi.useRealTimers();
+    vi.unstubAllGlobals();
   });
 });
