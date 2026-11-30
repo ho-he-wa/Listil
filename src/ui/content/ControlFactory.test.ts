@@ -62,9 +62,14 @@ describe("ControlFactory", () => {
     const input = controls.querySelector<HTMLInputElement>(
       'input[name="listil-pattern-input"]'
     )!;
+    controls
+      .querySelector<HTMLButtonElement>('[name="listil-use-regex"]')!
+      .click();
+    applyFilter.mockClear();
     input.value = "(";
     input.dispatchEvent(new Event("change"));
 
+    expect(listSetting.filterSettingSet.setting1.list[0].useRegex).toBe(true);
     expect(listSetting.filterSettingSet.setting1.list[0].regex?.source).toBe(
       "foo"
     );
@@ -117,7 +122,8 @@ describe("ControlFactory", () => {
     )!;
     paste.dispatchEvent(new Event("pointerdown", { bubbles: true }));
 
-    expect(input.value).toBe("price \\(tax\\)");
+    expect(input.value).toBe("price (tax)");
+    expect(listSetting.filterSettingSet.setting1.list[0].useRegex).toBe(false);
     expect(listSetting.filterSettingSet.setting1.list[0].regex?.source).toBe(
       "price \\(tax\\)"
     );

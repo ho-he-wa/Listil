@@ -52,7 +52,39 @@ describe("AdvancedSettingsModal", () => {
     )!;
     paste.dispatchEvent(new Event("pointerdown", { bubbles: true }));
 
+    expect(input.value).toBe("price (tax)");
+    expect(listSetting.filterSettingSet.setting1.list[0].pattern).toBe(
+      "price (tax)"
+    );
+    expect(listSetting.filterSettingSet.setting1.list[0].useRegex).toBe(false);
+    expect(listSetting.filterSettingSet.setting1.list[0].regex?.source).toBe(
+      "price \\(tax\\)"
+    );
+    expect(onchange).toHaveBeenCalled();
+  });
+
+  it("正規表現ONのときスポイトはメタ文字をエスケープする", () => {
+    const onchange = vi.fn();
+    const listSetting = makeListSetting();
+    listSetting.filterSettingSet.setting1.list[0].useRegex = true;
+    const modal = new AdvancedSettingsModal(listSetting, "setting1", onchange);
+    modal.open();
+
+    vi.spyOn(window, "getSelection").mockReturnValue({
+      toString: () => " price (tax) ",
+    } as unknown as Selection);
+
+    const root = document.body.querySelector('[data-name="listil-modal"]')!;
+    const input = root.querySelector<HTMLInputElement>(
+      'input[name="listil-pattern-input"]'
+    )!;
+    const paste = root.querySelector<HTMLButtonElement>(
+      '[name="listil-selection-paste"]'
+    )!;
+    paste.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+
     expect(input.value).toBe("price \\(tax\\)");
+    expect(listSetting.filterSettingSet.setting1.list[0].useRegex).toBe(true);
     expect(listSetting.filterSettingSet.setting1.list[0].regex?.source).toBe(
       "price \\(tax\\)"
     );

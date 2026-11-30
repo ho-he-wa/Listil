@@ -2,6 +2,10 @@
  * フィルタ設定インタフェース
  */
 export interface FilterSettingInterface {
+  /** パターン欄の生テキスト（表示・編集の正） */
+  pattern: string;
+  /** true なら正規表現。false ならキーワード（リテラル部分一致） */
+  useRegex: boolean;
   regex: RegExp | null;
   criterion: string;
   marker: boolean;
@@ -23,6 +27,8 @@ export interface FilterSettingInterface {
  * フィルタ設定インタフェース(シリアライズド)
  */
 export interface SerializedFilterSettingInterface {
+  pattern?: string;
+  useRegex?: boolean;
   regexSource: string | null;
   regexFlags: string | null;
   criterion: string;
@@ -68,6 +74,8 @@ export interface ListSettingInterface<
 
 /** 初期デフォルト設定 */
 export const defaultSetting: FilterSettingInterface = {
+  pattern: "",
+  useRegex: false,
   regex: null,
   criterion: "",
   marker: true,

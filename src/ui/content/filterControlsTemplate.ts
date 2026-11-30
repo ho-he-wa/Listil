@@ -12,17 +12,23 @@ export function filterControlsTemplate(): HTMLElement {
                 form="not-exists"
                 placeholder="Enter search criteria..."
                 class="listil-regex-input"
-                title="Regex or special query (? for examples)">
+                title="Keyword, regex (.*), or special query (? for examples)">
               <button type="button" name="listil-selection-paste"
                 form="not-exists"
                 class="listil-selection-paste"
                 title="Paste the current page selection into the criteria field"
                 aria-label="Paste selection into criteria"></button>
+              <button type="button" name="listil-use-regex"
+                form="not-exists"
+                class="listil-use-regex"
+                title="Use regular expression"
+                aria-label="Use regular expression"
+                aria-pressed="false">.*</button>
               ${patternCriteriaHelpHtml()}
             </div>
             <span data-name="listil-pattern-error"
               class="listil-validation-error" style="display: none;">
-                Invalid regular expression.
+                Invalid pattern.
             </span>
             <label style="margin-right:8px;"
               title="Show items that do not match the criteria">

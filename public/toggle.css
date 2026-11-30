@@ -192,6 +192,37 @@ button.listil-toggle-button {
   background-color: #e6e6e6;
 }
 
+.listil-root button.listil-use-regex {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 5px 0;
+  padding: 0;
+  flex: 0 0 28px;
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  border: 1px solid #999;
+  border-radius: 4px;
+  background-color: #f3f3f3;
+  color: #333;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.listil-root button.listil-use-regex:hover {
+  background-color: #e6e6e6;
+}
+
+.listil-root button.listil-use-regex.is-active,
+.listil-root button.listil-use-regex[aria-pressed="true"] {
+  background-color: #dbeafe;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+}
+
 .listil-controls {
   margin-bottom: 10px;
   background-color: whitesmoke;

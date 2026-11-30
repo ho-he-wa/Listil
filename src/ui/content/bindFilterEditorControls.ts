@@ -1,6 +1,6 @@
 import type { FilterSettingInterface } from "@/contexts/list-settings/domain/FilterSetting";
 import { initCheckbox } from "./initCheckbox";
-import { parsePatternInput } from "./parsePatternInput";
+import { parsePatternInput, patternInputValue } from "./parsePatternInput";
 import {
   escapeAsRegexLiteral,
   readTrimmedSelection,
@@ -27,7 +27,16 @@ export function bindFilterEditorControls(
   const input = root.querySelector<HTMLInputElement>(
     'input[name="listil-pattern-input"]'
   )!;
-  input.value = setting.regex?.source ?? setting.criterion;
+  input.value = patternInputValue(setting);
+
+  const useRegexBtn = root.querySelector<HTMLButtonElement>(
+    '[name="listil-use-regex"]'
+  )!;
+  const syncUseRegexBtn = (useRegex: boolean) => {
+    useRegexBtn.setAttribute("aria-pressed", useRegex ? "true" : "false");
+    useRegexBtn.classList.toggle("is-active", useRegex);
+  };
+  syncUseRegexBtn(setting.useRegex);
 
   const errorMessage = root.querySelector<HTMLSpanElement>(
     '[data-name="listil-pattern-error"]'
@@ -35,13 +44,16 @@ export function bindFilterEditorControls(
   errorMessage.style.display = "none";
 
   const commitPatternInput = () => {
-    const parsed = parsePatternInput(input.value);
+    const target = getSetting();
+    const parsed = parsePatternInput(input.value, {
+      useRegex: target.useRegex,
+    });
     if (!parsed.ok) {
       input.style.borderColor = "red";
       errorMessage.style.display = "inline";
       return;
     }
-    const target = getSetting();
+    target.pattern = input.value;
     target.regex = parsed.regex;
     target.criterion = parsed.criterion;
     input.style.borderColor = "";
@@ -55,6 +67,15 @@ export function bindFilterEditorControls(
     commitPatternInput();
   });
 
+  useRegexBtn.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const target = getSetting();
+    target.useRegex = !target.useRegex;
+    syncUseRegexBtn(target.useRegex);
+    commitPatternInput();
+  });
+
   const selectionPaste = root.querySelector<HTMLButtonElement>(
     '[name="listil-selection-paste"]'
   )!;
@@ -65,7 +86,10 @@ export function bindFilterEditorControls(
     if (selected == null) {
       return;
     }
-    input.value = escapeAsRegexLiteral(selected);
+    const target = getSetting();
+    input.value = target.useRegex
+      ? escapeAsRegexLiteral(selected)
+      : selected;
     commitPatternInput();
   });
 
@@ -122,7 +146,8 @@ export function bindFilterEditorControls(
 
   return {
     refresh(next) {
-      input.value = next.regex?.source ?? next.criterion;
+      input.value = patternInputValue(next);
+      syncUseRegexBtn(next.useRegex);
       input.style.borderColor = "";
       errorMessage.style.display = "none";
       invertBox.checked = next.invertMatch ?? false;

@@ -102,6 +102,8 @@ export class ListSettingRepository implements ListSettingRepositoryPort {
     setting: FilterSettingInterface
   ): SerializedFilterSettingInterface {
     return {
+      pattern: setting.pattern,
+      useRegex: setting.useRegex,
       regexSource: setting.regex ? setting.regex.source : null,
       regexFlags: setting.regex ? setting.regex.flags : null,
       criterion: setting.criterion,
@@ -135,6 +137,14 @@ export class ListSettingRepository implements ListSettingRepositoryPort {
       throw e;
     }
     return {
+      pattern:
+        serialized.pattern ??
+        serialized.criterion ??
+        serialized.regexSource ??
+        "",
+      // 旧データは正規表現前提だったので、regexSource がある場合は useRegex 既定 true
+      useRegex:
+        serialized.useRegex ?? Boolean(serialized.regexSource),
       regex,
       criterion: serialized.criterion,
       marker: serialized.marker,

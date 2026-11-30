@@ -1,6 +1,6 @@
 /**
  * 選択文字列を正規表現入力向けのリテラルにする。
- * 現状の基本欄は正規表現解釈のため、メタ文字をエスケープする。
+ * useRegex ON のときだけスポイトがこれを使う。
  */
 export function escapeAsRegexLiteral(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
