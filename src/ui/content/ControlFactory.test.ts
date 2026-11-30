@@ -1,4 +1,18 @@
 import { describe, expect, it, vi } from "vitest";
+
+const { mockReadClipboard } = vi.hoisted(() => ({
+  mockReadClipboard: vi.fn(async (): Promise<string | null> => "price (tax)"),
+}));
+
+vi.mock("./selectionToPatternInput", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("./selectionToPatternInput")>();
+  return {
+    ...actual,
+    readTrimmedClipboardText: mockReadClipboard,
+  };
+});
+
 import { ControlFactory } from "./ControlFactory";
 import type {
   FilterSettingInterface,
@@ -133,7 +147,8 @@ describe("ControlFactory", () => {
     expect(saveListSetting.mock.calls[0][1]).toBe(listSetting);
   });
 
-  it("Selection ボタンで選択文字列をリテラルとして入力し適用する", async () => {
+  it("クリップボード貼り付けボタンで文字列をリテラルとして入力し適用する", async () => {
+    mockReadClipboard.mockResolvedValue("price (tax)");
     const applyFilter = vi.fn();
     const factory = new ControlFactory({
       applyFilter,
@@ -144,25 +159,27 @@ describe("ControlFactory", () => {
     list.id = "list-1";
     const listSetting = makeListSetting();
     const controls = await factory.createFilterControls(list, listSetting);
-
-    vi.spyOn(window, "getSelection").mockReturnValue({
-      toString: () => " price (tax) ",
-    } as unknown as Selection);
+    document.body.appendChild(controls);
 
     const input = controls.querySelector<HTMLInputElement>(
       'input[name="listil-pattern-input"]'
     )!;
     const paste = controls.querySelector<HTMLButtonElement>(
-      '[name="listil-selection-paste"]'
+      '[name="listil-clipboard-paste"]'
     )!;
-    paste.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    expect(paste).toBeTruthy();
+    paste.click();
+    await vi.waitFor(() => {
+      expect(mockReadClipboard).toHaveBeenCalled();
+      expect(input.value).toBe("price (tax)");
+    });
 
-    expect(input.value).toBe("price (tax)");
     expect(listSetting.filterSettingSet.setting1.list[0].useRegex).toBe(false);
     expect(listSetting.filterSettingSet.setting1.list[0].regex?.source).toBe(
       "price \\(tax\\)"
     );
     expect(applyFilter).toHaveBeenCalled();
+    controls.remove();
   });
 
   it("Pick ボタン後の選択で条件欄へ取り込む", async () => {

@@ -7,10 +7,7 @@ import {
   startSelectionPickMode,
   type SelectionPickSession,
 } from "./selectionPickMode";
-import {
-  escapeAsRegexLiteral,
-  readTrimmedSelection,
-} from "./selectionToPatternInput";
+import * as selectionToPatternInput from "./selectionToPatternInput";
 
 const globalSettingManager = new GlobalSettingManager();
 
@@ -74,7 +71,7 @@ export function bindFilterEditorControls(
   const applySelectedText = (selected: string) => {
     const target = getSetting();
     input.value = target.useRegex
-      ? escapeAsRegexLiteral(selected)
+      ? selectionToPatternInput.escapeAsRegexLiteral(selected)
       : selected;
     commitPatternInput();
   };
@@ -92,22 +89,6 @@ export function bindFilterEditorControls(
     target.useRegex = !target.useRegex;
     syncUseRegexBtn(target.useRegex);
     commitPatternInput();
-  });
-
-  const selectionPaste = root.querySelector<HTMLButtonElement>(
-    '[name="listil-selection-paste"]'
-  )!;
-  selectionPaste.addEventListener("pointerdown", (e) => {
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    cancelSelectionPickMode();
-    syncPickBtn(false);
-    pickSession = null;
-    const selected = readTrimmedSelection();
-    if (selected == null) {
-      return;
-    }
-    applySelectedText(selected);
   });
 
   const selectionPick = root.querySelector<HTMLButtonElement>(
@@ -158,6 +139,24 @@ export function bindFilterEditorControls(
       } finally {
         pickStarting = false;
       }
+    })();
+  });
+
+  const clipboardPaste = root.querySelector<HTMLButtonElement>(
+    '[name="listil-clipboard-paste"]'
+  )!;
+  clipboardPaste.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    cancelSelectionPickMode();
+    pickSession = null;
+    syncPickBtn(false);
+    void (async () => {
+      const text = await selectionToPatternInput.readTrimmedClipboardText();
+      if (text == null || !input.isConnected) {
+        return;
+      }
+      applySelectedText(text);
     })();
   });
 

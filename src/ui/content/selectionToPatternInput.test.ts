@@ -1,6 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   escapeAsRegexLiteral,
+  readTrimmedClipboardText,
   readTrimmedSelection,
 } from "./selectionToPatternInput";
 
@@ -27,5 +28,22 @@ describe("readTrimmedSelection", () => {
         () => ({ toString: () => "  hello  " }) as unknown as Selection
       )
     ).toBe("hello");
+  });
+});
+
+describe("readTrimmedClipboardText", () => {
+  it("returns trimmed clipboard text", async () => {
+    expect(await readTrimmedClipboardText(async () => "  hello  ")).toBe(
+      "hello"
+    );
+  });
+
+  it("returns null for empty or failed read", async () => {
+    expect(await readTrimmedClipboardText(async () => "   ")).toBeNull();
+    expect(
+      await readTrimmedClipboardText(async () => {
+        throw new Error("denied");
+      })
+    ).toBeNull();
   });
 });
