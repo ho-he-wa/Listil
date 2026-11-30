@@ -20,8 +20,8 @@ export class GlobalSettingRepository implements GlobalSettingRepositoryPort {
     const result = await this.storage.get<
       Record<string, GlobalSetting | undefined>
     >([GLOBAL_SETTING_KEY]);
-    const setting = result[GLOBAL_SETTING_KEY];
-    return setting ?? { enabled: true };
+    // 旧 { enabled } 等は型に含めず、将来用の空オブジェクトとして扱う
+    return (result[GLOBAL_SETTING_KEY] as GlobalSetting | undefined) ?? {};
   }
 
   public async save(setting: GlobalSetting): Promise<void> {

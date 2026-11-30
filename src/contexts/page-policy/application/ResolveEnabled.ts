@@ -1,9 +1,8 @@
 /**
- * 有効/無効の優先順位: page → global → true
+ * 有効/無効: page → true（グローバル有効は使わない）
  */
 export function resolveEnabled(
-  pageSetting?: { enabled: boolean } | null,
-  globalSetting?: { enabled: boolean } | null
+  pageSetting?: { enabled: boolean } | null
 ): boolean {
-  return pageSetting?.enabled ?? globalSetting?.enabled ?? true;
+  return pageSetting?.enabled ?? true;
 }

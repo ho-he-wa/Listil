@@ -5,7 +5,6 @@ import { migrateKeysOnPatternChange } from "@/contexts/list-settings/application
 import { resolveEnabled } from "@/contexts/page-policy/application/ResolveEnabled";
 import { cleanUrl } from "@/shared/domain/CleanUrl";
 import { LikeExp } from "@/shared/domain/UrlPattern";
-import { GlobalSettingManager } from "@/contexts/global-settings/infrastructure/GlobalSettingRepository";
 import { ListSettingRepository } from "@/contexts/list-settings/infrastructure/ListSettingRepository";
 import { PageSettingKeyManager } from "@/contexts/page-policy/domain/PageSettingKey";
 import { PageSettingManager } from "@/contexts/page-policy/infrastructure/PageSettingRepository";
@@ -187,11 +186,8 @@ document.addEventListener("DOMContentLoaded", async () => {
       );
     });
 
-    const globalSettingManager = new GlobalSettingManager();
-    const globalSetting = await globalSettingManager.load();
-
     const enabledToggle = thisDocument.enabledToggle();
-    enabledToggle.checked = resolveEnabled(matchedSetting, globalSetting);
+    enabledToggle.checked = resolveEnabled(matchedSetting);
     enabledToggle.addEventListener("change", async () => {
       // 保存
       const foundKey = await pageSettingManager.findKeyByUrl(currentUrl);
