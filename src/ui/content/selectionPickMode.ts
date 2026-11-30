@@ -1,6 +1,8 @@
+import { expandWordAtPoint as defaultExpandWordAtPoint } from "./expandWordAtPoint";
 import { readTrimmedSelection } from "./selectionToPatternInput";
 
 const PICK_ACTIVE_CLASS = "listil-selection-pick-active";
+const LISTIL_CHROME_SELECTOR = ".listil-root, [data-name='listil-modal']";
 
 export type SelectionPickSession = {
   cancel: () => void;
@@ -28,13 +30,18 @@ function selectionTouchesListilChrome(
     node.nodeType === Node.ELEMENT_NODE
       ? (node as Element)
       : node.parentElement;
-  return Boolean(
-    el?.closest(".listil-root, [data-name='listil-modal']")
+  return Boolean(el?.closest(LISTIL_CHROME_SELECTOR));
+}
+
+function eventTouchesListilChrome(target: EventTarget | null): boolean {
+  return (
+    target instanceof Element &&
+    Boolean(target.closest(LISTIL_CHROME_SELECTOR))
   );
 }
 
 /**
- * スポイト pick モード: 起動後にページ上で範囲選択すると onPicked。
+ * スポイト pick モード: 範囲選択、またはクリック位置の語を取り込む。
  * Esc／cancel で解除。同時に有効なセッションは1つ。
  */
 export function startSelectionPickMode(options: {
@@ -42,10 +49,16 @@ export function startSelectionPickMode(options: {
   onCancel?: () => void;
   armButton?: HTMLElement | null;
   getSelection?: () => Selection | null;
+  expandWordAtPoint?: (
+    clientX: number,
+    clientY: number
+  ) => string | null;
 }): SelectionPickSession {
   cancelSelectionPickMode();
 
   const getSelection = options.getSelection ?? (() => window.getSelection());
+  const expandWord =
+    options.expandWordAtPoint ?? defaultExpandWordAtPoint;
   let armed = false;
   let finished = false;
 
@@ -67,7 +80,7 @@ export function startSelectionPickMode(options: {
     options.onCancel?.();
   };
 
-  const onMouseUp = () => {
+  const onMouseUp = (e: MouseEvent) => {
     if (!armed || finished) {
       return;
     }
@@ -75,15 +88,26 @@ export function startSelectionPickMode(options: {
       cancel();
       return;
     }
+    if (eventTouchesListilChrome(e.target)) {
+      return;
+    }
     if (selectionTouchesListilChrome(getSelection)) {
       return;
     }
-    const text = readTrimmedSelection(getSelection);
-    if (text == null) {
+
+    const selected = readTrimmedSelection(getSelection);
+    if (selected != null) {
+      cleanup();
+      options.onPicked(selected);
+      return;
+    }
+
+    const word = expandWord(e.clientX, e.clientY);
+    if (word == null || word.trim() === "") {
       return;
     }
     cleanup();
-    options.onPicked(text);
+    options.onPicked(word.trim());
   };
 
   const onKeyDown = (e: KeyboardEvent) => {

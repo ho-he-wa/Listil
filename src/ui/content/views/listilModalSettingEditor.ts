@@ -21,7 +21,7 @@ export function listilModalSettingEditor() {
               <button type="button" name="listil-selection-pick"
                 form="not-exists"
                 class="listil-selection-pick"
-                title="Pick from page: click here, then select text"
+                title="Pick from page: select a range, or click a word"
                 aria-label="Pick text from page"
                 aria-pressed="false"></button>
               <button type="button" name="listil-use-regex"
