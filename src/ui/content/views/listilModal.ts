@@ -12,14 +12,22 @@ export function listilModal() {
               aria-label="Close">✕</button>
           </div>
           <div class="listil-modal-body" data-name="listil-modal-body">
-            <div data-name="switch-setting-div" data-dandd-ignore="on">
+            <div data-name="switch-setting-div"
+              class="listil-switch-setting" data-dandd-ignore="on">
               <select name="setting-select"
                 title="Active saved setting"></select>
+              <button type="button" name="rename-setting"
+                class="listil-rename-setting"
+                title="Rename this setting"
+                aria-label="Rename this setting"></button>
               <input name="setting-name" type="text"
+                class="listil-setting-rename-input"
+                hidden
                 placeholder="Setting Name"
-                title="Display name for this setting">
-              <button name="add-setting"
-                title="Duplicate the current setting">＋Copy Setting</button>
+                title="Display name for this setting"
+                aria-label="Display name for this setting">
+              <button type="button" name="add-setting"
+                title="Duplicate the current setting">Duplicate</button>
             </div>
             <div data-name="listil-setting-list" class="listil-setting-list" data-dandd-ignore="on">
               <!-- Add dynamically -->

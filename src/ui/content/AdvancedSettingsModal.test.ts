@@ -148,4 +148,107 @@ describe("AdvancedSettingsModal", () => {
       document.body.querySelector('[data-name="listil-modal"]')
     ).toBeNull();
   });
+
+  it("初期表示では名前入力を隠しselectと改名・Duplicateだけ見せる", () => {
+    const modal = new AdvancedSettingsModal(
+      makeListSetting(),
+      "setting1",
+      vi.fn()
+    );
+    modal.open();
+
+    const root = document.body.querySelector('[data-name="listil-modal"]')!;
+    expect(
+      root.querySelector<HTMLSelectElement>('select[name="setting-select"]')
+        ?.hidden
+    ).toBe(false);
+    expect(
+      root.querySelector<HTMLButtonElement>('button[name="rename-setting"]')
+        ?.hidden
+    ).toBe(false);
+    expect(
+      root.querySelector<HTMLInputElement>('[name="setting-name"]')?.hidden
+    ).toBe(true);
+    expect(
+      root.querySelector('button[name="add-setting"]')?.textContent
+    ).toBe("Duplicate");
+  });
+
+  it("Duplicateで現在の設定セットを複製して切り替える", () => {
+    const onchange = vi.fn();
+    const listSetting = makeListSetting();
+    const modal = new AdvancedSettingsModal(listSetting, "setting1", onchange);
+    modal.open();
+
+    const root = document.body.querySelector('[data-name="listil-modal"]')!;
+    const add = root.querySelector<HTMLButtonElement>(
+      'button[name="add-setting"]'
+    )!;
+    expect(add.textContent).toBe("Duplicate");
+    add.click();
+
+    const keys = Object.keys(listSetting.filterSettingSet);
+    expect(keys).toHaveLength(2);
+    const copiedKey = keys.find((k) => k !== "setting1")!;
+    expect(listSetting.filterSettingSet[copiedKey].name).toBe("Default (Copy)");
+    expect(listSetting.filterSettingSet[copiedKey].list[0].pattern).toBe(
+      listSetting.filterSettingSet.setting1.list[0].pattern
+    );
+
+    const select = document.body.querySelector<HTMLSelectElement>(
+      'select[name="setting-select"]'
+    )!;
+    expect(select.value).toBe(copiedKey);
+    expect(onchange).toHaveBeenCalled();
+  });
+
+  it("改名ボタンから表示名を更新する", () => {
+    const onchange = vi.fn();
+    const listSetting = makeListSetting();
+    const modal = new AdvancedSettingsModal(listSetting, "setting1", onchange);
+    modal.open();
+
+    const rename = document.body.querySelector<HTMLButtonElement>(
+      'button[name="rename-setting"]'
+    )!;
+    rename.click();
+
+    const nameInput = document.body.querySelector<HTMLInputElement>(
+      '[name="setting-name"]'
+    )!;
+    expect(nameInput.hidden).toBe(false);
+    nameInput.value = "Work filters";
+    nameInput.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true })
+    );
+
+    expect(listSetting.filterSettingSet.setting1.name).toBe("Work filters");
+    const select = document.body.querySelector<HTMLSelectElement>(
+      'select[name="setting-select"]'
+    )!;
+    expect(select.selectedOptions[0]?.text).toBe("Work filters");
+    expect(onchange).toHaveBeenCalled();
+  });
+
+  it("改名中にEscapeで取り消す", () => {
+    const onchange = vi.fn();
+    const listSetting = makeListSetting();
+    const modal = new AdvancedSettingsModal(listSetting, "setting1", onchange);
+    modal.open();
+
+    document.body
+      .querySelector<HTMLButtonElement>('button[name="rename-setting"]')!
+      .click();
+    const nameInput = document.body.querySelector<HTMLInputElement>(
+      '[name="setting-name"]'
+    )!;
+    nameInput.value = "Should not keep";
+    nameInput.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true })
+    );
+
+    expect(listSetting.filterSettingSet.setting1.name).toBe("Default");
+    expect(nameInput.hidden).toBe(true);
+    expect(onchange).not.toHaveBeenCalled();
+  });
 });

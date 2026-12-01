@@ -111,14 +111,52 @@ export class AdvancedSettingsModal {
       this.onchange(this.currentSettingList(), this.currentKey);
     });
 
+    const renameBtn = modal.querySelector<HTMLButtonElement>(
+      'button[name="rename-setting"]'
+    )!;
     const nameInput = modal.querySelector<HTMLInputElement>(
       '[name="setting-name"]'
     )!;
-    nameInput.value = this.currentSettingList().name ?? "";
-    nameInput.addEventListener("change", () => {
-      this.currentSettingList().name = nameInput.value;
-      this.remount();
-      this.onchange(this.currentSettingList(), this.currentKey);
+    let renameOpen = false;
+    const exitRename = (commit: boolean) => {
+      if (!renameOpen) {
+        return;
+      }
+      renameOpen = false;
+      if (commit) {
+        const next = nameInput.value.trim();
+        if (next && next !== (this.currentSettingList().name ?? "")) {
+          this.currentSettingList().name = next;
+          this.remount();
+          this.onchange(this.currentSettingList(), this.currentKey);
+          return;
+        }
+      }
+      nameInput.hidden = true;
+      nameInput.value = this.currentSettingList().name ?? "";
+      settingSelect.hidden = false;
+      renameBtn.hidden = false;
+    };
+    renameBtn.addEventListener("click", () => {
+      renameOpen = true;
+      nameInput.value = this.currentSettingList().name ?? "";
+      settingSelect.hidden = true;
+      renameBtn.hidden = true;
+      nameInput.hidden = false;
+      nameInput.focus();
+      nameInput.select();
+    });
+    nameInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        exitRename(true);
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        exitRename(false);
+      }
+    });
+    nameInput.addEventListener("blur", () => {
+      exitRename(true);
     });
 
     const addButton = modal.querySelector<HTMLButtonElement>(
