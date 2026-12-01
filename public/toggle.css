@@ -54,6 +54,14 @@
   flex: 0 0 auto;
 }
 
+/* 条件ツールは密に並べ、削除だけ行右端へ */
+.listil-root .listil-pattern-group:has(.listil-remove-filter) {
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  min-width: 0;
+  width: 100%;
+}
+
 .listil-root .listil-actions-row {
   display: flex;
   flex-wrap: wrap;
@@ -254,6 +262,26 @@ html.listil-selection-pick-active [data-name="listil-modal"] * {
 }
 
 .listil-root button.listil-use-regex:hover {
+  background-color: #e6e6e6;
+}
+
+.listil-root button.listil-remove-filter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 5px 0 5px auto;
+  padding: 0;
+  flex: 0 0 28px;
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  border: 1px solid #999;
+  border-radius: 4px;
+  background-color: #f3f3f3;
+  cursor: pointer;
+}
+
+.listil-root button.listil-remove-filter:hover {
   background-color: #e6e6e6;
 }
 
@@ -700,11 +728,16 @@ select.listil-color-select {
 
 .listil-setting-editor {
   display: flex;
-  align-items: center;
-  margin-bottom: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 8px;
+  align-items: flex-start;
+  flex-wrap: nowrap;
   gap: 8px;
+  margin-bottom: 8px;
+}
+
+.listil-setting-editor > .listil-fieldset {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
 }
 
 .listil-modal-title {
@@ -715,7 +748,13 @@ select.listil-color-select {
 }
 
 .listil-modal-setting-no {
-  margin-right: 2px;
+  flex: 0 0 2em;
+  width: 2em;
+  margin: 5px 0 0;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 28px;
 }
 
 /* Advanced 条件行: 基本欄と同じく input+スポイト+invert を横並び */
@@ -725,7 +764,6 @@ select.listil-color-select {
 }
 
 .listil-modal-content .listil-pattern-group {
-  flex: 0 0 auto;
   max-width: none;
 }
 
@@ -758,6 +796,24 @@ select.listil-color-select {
 .listil-includes-option {
   display: inline-flex;
   align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.listil-effects-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  width: 100%;
+  margin: 2px 0;
+}
+
+.listil-effect-option {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
   gap: 4px;
   white-space: nowrap;
   cursor: pointer;

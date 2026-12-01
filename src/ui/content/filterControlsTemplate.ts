@@ -44,46 +44,43 @@ export function filterControlsTemplate(): HTMLElement {
             </span>
           </div>
 
-          <label style="margin-right:8px;"
-            title="Mark matching text or matched elements">
-            <input type="checkbox" name="marker"
-              form="not-exists"
-              class="listil-checkbox"
-              style="margin-right:4px;">
-            Marker
-          </label>
-          <label style="margin-right:8px;"
-            title="Outline matching list items">
-            <input type="checkbox" name="highlight"
-              form="not-exists"
-              class="listil-checkbox"
-              style="margin-right:4px;">
-            Highlight
-          </label>
-          <label style="margin-right:8px;"
-            title="GrayOut items that match none of the filters">
-            <input type="checkbox" name="grayout-others"
-              form="not-exists"
-              class="listil-checkbox"
-              style="margin-right:4px;">
-            GrayOut others
-          </label>
-          <label style="margin-right:8px;"
-            title="Narrow items that match none of the filters">
-            <input type="checkbox" name="narrow-others"
-              form="not-exists"
-              class="listil-checkbox"
-              style="margin-right:4px;">
-            Narrow others
-          </label>
-          <label style="margin-right:8px;"
-            title="Hide items that match none of the filters">
-            <input type="checkbox" name="hide-others"
-              form="not-exists"
-              class="listil-checkbox"
-              style="margin-right:4px;">
-            Hide others
-          </label>
+          <div class="listil-effects-row">
+            <label class="listil-effect-option"
+              title="Mark matching text or matched elements">
+              <input type="checkbox" name="marker"
+                form="not-exists"
+                class="listil-checkbox">
+              Marker
+            </label>
+            <label class="listil-effect-option"
+              title="Outline matching list items">
+              <input type="checkbox" name="highlight"
+                form="not-exists"
+                class="listil-checkbox">
+              Highlight
+            </label>
+            <label class="listil-effect-option"
+              title="GrayOut items that match none of the filters">
+              <input type="checkbox" name="grayout-others"
+                form="not-exists"
+                class="listil-checkbox">
+              GrayOut others
+            </label>
+            <label class="listil-effect-option"
+              title="Narrow items that match none of the filters">
+              <input type="checkbox" name="narrow-others"
+                form="not-exists"
+                class="listil-checkbox">
+              Narrow others
+            </label>
+            <label class="listil-effect-option"
+              title="Hide items that match none of the filters">
+              <input type="checkbox" name="hide-others"
+                form="not-exists"
+                class="listil-checkbox">
+              Hide others
+            </label>
+          </div>
         </fieldset>
         <div class="listil-actions-row">
           <button type="button" name="listil-showhide-toggle"
