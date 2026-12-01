@@ -28,6 +28,21 @@ export function listilModal() {
                 aria-label="Display name for this setting">
               <button type="button" name="add-setting"
                 title="Duplicate the current setting">Duplicate</button>
+              <details class="listil-settings-more">
+                <summary
+                  title="More list settings actions"
+                  aria-label="More list settings actions">⋯</summary>
+                <div class="listil-settings-more-menu" role="menu">
+                  <button type="button" name="copy-settings" role="menuitem"
+                    title="Copy all profiles for this list to the clipboard as JSON">
+                    Copy settings
+                  </button>
+                  <button type="button" name="paste-settings" role="menuitem"
+                    title="Replace all profiles for this list from clipboard JSON">
+                    Paste settings
+                  </button>
+                </div>
+              </details>
             </div>
             <div data-name="listil-setting-list" class="listil-setting-list" data-dandd-ignore="on">
               <!-- Add dynamically -->

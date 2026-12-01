@@ -14,6 +14,7 @@ import type {
   ListSettingInterface,
 } from "@/contexts/list-settings/domain/FilterSetting";
 import { defaultSetting } from "@/contexts/list-settings/domain/FilterSetting";
+import * as filterSettingSetClipboard from "@/contexts/list-settings/domain/filterSettingSetClipboard";
 import * as selectionToPatternInput from "./selectionToPatternInput";
 
 function makeListSetting(): ListSettingInterface<FilterSettingInterface> {
@@ -149,7 +150,7 @@ describe("AdvancedSettingsModal", () => {
     ).toBeNull();
   });
 
-  it("初期表示では名前入力を隠しselectと改名・Duplicateだけ見せる", () => {
+  it("初期表示では名前入力を隠しselectと改名・DuplicateとMoreだけ見せる", () => {
     const modal = new AdvancedSettingsModal(
       makeListSetting(),
       "setting1",
@@ -172,6 +173,9 @@ describe("AdvancedSettingsModal", () => {
     expect(
       root.querySelector('button[name="add-setting"]')?.textContent
     ).toBe("Duplicate");
+    expect(
+      root.querySelector("details.listil-settings-more")
+    ).not.toBeNull();
   });
 
   it("Duplicateで現在の設定セットを複製して切り替える", () => {
@@ -249,6 +253,86 @@ describe("AdvancedSettingsModal", () => {
 
     expect(listSetting.filterSettingSet.setting1.name).toBe("Default");
     expect(nameInput.hidden).toBe(true);
+    expect(onchange).not.toHaveBeenCalled();
+  });
+
+  it("Copy settings で全プロファイルをクリップボードへ書き出す", async () => {
+    const copySpy = vi
+      .spyOn(filterSettingSetClipboard, "copyFilterSettingSetToClipboard")
+      .mockResolvedValue(undefined);
+    const listSetting = makeListSetting();
+    listSetting.filterSettingSet.setting2 = {
+      name: "Work",
+      list: [{ ...defaultSetting, pattern: "bar" }],
+    };
+    const modal = new AdvancedSettingsModal(listSetting, "setting1", vi.fn());
+    modal.open();
+
+    document.body
+      .querySelector<HTMLButtonElement>('button[name="copy-settings"]')!
+      .click();
+    await vi.waitFor(() => {
+      expect(copySpy).toHaveBeenCalledTimes(1);
+    });
+    expect(copySpy.mock.calls[0]![0]).toBe(listSetting.filterSettingSet);
+  });
+
+  it("Paste settings で確認後に全プロファイルを置き換える", async () => {
+    vi.spyOn(
+      filterSettingSetClipboard,
+      "pasteFilterSettingSetFromClipboard"
+    ).mockResolvedValue({
+      imported: {
+        name: "Imported",
+        list: [{ ...defaultSetting, pattern: "imported" }],
+      },
+    });
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const onchange = vi.fn();
+    const listSetting = makeListSetting();
+    const modal = new AdvancedSettingsModal(listSetting, "setting1", onchange);
+    modal.open();
+
+    document.body
+      .querySelector<HTMLButtonElement>('button[name="paste-settings"]')!
+      .click();
+    await vi.waitFor(() => {
+      expect(onchange).toHaveBeenCalled();
+    });
+
+    expect(Object.keys(listSetting.filterSettingSet)).toEqual(["imported"]);
+    expect(listSetting.filterSettingSet.imported.name).toBe("Imported");
+    expect(listSetting.listId).toBe("list-1");
+    const select = document.body.querySelector<HTMLSelectElement>(
+      'select[name="setting-select"]'
+    )!;
+    expect(select.value).toBe("imported");
+  });
+
+  it("Paste settings で確認をキャンセルしたら何も変えない", async () => {
+    vi.spyOn(
+      filterSettingSetClipboard,
+      "pasteFilterSettingSetFromClipboard"
+    ).mockResolvedValue({
+      imported: {
+        name: "Imported",
+        list: [{ ...defaultSetting, pattern: "imported" }],
+      },
+    });
+    vi.spyOn(window, "confirm").mockReturnValue(false);
+    const onchange = vi.fn();
+    const listSetting = makeListSetting();
+    const modal = new AdvancedSettingsModal(listSetting, "setting1", onchange);
+    modal.open();
+
+    document.body
+      .querySelector<HTMLButtonElement>('button[name="paste-settings"]')!
+      .click();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(Object.keys(listSetting.filterSettingSet)).toEqual(["setting1"]);
+    expect(listSetting.filterSettingSet.setting1.name).toBe("Default");
     expect(onchange).not.toHaveBeenCalled();
   });
 });

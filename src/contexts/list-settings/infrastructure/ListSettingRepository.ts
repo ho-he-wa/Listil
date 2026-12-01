@@ -4,9 +4,6 @@ import { ChromeLocalStorage } from "@/shared/infrastructure/storage/ChromeLocalS
 import type { StoragePort } from "@/shared/infrastructure/storage/StoragePort";
 import type { ListSettingRepositoryPort } from "../application/ListSettingRepositoryPort";
 import {
-  defaultSetting,
-  type FilterSettingInterface,
-  type FilterSettingSet,
   type ListSettingInterface,
   type SerializedFilterSettingInterface,
 } from "../domain/FilterSetting";
@@ -16,6 +13,10 @@ import {
   rewriteListSettingKey,
 } from "../domain/ListSettingKey";
 import { mergeListSettings } from "../domain/mergeListSettings";
+import {
+  deserializeListSetting,
+  serializeListSetting,
+} from "../domain/serializeFilterSetting";
 
 export class ListSettingRepository implements ListSettingRepositoryPort {
   public constructor(
@@ -29,7 +30,7 @@ export class ListSettingRepository implements ListSettingRepositoryPort {
     key: string,
     setting: ListSettingInterface
   ): Promise<void> {
-    const serialized = this.serializeListSetting(setting);
+    const serialized = serializeListSetting(setting);
     await this.storage.set({ [key]: serialized });
     Logger.info(`[listil] Saved list setting for ${key}`);
   }
@@ -43,7 +44,7 @@ export class ListSettingRepository implements ListSettingRepositoryPort {
     >([key]);
     if (result[key]) {
       try {
-        return this.deserializeListSetting(result[key]);
+        return deserializeListSetting(result[key]);
       } catch (e) {
         Logger.warn("[Listil] 保存データのデシリアライズ失敗", e);
         return null;
@@ -65,7 +66,7 @@ export class ListSettingRepository implements ListSettingRepositoryPort {
         continue;
       }
       try {
-        result[key] = this.deserializeListSetting(value);
+        result[key] = deserializeListSetting(value);
       } catch (e) {
         Logger.warn("[Listil] 保存データのデシリアライズ失敗", key, e);
       }
@@ -93,121 +94,6 @@ export class ListSettingRepository implements ListSettingRepositoryPort {
       await this.storage.remove(key);
     }
     return entries.length;
-  }
-
-  /**
-   * 設定のシリアライズ（ListSettingInterface → JSON）
-   */
-  private serializeListSetting(
-    setting: ListSettingInterface
-  ): ListSettingInterface<SerializedFilterSettingInterface> {
-    const serializedFilterSettingSet: FilterSettingSet<SerializedFilterSettingInterface> =
-      {};
-    for (const key in setting.filterSettingSet) {
-      serializedFilterSettingSet[key] = {
-        name: setting.filterSettingSet[key].name ?? undefined,
-        list: setting.filterSettingSet[key].list.map(
-          this.serializeFilterSetting
-        ),
-      };
-    }
-    return {
-      name: setting.name,
-      listId: setting.listId,
-      filterSettingSet: serializedFilterSettingSet,
-    };
-  }
-
-  /**
-   * 設定のデシリアライズ（JSON → ListSettingInterface）
-   */
-  private deserializeListSetting(
-    serialized: ListSettingInterface<SerializedFilterSettingInterface>
-  ): ListSettingInterface {
-    const deserializedFilterSettingSet: FilterSettingSet = {};
-    for (const key in serialized.filterSettingSet) {
-      const filterSetting = serialized.filterSettingSet[key];
-      deserializedFilterSettingSet[key] = {
-        name: filterSetting.name ?? undefined,
-        list: Array.isArray(filterSetting.list)
-          ? filterSetting.list.map(this.deserializeFilterSetting)
-          : [],
-      };
-    }
-    return {
-      ...serialized,
-      filterSettingSet: deserializedFilterSettingSet,
-    };
-  }
-
-  /**
-   * 個別フィルタ設定のシリアライズ
-   */
-  private serializeFilterSetting(
-    setting: FilterSettingInterface
-  ): SerializedFilterSettingInterface {
-    return {
-      pattern: setting.pattern,
-      useRegex: setting.useRegex,
-      regexSource: setting.regex ? setting.regex.source : null,
-      regexFlags: setting.regex ? setting.regex.flags : null,
-      criterion: setting.criterion,
-      marker: setting.marker,
-      markerColor: setting.markerColor,
-      invertMarkerColor: setting.invertMarkerColor,
-      highlight: setting.highlight,
-      grayOut: setting.grayOut,
-      hide: setting.hide,
-      invertMatch: setting.invertMatch,
-      narrow: setting.narrow,
-      includeHiddenText: setting.includeHiddenText,
-      includeAttributes: setting.includeAttributes,
-      includeFormValues: setting.includeFormValues,
-    };
-  }
-
-  /**
-   * 個別フィルタ設定のデシリアライズ
-   */
-  private deserializeFilterSetting(
-    serialized: SerializedFilterSettingInterface
-  ): FilterSettingInterface {
-    let regex: RegExp | null = null;
-    try {
-      if (serialized.regexSource && serialized.regexFlags !== null) {
-        regex = new RegExp(serialized.regexSource, serialized.regexFlags);
-      }
-    } catch (e) {
-      Logger.error("[listil] 正規表現の復元に失敗しました", e);
-      throw e;
-    }
-    return {
-      pattern:
-        serialized.pattern ??
-        serialized.criterion ??
-        serialized.regexSource ??
-        "",
-      // 旧データは正規表現前提だったので、regexSource がある場合は useRegex 既定 true
-      useRegex:
-        serialized.useRegex ?? Boolean(serialized.regexSource),
-      regex,
-      criterion: serialized.criterion,
-      marker: serialized.marker,
-      markerColor: serialized.markerColor ?? defaultSetting.markerColor,
-      invertMarkerColor:
-        serialized.invertMarkerColor ?? defaultSetting.invertMarkerColor,
-      highlight: serialized.highlight,
-      grayOut: serialized.grayOut,
-      hide: serialized.hide,
-      invertMatch: serialized.invertMatch,
-      narrow: serialized.narrow,
-      includeHiddenText:
-        serialized.includeHiddenText ?? defaultSetting.includeHiddenText,
-      includeAttributes:
-        serialized.includeAttributes ?? defaultSetting.includeAttributes,
-      includeFormValues:
-        serialized.includeFormValues ?? defaultSetting.includeFormValues,
-    };
   }
 
   public async changeKeys(oldUrlPattern: string, newUrlPattern: string) {

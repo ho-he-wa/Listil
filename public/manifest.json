@@ -3,7 +3,7 @@
   "name": "Listil",
   "version": "1.0",
   "description": "A utility for lists that can apply patterns to highlight, gray out, or hide entries.",
-  "permissions": ["storage", "tabs", "scripting", "clipboardRead"],
+  "permissions": ["storage", "tabs", "scripting", "clipboardRead", "clipboardWrite"],
   "background": {
     "service_worker": "background.js",
     "type": "module"
