@@ -29,8 +29,8 @@ function basicHelpPanelBody(): string {
 
 function advancedHelpPanelBody(): string {
   return /*html*/ `<div class="listil-pattern-help-panel-title">Criteria syntax</div>
-        <div>Default: keyword (literal). <code>.*</code> ON — regex</div>
-        <div><code>foo|bar</code> — regex (with <code>.*</code> ON)</div>
+        <div>Default: plain text match. Turn on <code>.*</code> for regex.</div>
+        <div><code>foo|bar</code> — regex example (needs <code>.*</code> on)</div>
         <div><code>*@span.distance text &lt;= 2.5km</code> — selector text</div>
         <div><code>*@[data-distance] &lt;= 2500m</code> — attribute</div>
         <div><code>*@[name="len"] value &lt;= 1.5km</code> — form value</div>
