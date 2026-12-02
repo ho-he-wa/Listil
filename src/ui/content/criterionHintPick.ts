@@ -1,4 +1,5 @@
 import { expandWordAtPoint as defaultExpandWordAtPoint } from "./expandWordAtPoint";
+import { unescapeRegexLiteral } from "./selectionToPatternInput";
 
 const PICK_ACTIVE_CLASS = "listil-criterion-hint-pick-active";
 const LISTIL_CHROME_SELECTOR = ".listil-root, [data-name='listil-modal']";
@@ -7,8 +8,14 @@ const LISTIL_CHROME_SELECTOR = ".listil-root, [data-name='listil-modal']";
  * `*~` のヒント指定用: 入力欄のキーワードを値にして `*~<ヒント> = <キーワード>` を作る。
  * キーワードが空、または `*` 始まり（既存の特殊検索）のときは値を空にする。
  */
-export function buildHintCriterion(hint: string, keyword: string): string {
-  const trimmedKeyword = keyword.trim();
+export function buildHintCriterion(
+  hint: string,
+  keyword: string,
+  options: { useRegex?: boolean } = {}
+): string {
+  // 正規表現オン時は ✛ 等が記号をエスケープしているので、値として使う前に戻す
+  const plain = options.useRegex ? unescapeRegexLiteral(keyword) : keyword;
+  const trimmedKeyword = plain.trim();
   const value =
     trimmedKeyword === "" || trimmedKeyword.charAt(0) === "*"
       ? ""

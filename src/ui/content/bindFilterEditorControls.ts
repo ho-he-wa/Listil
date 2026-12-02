@@ -196,7 +196,9 @@ export function bindFilterEditorControls(
         if (!input.isConnected) {
           return;
         }
-        input.value = buildHintCriterion(word, input.value);
+        input.value = buildHintCriterion(word, input.value, {
+          useRegex: getSetting().useRegex,
+        });
         syncHintAvailable();
         input.focus();
       },
