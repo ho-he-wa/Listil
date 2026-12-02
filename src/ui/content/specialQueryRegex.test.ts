@@ -1,9 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { buildHintCriterion } from "./criterionHintPick";
+import {
+  buildHintCriterion,
+} from "./criterionHintPick";
+import { isSpecialQueryInput } from "./parsePatternInput";
 import {
   escapeAsRegexLiteral,
   unescapeRegexLiteral,
 } from "./selectionToPatternInput";
+
+describe("isSpecialQueryInput", () => {
+  it("is true for * 始まり (ignoring surrounding spaces)", () => {
+    expect(isSpecialQueryInput("*~Distance = 2.0km")).toBe(true);
+    expect(isSpecialQueryInput("  *@li attr(data-id) in (1, 2)")).toBe(true);
+  });
+
+  it("is false for plain keywords and empty input", () => {
+    expect(isSpecialQueryInput("2.0km")).toBe(false);
+    expect(isSpecialQueryInput("apple|orange")).toBe(false);
+    expect(isSpecialQueryInput("")).toBe(false);
+  });
+});
 
 describe("unescapeRegexLiteral", () => {
   it("reverses escapeAsRegexLiteral", () => {

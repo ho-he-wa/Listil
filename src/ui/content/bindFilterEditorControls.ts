@@ -1,7 +1,11 @@
 import { GlobalSettingManager } from "@/contexts/global-settings/infrastructure/GlobalSettingRepository";
 import type { FilterSettingInterface } from "@/contexts/list-settings/domain/FilterSetting";
 import { initCheckbox } from "./initCheckbox";
-import { parsePatternInput, patternInputValue } from "./parsePatternInput";
+import {
+  isSpecialQueryInput,
+  parsePatternInput,
+  patternInputValue,
+} from "./parsePatternInput";
 import {
   buildHintCriterion,
   canStartHintPick,
@@ -58,7 +62,7 @@ export function bindFilterEditorControls(
   errorMessage.style.display = "none";
 
   const commitPatternInput = () => {
-    syncHintAvailable();
+    syncInputDependents();
     const target = getSetting();
     const parsed = parsePatternInput(input.value, {
       useRegex: target.useRegex,
@@ -165,8 +169,14 @@ export function bindFilterEditorControls(
     hintPick.setAttribute("aria-pressed", active ? "true" : "false");
     hintPick.classList.toggle("is-active", active);
   };
-  // キーワードが空（または * 始まり）のあいだは非活性
-  const syncHintAvailable = () => {
+  // 入力欄の内容に応じた表示: 特殊検索中は .* を無効化、キーワードが空なら *~ を非活性
+  const useRegexTitle = useRegexBtn.title;
+  const syncInputDependents = () => {
+    const special = isSpecialQueryInput(input.value);
+    useRegexBtn.disabled = special;
+    useRegexBtn.title = special
+      ? "Regex is ignored in special queries (*~ / *@)"
+      : useRegexTitle;
     if (!hintPick) {
       return;
     }
@@ -176,8 +186,8 @@ export function bindFilterEditorControls(
       hintSession.cancel();
     }
   };
-  syncHintAvailable();
-  input.addEventListener("input", () => syncHintAvailable());
+  syncInputDependents();
+  input.addEventListener("input", () => syncInputDependents());
   hintPick?.addEventListener("click", (e) => {
     e.preventDefault();
     e.stopImmediatePropagation();
@@ -199,7 +209,7 @@ export function bindFilterEditorControls(
         input.value = buildHintCriterion(word, input.value, {
           useRegex: getSetting().useRegex,
         });
-        syncHintAvailable();
+        syncInputDependents();
         input.focus();
       },
       onCancel: () => {
@@ -290,7 +300,7 @@ export function bindFilterEditorControls(
   return {
     refresh(next) {
       input.value = patternInputValue(next);
-      syncHintAvailable();
+      syncInputDependents();
       syncUseRegexBtn(next.useRegex);
       input.style.borderColor = "";
       errorMessage.style.display = "none";

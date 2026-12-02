@@ -334,6 +334,12 @@ html.listil-selection-pick-active [data-name="listil-modal"] * {
   background-color: #e6e6e6;
 }
 
+/* 特殊検索（*~ / *@）中は無効。見た目も薄くする */
+.listil-root button.listil-use-regex:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
 .listil-root button.listil-remove-filter {
   display: inline-flex;
   align-items: center;

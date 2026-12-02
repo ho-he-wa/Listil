@@ -5,6 +5,11 @@ export type PatternParseResult =
   | { ok: true; regex: RegExp | null; criterion: string }
   | { ok: false; regex: null; criterion: string };
 
+/** `*` 始まり＝特殊検索（*~ / *@）。このとき正規表現オプションは判定に使われない */
+export function isSpecialQueryInput(raw: string): boolean {
+  return raw.trim().charAt(0) === "*";
+}
+
 export type ParsePatternOptions = {
   /** true: 正規表現。false: キーワード（メタ文字をエスケープ） */
   useRegex?: boolean;
