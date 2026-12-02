@@ -112,6 +112,8 @@
 }
 
 .listil-dock-label {
+  /* 拡張機能が付けた仮の名前であることを示す */
+  font-style: italic;
   display: inline-block;
   max-width: 140px;
   overflow: hidden;

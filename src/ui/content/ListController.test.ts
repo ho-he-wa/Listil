@@ -183,6 +183,8 @@ describe("ListControllerRegistry", () => {
     const rootB = registry.getByElement(listB)!.rootDiv;
     const labelA = rootA.querySelector('[data-name="listil-dock-label"]')!;
     const labelB = rootB.querySelector('[data-name="listil-dock-label"]')!;
+    expect(labelA.textContent).toBe("List 1");
+    expect(labelB.textContent).toBe("List 2");
 
     listB.dispatchEvent(new Event("pointerenter"));
     expect(registry.getActiveId()).toBe(listB.id);

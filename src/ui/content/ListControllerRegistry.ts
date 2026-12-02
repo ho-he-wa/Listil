@@ -25,6 +25,8 @@ import { controlsRoot } from "./views/controlsRoot";
  */
 export class ListControllerRegistry {
   private readonly byId = new Map<string, ListController>();
+  /** ドック表示用の番号（接続中は固定、切断で解放して再利用） */
+  private readonly listNumbers = new Map<string, number>();
   private activeId: string | undefined;
   /** 見た目は1本なので、コントロール展開は全ドック共通 */
   private controlsExpanded = false;
@@ -257,9 +259,25 @@ export class ListControllerRegistry {
   private disposeController(id: string, controller: ListController): void {
     controller.dispose();
     this.byId.delete(id);
+    this.listNumbers.delete(id);
     if (this.activeId === id) {
       this.activeId = undefined;
     }
+  }
+
+  /** 接続中の番号は固定し、未使用の最小番号（1始まり）を割り当てる */
+  private assignListNumber(id: string): number {
+    const existing = this.listNumbers.get(id);
+    if (existing !== undefined) {
+      return existing;
+    }
+    const used = new Set(this.listNumbers.values());
+    let number = 1;
+    while (used.has(number)) {
+      number++;
+    }
+    this.listNumbers.set(id, number);
+    return number;
   }
 
   private async attach(
@@ -290,8 +308,9 @@ export class ListControllerRegistry {
       '[data-name="listil-dock-label"]'
     );
     if (dockLabel) {
-      dockLabel.textContent = list.id || "list";
-      dockLabel.title = list.id || "";
+      const number = this.assignListNumber(list.id);
+      dockLabel.textContent = `List ${number}`;
+      dockLabel.title = `Temporary name assigned by Listil (internal ID: ${list.id})`;
     }
 
     const controls = await new ControlFactory({
