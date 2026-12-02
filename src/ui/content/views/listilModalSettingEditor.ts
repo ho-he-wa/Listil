@@ -105,6 +105,9 @@ export function listilModalSettingEditor() {
                 class="listil-checkbox">
               Highlight
             </label>
+          </div>
+
+          <div class="listil-effects-row listil-effects-row-others">
             <label class="listil-effect-option"
               title="GrayOut items that match none of the filters">
               <input type="checkbox" name="grayout-others"
