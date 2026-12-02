@@ -28,6 +28,8 @@ export function listilModal() {
                 aria-label="Display name for this setting">
               <button type="button" name="add-setting"
                 title="Duplicate the current setting">Duplicate</button>
+              <button type="button" name="save-settings"
+                title="Save settings for this list">Save</button>
               <details class="listil-settings-more">
                 <summary
                   title="More list settings actions"

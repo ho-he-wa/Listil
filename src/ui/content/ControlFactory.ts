@@ -7,7 +7,10 @@ import type {
   ListSettingInterface,
 } from "@/contexts/list-settings/domain/FilterSetting";
 import { ListSettingRepository } from "@/contexts/list-settings/infrastructure/ListSettingRepository";
-import { AdvancedSettingsModal } from "./AdvancedSettingsModal";
+import {
+  AdvancedSettingsModal,
+  type AdvancedSaveSession,
+} from "./AdvancedSettingsModal";
 import { bindFilterEditorControls } from "./bindFilterEditorControls";
 import {
   filterControlsTemplate,
@@ -32,7 +35,8 @@ export type OpenAdvancedSettingsFn = (
   onchange: (
     settingList: FilterSettingList,
     currentKey: string
-  ) => void
+  ) => void,
+  saveSession: AdvancedSaveSession
 ) => void;
 
 export type ControlFactoryDeps = {
@@ -58,9 +62,17 @@ const defaultSaveListSetting: SaveListSettingFn = async (
 const defaultOpenAdvancedSettings: OpenAdvancedSettingsFn = (
   listSetting,
   currentKey,
-  onchange
+  onchange,
+  saveSession
 ) => {
-  new AdvancedSettingsModal(listSetting, currentKey, onchange).open();
+  new AdvancedSettingsModal(
+    listSetting,
+    currentKey,
+    onchange,
+    undefined,
+    undefined,
+    saveSession
+  ).open();
 };
 
 const SAVE_LABEL = "Save";
@@ -156,12 +168,16 @@ export class ControlFactory {
       refreshBasicControls(newSetting.list[0], currentKey);
     });
 
+    const saveNow = async (): Promise<void> => {
+      await this.saveListSetting(list.id, listSetting);
+      clearDirty();
+    };
+
     saveButton.addEventListener("click", async (e) => {
       e.preventDefault();
       e.stopImmediatePropagation();
       try {
-        await this.saveListSetting(list.id, listSetting);
-        clearDirty();
+        await saveNow();
       } catch (err) {
         Logger.error("[listil] Failed to save list setting", err);
         saveButton.title = "Save failed — click to retry";
@@ -186,6 +202,10 @@ export class ControlFactory {
             throw new Error("Violation. The settingList is Empty.");
           }
           refreshBasicControls(newSettingList.list[0], newCurrentKey);
+        },
+        {
+          isDirty: () => dirty,
+          save: saveNow,
         }
       );
     });

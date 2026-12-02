@@ -24,6 +24,14 @@ import { cancelSelectionPickMode } from "./selectionPickMode";
 import { listilModal } from "./views/listilModal";
 import { listilModalSettingEditor } from "./views/listilModalSettingEditor";
 
+/**
+ * ドックと共有する保存の入口。未保存判定は呼び出し側（ControlFactory）が持つ。
+ */
+export type AdvancedSaveSession = {
+  isDirty: () => boolean;
+  save: () => Promise<void>;
+};
+
 export class AdvancedSettingsModal {
   private listSetting: ListSettingInterface;
   private currentKey: string;
@@ -34,6 +42,7 @@ export class AdvancedSettingsModal {
   ) => void;
   private onClose?: () => void;
   private onFocusList?: () => void;
+  private saveSession?: AdvancedSaveSession;
   private disposeDrag: (() => void) | null = null;
   private disposeOutsideClick: (() => void) | null = null;
   private helpBindings: PatternCriteriaHelpBinding[] = [];
@@ -44,15 +53,50 @@ export class AdvancedSettingsModal {
     currentKey: string,
     onchange: (settingList: FilterSettingList, currentKey: string) => void,
     onClose?: () => void,
-    onFocusList?: () => void
+    onFocusList?: () => void,
+    saveSession?: AdvancedSaveSession
   ) {
     this.listSetting = listSetting;
     this.currentKey = currentKey;
     this.onchange = onchange;
     this.onClose = onClose;
     this.onFocusList = onFocusList;
+    this.saveSession = saveSession;
     this.modal = this.createModal();
     this.attachDrag();
+  }
+
+  /** 設定変更を反映し、ドック側の未保存表示も更新する */
+  private notifyChange(): void {
+    this.onchange(this.currentSettingList(), this.currentKey);
+    this.syncSaveButton();
+  }
+
+  private syncSaveButton(root: HTMLElement = this.modal): void {
+    const saveBtn = root.querySelector<HTMLButtonElement>(
+      'button[name="save-settings"]'
+    );
+    if (!saveBtn) {
+      return;
+    }
+    const dirty = this.saveSession?.isDirty() ?? false;
+    saveBtn.textContent = dirty ? "Save*" : "Save";
+    saveBtn.title = dirty
+      ? "Unsaved changes — click to save"
+      : "Save settings for this list";
+    saveBtn.classList.toggle("is-dirty", dirty);
+  }
+
+  private async saveSettings(): Promise<void> {
+    if (!this.saveSession) {
+      return;
+    }
+    try {
+      await this.saveSession.save();
+    } catch {
+      alert("Failed to save settings.");
+    }
+    this.syncSaveButton();
   }
 
   private currentSettingList(): FilterSettingList {
@@ -116,7 +160,7 @@ export class AdvancedSettingsModal {
     settingSelect.addEventListener("change", () => {
       this.currentKey = settingSelect.value;
       this.remount();
-      this.onchange(this.currentSettingList(), this.currentKey);
+      this.notifyChange();
     });
 
     const renameBtn = modal.querySelector<HTMLButtonElement>(
@@ -136,7 +180,7 @@ export class AdvancedSettingsModal {
         if (next && next !== (this.currentSettingList().name ?? "")) {
           this.currentSettingList().name = next;
           this.remount();
-          this.onchange(this.currentSettingList(), this.currentKey);
+          this.notifyChange();
           return;
         }
       }
@@ -181,7 +225,7 @@ export class AdvancedSettingsModal {
       this.listSetting.filterSettingSet[newKey] = newFilterSettingList;
       this.currentKey = newKey;
       this.remount();
-      this.onchange(this.currentSettingList(), this.currentKey);
+      this.notifyChange();
     });
 
     const listWrapper = modal.querySelector(
@@ -224,6 +268,14 @@ export class AdvancedSettingsModal {
       settingsMore.open = false;
       void this.pasteSettings();
     });
+
+    const saveSettingsBtn = modal.querySelector<HTMLButtonElement>(
+      'button[name="save-settings"]'
+    )!;
+    saveSettingsBtn.addEventListener("click", () => {
+      void this.saveSettings();
+    });
+    this.syncSaveButton(modal);
 
     const closeCornerBtn = modal.querySelector<HTMLButtonElement>(
       'button[name="close-corner"]'
@@ -271,7 +323,7 @@ export class AdvancedSettingsModal {
       bindFilterEditorControls(wrapper, {
         getSetting: () => setting,
         onChange: () =>
-          this.onchange(this.currentSettingList(), this.currentKey),
+          this.notifyChange(),
       })
     );
 
@@ -295,7 +347,7 @@ export class AdvancedSettingsModal {
 
     const onIncludesChange = () => {
       syncIncludesSummary();
-      this.onchange(this.currentSettingList(), this.currentKey);
+      this.notifyChange();
     };
 
     const includeHidden = wrapper.querySelector<HTMLInputElement>(
@@ -331,7 +383,7 @@ export class AdvancedSettingsModal {
         return;
       }
       this.currentSettingList().list.splice(index, 1);
-      this.onchange(this.currentSettingList(), this.currentKey);
+      this.notifyChange();
       this.disposeUiBindings();
       this.modal.remove();
       this.modal = this.createModal();
@@ -344,14 +396,14 @@ export class AdvancedSettingsModal {
     )! as HTMLInputElement;
     colorClassSelect(markerColor, setting.markerColor, (v) => {
       setting.markerColor = v;
-      this.onchange(this.currentSettingList(), this.currentKey);
+      this.notifyChange();
     }).apply();
     const invertMarkerColor = wrapper.querySelector(
       'input[name="invert-marker-color"]'
     )! as HTMLInputElement;
     colorClassSelect(invertMarkerColor, setting.invertMarkerColor, (v) => {
       setting.invertMarkerColor = v;
-      this.onchange(this.currentSettingList(), this.currentKey);
+      this.notifyChange();
     }).apply();
 
     return wrapper;
@@ -400,7 +452,7 @@ export class AdvancedSettingsModal {
       this.currentKey = keys[0]!;
     }
     this.remount();
-    this.onchange(this.currentSettingList(), this.currentKey);
+    this.notifyChange();
   }
 
   private close(): void {

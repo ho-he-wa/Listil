@@ -800,6 +800,10 @@ select.listil-color-select {
   padding-top: 4px;
 }
 
+.listil-switch-setting button[name="save-settings"].is-dirty {
+  font-weight: 700;
+}
+
 .listil-modal-close-corner {
   flex: 0 0 auto;
   margin: 0;

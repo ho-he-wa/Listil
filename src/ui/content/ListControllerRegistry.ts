@@ -322,14 +322,20 @@ export class ListControllerRegistry {
       onActiveKeyChange: (activeKey) => {
         controller.currentKey = activeKey;
       },
-      openAdvancedSettings: (listSettingForModal, currentKey, onchange) => {
+      openAdvancedSettings: (
+        listSettingForModal,
+        currentKey,
+        onchange,
+        saveSession
+      ) => {
         this.beginAdvancedSession();
         new AdvancedSettingsModal(
           listSettingForModal,
           currentKey,
           onchange,
           () => this.endAdvancedSession(),
-          () => this.flashActiveList()
+          () => this.flashActiveList(),
+          saveSession
         ).open();
       },
     }).createFilterControls(list, listSetting);

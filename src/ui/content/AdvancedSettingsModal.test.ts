@@ -368,4 +368,41 @@ describe("AdvancedSettingsModal", () => {
     expect(summary.title).toContain("attributes");
     expect(onchange).toHaveBeenCalledTimes(2);
   });
+
+  it("フッターの Save で保存し、未保存表示（Save*）を切り替える", async () => {
+    let dirty = false;
+    const onchange = vi.fn(() => {
+      dirty = true;
+    });
+    const save = vi.fn(async () => {
+      dirty = false;
+    });
+    const modal = new AdvancedSettingsModal(
+      makeListSetting(),
+      "setting1",
+      onchange,
+      undefined,
+      undefined,
+      { isDirty: () => dirty, save }
+    );
+    modal.open();
+
+    const saveBtn = document.body.querySelector<HTMLButtonElement>(
+      'button[name="save-settings"]'
+    )!;
+    expect(saveBtn.textContent).toBe("Save");
+
+    document.body
+      .querySelector<HTMLInputElement>('input[name="include-hidden-text"]')!
+      .click();
+    expect(saveBtn.textContent).toBe("Save*");
+    expect(saveBtn.classList.contains("is-dirty")).toBe(true);
+
+    saveBtn.click();
+    await vi.waitFor(() => {
+      expect(save).toHaveBeenCalledTimes(1);
+      expect(saveBtn.textContent).toBe("Save");
+    });
+    expect(saveBtn.classList.contains("is-dirty")).toBe(false);
+  });
 });
