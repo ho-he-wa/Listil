@@ -36,6 +36,36 @@ export function listilModalSettingEditor() {
                 title="Invert matching: target items that do not match"
                 aria-label="Invert matching"
                 aria-pressed="false"></button>
+              <details class="listil-includes-menu">
+                <summary
+                  class="listil-includes-toggle"
+                  title="Also match hidden text, attributes, or form values"
+                  aria-label="Additional match targets (includes)">+</summary>
+                <div class="listil-includes-popover">
+                  <div class="listil-includes-popover-title">Also match (includes)</div>
+                  <label class="listil-includes-option"
+                    title="Also match text inside hidden elements">
+                    <input type="checkbox" name="include-hidden-text"
+                      form="not-exists"
+                      class="listil-checkbox">
+                    hidden
+                  </label>
+                  <label class="listil-includes-option"
+                    title="Also match data-*, href, and src">
+                    <input type="checkbox" name="include-attributes"
+                      form="not-exists"
+                      class="listil-checkbox">
+                    attributes
+                  </label>
+                  <label class="listil-includes-option"
+                    title="Also match input, select, and textarea values">
+                    <input type="checkbox" name="include-form-values"
+                      form="not-exists"
+                      class="listil-checkbox">
+                    form values
+                  </label>
+                </div>
+              </details>
               ${patternCriteriaHelpHtml("advanced")}
               <button type="button" name="remove-filter"
                 class="listil-remove-filter"
@@ -48,31 +78,6 @@ export function listilModalSettingEditor() {
               class="listil-validation-error" style="display: none;">
                 Invalid pattern.
             </span>
-          </div>
-          <div class="listil-includes-row"
-            title="Also match beyond visible text (regex only; special queries ignore these)">
-            <span class="listil-includes-label">includes</span>
-            <label class="listil-includes-option"
-              title="Also match text inside hidden elements">
-              <input type="checkbox" name="include-hidden-text"
-                form="not-exists"
-                class="listil-checkbox">
-              hidden
-            </label>
-            <label class="listil-includes-option"
-              title="Also match data-*, href, and src">
-              <input type="checkbox" name="include-attributes"
-                form="not-exists"
-                class="listil-checkbox">
-              attributes
-            </label>
-            <label class="listil-includes-option"
-              title="Also match input, select, and textarea values">
-              <input type="checkbox" name="include-form-values"
-                form="not-exists"
-                class="listil-checkbox">
-              form values
-            </label>
           </div>
 
           <div class="listil-effects-row">

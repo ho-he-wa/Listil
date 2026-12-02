@@ -335,4 +335,37 @@ describe("AdvancedSettingsModal", () => {
     expect(listSetting.filterSettingSet.setting1.name).toBe("Default");
     expect(onchange).not.toHaveBeenCalled();
   });
+
+  it("includesドロップダウンでチェックを切り替えると件数とis-activeが更新される", () => {
+    const onchange = vi.fn();
+    const listSetting = makeListSetting();
+    const modal = new AdvancedSettingsModal(listSetting, "setting1", onchange);
+    modal.open();
+
+    const summary = document.body.querySelector<HTMLElement>(
+      ".listil-includes-toggle"
+    )!;
+    const hiddenCheckbox = document.body.querySelector<HTMLInputElement>(
+      'input[name="include-hidden-text"]'
+    )!;
+    const attrCheckbox = document.body.querySelector<HTMLInputElement>(
+      'input[name="include-attributes"]'
+    )!;
+
+    expect(summary.textContent).toBe("+");
+    expect(summary.classList.contains("is-active")).toBe(false);
+
+    hiddenCheckbox.click();
+    expect(summary.textContent).toBe("+1");
+    expect(summary.classList.contains("is-active")).toBe(true);
+    expect(summary.title).toContain("hidden");
+    expect(listSetting.filterSettingSet.setting1.list[0].includeHiddenText).toBe(
+      true
+    );
+
+    attrCheckbox.click();
+    expect(summary.textContent).toBe("+2");
+    expect(summary.title).toContain("attributes");
+    expect(onchange).toHaveBeenCalledTimes(2);
+  });
 });

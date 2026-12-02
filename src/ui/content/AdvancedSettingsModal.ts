@@ -35,6 +35,7 @@ export class AdvancedSettingsModal {
   private onClose?: () => void;
   private onFocusList?: () => void;
   private disposeDrag: (() => void) | null = null;
+  private disposeOutsideClick: (() => void) | null = null;
   private helpBindings: PatternCriteriaHelpBinding[] = [];
   private editorBindings: FilterEditorControls[] = [];
 
@@ -84,6 +85,8 @@ export class AdvancedSettingsModal {
   private disposeUiBindings(): void {
     this.disposeDrag?.();
     this.disposeDrag = null;
+    this.disposeOutsideClick?.();
+    this.disposeOutsideClick = null;
     for (const help of this.helpBindings) {
       help.dispose();
     }
@@ -231,6 +234,26 @@ export class AdvancedSettingsModal {
       this.onFocusList?.();
     });
 
+    const onDocumentPointerDown = (e: PointerEvent) => {
+      const target = e.target;
+      if (!(target instanceof Node)) {
+        return;
+      }
+      modal
+        .querySelectorAll<HTMLDetailsElement>(
+          "details.listil-includes-menu[open], details.listil-settings-more[open]"
+        )
+        .forEach((details) => {
+          if (!details.contains(target)) {
+            details.open = false;
+          }
+        });
+    };
+    document.addEventListener("pointerdown", onDocumentPointerDown);
+    this.disposeOutsideClick = () => {
+      document.removeEventListener("pointerdown", onDocumentPointerDown);
+    };
+
     return modal;
   }
 
@@ -252,8 +275,28 @@ export class AdvancedSettingsModal {
       })
     );
 
-    const onIncludesChange = () =>
+    const includesSummary = wrapper.querySelector<HTMLElement>(
+      ".listil-includes-toggle"
+    )!;
+    const syncIncludesSummary = () => {
+      const active: string[] = [];
+      if (setting.includeHiddenText) active.push("hidden");
+      if (setting.includeAttributes) active.push("attributes");
+      if (setting.includeFormValues) active.push("form values");
+      const count = active.length;
+      includesSummary.classList.toggle("is-active", count > 0);
+      includesSummary.textContent = count > 0 ? `+${count}` : "+";
+      includesSummary.title =
+        count > 0
+          ? `Includes: ${active.join(", ")}`
+          : "Also match hidden text, attributes, or form values";
+    };
+    syncIncludesSummary();
+
+    const onIncludesChange = () => {
+      syncIncludesSummary();
       this.onchange(this.currentSettingList(), this.currentKey);
+    };
 
     const includeHidden = wrapper.querySelector<HTMLInputElement>(
       'input[name="include-hidden-text"]'

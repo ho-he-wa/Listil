@@ -868,26 +868,74 @@ select.listil-color-select {
   max-width: none;
 }
 
-.listil-includes-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  width: 100%;
-  margin: 2px 0 6px;
-  font-size: 12px;
-  opacity: 0.92;
+.listil-includes-menu {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
 }
 
-.listil-includes-label {
+.listil-root summary.listil-includes-toggle {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 5px 0;
+  padding: 0 5px;
+  min-width: 28px;
+  height: 28px;
+  border: 1px solid #999;
+  border-radius: 4px;
+  background-color: #f3f3f3;
+  color: #333;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 12px;
   font-weight: 600;
-  margin-right: 2px;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+}
+
+.listil-root summary.listil-includes-toggle::-webkit-details-marker {
+  display: none;
+}
+
+.listil-root summary.listil-includes-toggle:hover {
+  background-color: #e6e6e6;
+}
+
+.listil-root summary.listil-includes-toggle.is-active {
+  background-color: #dbeafe;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+}
+
+.listil-includes-popover {
+  position: absolute;
+  top: calc(100% + 2px);
+  right: 0;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 11em;
+  padding: 8px 10px;
+  border: 1px solid #999;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+  font-size: 12px;
+}
+
+.listil-includes-popover-title {
+  font-weight: 600;
+  color: #333;
+  white-space: nowrap;
 }
 
 .listil-includes-option {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   white-space: nowrap;
   cursor: pointer;
 }
