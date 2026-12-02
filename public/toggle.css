@@ -262,6 +262,47 @@ html.listil-selection-pick-active {
   cursor: text;
 }
 
+/* *~ ヒント: 押すと次に語をクリックして列・項目のヒントを作る */
+.listil-root button.listil-criterion-hint-pick {
+  display: inline-block;
+  margin: 5px 0;
+  padding: 0;
+  flex: 0 0 28px;
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  border: 1px solid #999;
+  border-radius: 4px;
+  background-color: #f3f3f3;
+  /* 十字（✛ と同じ）＋ 右上の小さな *：語を拾って *~ ヒントを作る */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath stroke='%23222' stroke-width='1.4' stroke-linecap='round' d='M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3'/%3E%3Ccircle cx='8' cy='8' r='2.2' stroke='%23222' stroke-width='1.4'/%3E%3Cpath stroke='%23222' stroke-width='1.2' stroke-linecap='round' d='M13.5 0.8v3.4M11.8 1.8l3.4 1.6M15.2 1.8l-3.4 1.6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 16px 16px;
+  cursor: pointer;
+}
+
+.listil-root button.listil-criterion-hint-pick:hover {
+  background-color: #e6e6e6;
+}
+
+/* キーワードが空のあいだは非活性 */
+.listil-root button.listil-criterion-hint-pick:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  background-color: #f3f3f3;
+}
+
+.listil-root button.listil-criterion-hint-pick.is-active,
+.listil-root button.listil-criterion-hint-pick[aria-pressed="true"] {
+  background-color: #d7ebff;
+  border-color: #4a90d9;
+}
+
+html.listil-criterion-hint-pick-active {
+  cursor: pointer;
+}
+
 html.listil-selection-pick-active .listil-root,
 html.listil-selection-pick-active .listil-root *,
 html.listil-selection-pick-active [data-name="listil-modal"],

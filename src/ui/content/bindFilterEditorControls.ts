@@ -3,6 +3,13 @@ import type { FilterSettingInterface } from "@/contexts/list-settings/domain/Fil
 import { initCheckbox } from "./initCheckbox";
 import { parsePatternInput, patternInputValue } from "./parsePatternInput";
 import {
+  buildHintCriterion,
+  canStartHintPick,
+  cancelCriterionHintPick,
+  startCriterionHintPick,
+  type CriterionHintPickSession,
+} from "./criterionHintPick";
+import {
   cancelSelectionPickMode,
   startSelectionPickMode,
   type SelectionPickSession,
@@ -51,6 +58,7 @@ export function bindFilterEditorControls(
   errorMessage.style.display = "none";
 
   const commitPatternInput = () => {
+    syncHintAvailable();
     const target = getSetting();
     const parsed = parsePatternInput(input.value, {
       useRegex: target.useRegex,
@@ -109,6 +117,9 @@ export function bindFilterEditorControls(
       syncPickBtn(false);
       return;
     }
+    cancelCriterionHintPick();
+    hintSession = null;
+    syncHintBtn(false);
     if (pickStarting) {
       return;
     }
@@ -142,6 +153,60 @@ export function bindFilterEditorControls(
     })();
   });
 
+  // `*~` ボタン: 押したあと、次にクリックした語を列・項目のヒントにする
+  const hintPick = root.querySelector<HTMLButtonElement>(
+    '[name="listil-criterion-hint-pick"]'
+  );
+  let hintSession: CriterionHintPickSession | null = null;
+  const syncHintBtn = (active: boolean) => {
+    if (!hintPick) {
+      return;
+    }
+    hintPick.setAttribute("aria-pressed", active ? "true" : "false");
+    hintPick.classList.toggle("is-active", active);
+  };
+  // キーワードが空（または * 始まり）のあいだは非活性
+  const syncHintAvailable = () => {
+    if (!hintPick) {
+      return;
+    }
+    const available = canStartHintPick(input.value);
+    hintPick.disabled = !available;
+    if (!available && hintSession) {
+      hintSession.cancel();
+    }
+  };
+  syncHintAvailable();
+  input.addEventListener("input", () => syncHintAvailable());
+  hintPick?.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (hintSession) {
+      hintSession.cancel();
+      return;
+    }
+    cancelSelectionPickMode();
+    pickSession = null;
+    syncPickBtn(false);
+    syncHintBtn(true);
+    hintSession = startCriterionHintPick({
+      onPicked: (word) => {
+        hintSession = null;
+        syncHintBtn(false);
+        if (!input.isConnected) {
+          return;
+        }
+        input.value = buildHintCriterion(word, input.value);
+        syncHintAvailable();
+        input.focus();
+      },
+      onCancel: () => {
+        hintSession = null;
+        syncHintBtn(false);
+      },
+    });
+  });
+
   const clipboardPaste = root.querySelector<HTMLButtonElement>(
     '[name="listil-clipboard-paste"]'
   )!;
@@ -151,6 +216,9 @@ export function bindFilterEditorControls(
     cancelSelectionPickMode();
     pickSession = null;
     syncPickBtn(false);
+    cancelCriterionHintPick();
+    hintSession = null;
+    syncHintBtn(false);
     void (async () => {
       const text = await selectionToPatternInput.readTrimmedClipboardText();
       if (text == null || !input.isConnected) {
@@ -220,6 +288,7 @@ export function bindFilterEditorControls(
   return {
     refresh(next) {
       input.value = patternInputValue(next);
+      syncHintAvailable();
       syncUseRegexBtn(next.useRegex);
       input.style.borderColor = "";
       errorMessage.style.display = "none";
@@ -234,6 +303,9 @@ export function bindFilterEditorControls(
       pickSession?.cancel();
       pickSession = null;
       syncPickBtn(false);
+      hintSession?.cancel();
+      hintSession = null;
+      syncHintBtn(false);
     },
   };
 }

@@ -1,0 +1,117 @@
+import { expandWordAtPoint as defaultExpandWordAtPoint } from "./expandWordAtPoint";
+
+const PICK_ACTIVE_CLASS = "listil-criterion-hint-pick-active";
+const LISTIL_CHROME_SELECTOR = ".listil-root, [data-name='listil-modal']";
+
+/**
+ * `*~` のヒント指定用: 入力欄のキーワードを値にして `*~<ヒント> = <キーワード>` を作る。
+ * キーワードが空、または `*` 始まり（既存の特殊検索）のときは値を空にする。
+ */
+export function buildHintCriterion(hint: string, keyword: string): string {
+  const trimmedKeyword = keyword.trim();
+  const value =
+    trimmedKeyword === "" || trimmedKeyword.charAt(0) === "*"
+      ? ""
+      : trimmedKeyword;
+  return `*~${hint} = ${value}`.trimEnd();
+}
+
+/**
+ * `*~` ヒントを作れるか。キーワードが空、または `*` 始まりなら非活性。
+ */
+export function canStartHintPick(keyword: string): boolean {
+  const trimmed = keyword.trim();
+  return trimmed !== "" && trimmed.charAt(0) !== "*";
+}
+
+export type CriterionHintPickSession = {
+  cancel: () => void;
+};
+
+type ActivePick = {
+  cancel: () => void;
+};
+
+let active: ActivePick | null = null;
+
+function eventTouchesListilChrome(target: EventTarget | null): boolean {
+  return (
+    target instanceof Element &&
+    Boolean(target.closest(LISTIL_CHROME_SELECTOR))
+  );
+}
+
+/**
+ * `*~` ヒントピック: 次にクリックした語（列見出しなど）を onPicked に渡す。
+ * 通常の ✛ ピック（範囲選択）とは別のモード。Esc で解除。同時に有効なのは1つ。
+ */
+export function startCriterionHintPick(options: {
+  onPicked: (word: string) => void;
+  onCancel?: () => void;
+  expandWordAtPoint?: (clientX: number, clientY: number) => string | null;
+}): CriterionHintPickSession {
+  active?.cancel();
+
+  const expandWord =
+    options.expandWordAtPoint ?? defaultExpandWordAtPoint;
+  let armed = false;
+  let finished = false;
+
+  const cleanup = () => {
+    if (finished) {
+      return;
+    }
+    finished = true;
+    document.documentElement.classList.remove(PICK_ACTIVE_CLASS);
+    document.removeEventListener("mouseup", onMouseUp, true);
+    document.removeEventListener("keydown", onKeyDown, true);
+    if (active?.cancel === cancel) {
+      active = null;
+    }
+  };
+
+  const cancel = () => {
+    cleanup();
+    options.onCancel?.();
+  };
+
+  const onMouseUp = (e: MouseEvent) => {
+    if (!armed || finished) {
+      return;
+    }
+    if (eventTouchesListilChrome(e.target)) {
+      return;
+    }
+    const word = expandWord(e.clientX, e.clientY);
+    if (word == null || word.trim() === "") {
+      return;
+    }
+    cleanup();
+    options.onPicked(word.trim());
+  };
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key !== "Escape") {
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    cancel();
+  };
+
+  document.documentElement.classList.add(PICK_ACTIVE_CLASS);
+  document.addEventListener("mouseup", onMouseUp, true);
+  document.addEventListener("keydown", onKeyDown, true);
+  // 起動クリックの mouseup では拾わない
+  window.setTimeout(() => {
+    armed = true;
+  }, 0);
+
+  const session = { cancel };
+  active = { cancel };
+  return session;
+}
+
+export function cancelCriterionHintPick(): void {
+  active?.cancel();
+}

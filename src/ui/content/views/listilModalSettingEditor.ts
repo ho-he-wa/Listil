@@ -24,6 +24,12 @@ export function listilModalSettingEditor() {
                 title="Pick from page: select a range (click-word is an Options setting)"
                 aria-label="Pick text from page"
                 aria-pressed="false"></button>
+              <button type="button" name="listil-criterion-hint-pick"
+                form="not-exists"
+                class="listil-criterion-hint-pick"
+                title="Then click a column header or word to build *~<word> = keyword"
+                aria-label="Build *~ criterion from a clicked word"
+                aria-pressed="false"></button>
               <button type="button" name="listil-use-regex"
                 form="not-exists"
                 class="listil-use-regex"
