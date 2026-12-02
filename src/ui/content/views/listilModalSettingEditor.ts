@@ -96,7 +96,7 @@ export function listilModalSettingEditor() {
             <label class="listil-effect-option">
               <!-- Select Color -->
               <!-- Replace dynamically -->
-              <input type="hidden" name="invert-marker-color" title="Color used for non-matching text and special-query matches" />
+              <input type="hidden" name="invert-marker-color" title="Color used for matching text when Invert matching is on" />
             </label>
             <label class="listil-effect-option"
               title="Outline matching list items">
