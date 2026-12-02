@@ -37,9 +37,10 @@ export function bindFilterEditorControls(
   options: {
     getSetting: () => FilterSettingInterface;
     onChange: () => void;
+    targetList?: HTMLElement;
   }
 ): FilterEditorControls {
-  const { getSetting, onChange } = options;
+  const { getSetting, onChange, targetList } = options;
   const setting = getSetting();
 
   const input = root.querySelector<HTMLInputElement>(
@@ -200,6 +201,7 @@ export function bindFilterEditorControls(
     syncPickBtn(false);
     syncHintBtn(true);
     hintSession = startCriterionHintPick({
+      targetList,
       onPicked: (word) => {
         hintSession = null;
         syncHintBtn(false);

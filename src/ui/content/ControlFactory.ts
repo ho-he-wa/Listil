@@ -157,6 +157,7 @@ export class ControlFactory {
         markDirty();
         this.applyFilter(list, currentSetting());
       },
+      targetList: list,
     });
 
     settingSelect.addEventListener("change", () => {

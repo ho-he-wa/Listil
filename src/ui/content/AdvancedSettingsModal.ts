@@ -43,6 +43,7 @@ export class AdvancedSettingsModal {
   private onClose?: () => void;
   private onFocusList?: () => void;
   private saveSession?: AdvancedSaveSession;
+  private targetList?: HTMLElement;
   private disposeDrag: (() => void) | null = null;
   private disposeOutsideClick: (() => void) | null = null;
   private helpBindings: PatternCriteriaHelpBinding[] = [];
@@ -54,7 +55,8 @@ export class AdvancedSettingsModal {
     onchange: (settingList: FilterSettingList, currentKey: string) => void,
     onClose?: () => void,
     onFocusList?: () => void,
-    saveSession?: AdvancedSaveSession
+    saveSession?: AdvancedSaveSession,
+    targetList?: HTMLElement
   ) {
     this.listSetting = listSetting;
     this.currentKey = currentKey;
@@ -62,6 +64,7 @@ export class AdvancedSettingsModal {
     this.onClose = onClose;
     this.onFocusList = onFocusList;
     this.saveSession = saveSession;
+    this.targetList = targetList;
     this.modal = this.createModal();
     this.attachDrag();
   }
@@ -324,6 +327,7 @@ export class AdvancedSettingsModal {
         getSetting: () => setting,
         onChange: () =>
           this.notifyChange(),
+        targetList: this.targetList,
       })
     );
 

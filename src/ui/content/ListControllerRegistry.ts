@@ -335,7 +335,8 @@ export class ListControllerRegistry {
           onchange,
           () => this.endAdvancedSession(),
           () => this.flashActiveList(),
-          saveSession
+          saveSession,
+          list
         ).open();
       },
     }).createFilterControls(list, listSetting);

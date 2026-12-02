@@ -3,6 +3,7 @@ import {
   buildHintCriterion,
   canStartHintPick,
   cancelCriterionHintPick,
+  resolveTableColumnFromTarget,
   startCriterionHintPick,
 } from "./criterionHintPick";
 import { parsePatternInput } from "./parsePatternInput";
@@ -143,5 +144,49 @@ describe("startCriterionHintPick", () => {
     );
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(onPicked).not.toHaveBeenCalled();
+  });
+
+  it("picks the th text when clicking a td in the table", () => {
+    vi.useFakeTimers();
+    const table = document.createElement("table");
+    table.innerHTML = `
+      <thead><tr><th>Name</th><th>Distance</th></tr></thead>
+      <tbody>
+        <tr><td>Shop A</td><td>2.0km</td></tr>
+        <tr><td>Shop B</td><td>1.5km</td></tr>
+      </tbody>
+    `;
+    document.body.appendChild(table);
+
+    const onPicked = vi.fn();
+    startCriterionHintPick({
+      onPicked,
+      targetList: table,
+      resolveHint: () => "2.0km",
+    });
+    vi.runAllTimers();
+
+    const targetTd = table.querySelectorAll("tbody tr")[0].querySelectorAll("td")[1];
+    targetTd.dispatchEvent(
+      new MouseEvent("mouseup", { bubbles: true, clientX: 10, clientY: 10 })
+    );
+    expect(onPicked).toHaveBeenCalledWith("Distance");
+    table.remove();
+  });
+});
+
+describe("resolveTableColumnFromTarget", () => {
+  it("ignores tables outside targetList", () => {
+    const t1 = document.createElement("table");
+    t1.innerHTML = "<thead><tr><th>A</th></tr></thead><tbody><tr><td>1</td></tr></tbody>";
+    const t2 = document.createElement("table");
+    t2.innerHTML = "<thead><tr><th>B</th></tr></thead><tbody><tr><td>2</td></tr></tbody>";
+    document.body.append(t1, t2);
+    expect(resolveTableColumnFromTarget(t2.querySelector("td"), t1)).toBeNull();
+    expect(
+      resolveTableColumnFromTarget(t1.querySelector("td"), t1)?.headerText
+    ).toBe("A");
+    t1.remove();
+    t2.remove();
   });
 });

@@ -31,6 +31,75 @@ export function canStartHintPick(keyword: string): boolean {
   return trimmed !== "" && trimmed.charAt(0) !== "*";
 }
 
+export type TableColumnMatch = {
+  headerText: string;
+  cells: HTMLElement[];
+};
+
+/**
+ * テーブル内のセル（th / td）から、対応する列の見出しテキストと列全体のセルを解決する。
+ * DispCriterion の列解決（thead 先頭 tr 優先、なければ先頭 tr の th）と合わせる。
+ */
+export function resolveTableColumnFromTarget(
+  target: EventTarget | null,
+  targetList?: HTMLElement
+): TableColumnMatch | null {
+  if (!(target instanceof Element)) {
+    return null;
+  }
+  const cell = target.closest("th, td");
+  if (!(cell instanceof HTMLElement)) {
+    return null;
+  }
+  const tr = cell.closest("tr");
+  const table = tr?.closest("table");
+  if (!tr || !table) {
+    return null;
+  }
+  if (targetList && !targetList.contains(table) && targetList !== table) {
+    return null;
+  }
+
+  const thead = table.querySelector("thead");
+  const headerRow = thead?.querySelector("tr") ?? table.querySelector("tr");
+  if (!headerRow) {
+    return null;
+  }
+  const thList = Array.from(headerRow.querySelectorAll("th"));
+  if (thList.length === 0) {
+    return null;
+  }
+
+  let colIndex = -1;
+  if (tr === headerRow) {
+    colIndex = thList.indexOf(cell as HTMLTableCellElement);
+  } else {
+    const tdList = Array.from(tr.querySelectorAll("td"));
+    colIndex = tdList.indexOf(cell as HTMLTableCellElement);
+  }
+  if (colIndex < 0 || colIndex >= thList.length) {
+    return null;
+  }
+
+  const th = thList[colIndex];
+  const headerText = th.textContent?.trim() ?? "";
+  if (headerText === "") {
+    return null;
+  }
+
+  const cells: HTMLElement[] = [th];
+  for (const row of Array.from(table.querySelectorAll("tr"))) {
+    if (row === headerRow) {
+      continue;
+    }
+    const td = row.querySelectorAll("td")[colIndex];
+    if (td instanceof HTMLElement) {
+      cells.push(td);
+    }
+  }
+  return { headerText, cells };
+}
+
 export type CriterionHintPickSession = {
   cancel: () => void;
 };
@@ -49,7 +118,7 @@ function eventTouchesListilChrome(target: EventTarget | null): boolean {
 }
 
 /**
- * `*~` ヒントピック: 次にクリックした語（列見出しなど）を onPicked に渡す。
+ * `*~` ヒントピック: 次にクリックした語（テーブルなら列見出し、非テーブルなら語）を onPicked に渡す。
  * 通常の ✛ ピック（範囲選択）とは別のモード。Esc で解除。同時に有効なのは1つ。
  */
 export function startCriterionHintPick(options: {
@@ -57,10 +126,12 @@ export function startCriterionHintPick(options: {
   onCancel?: () => void;
   /** クリック位置からヒント文字列を得る（既定は要素の文字列） */
   resolveHint?: (clientX: number, clientY: number) => string | null;
+  targetList?: HTMLElement;
 }): CriterionHintPickSession {
   active?.cancel();
 
   const resolveHint = options.resolveHint ?? defaultResolveHint;
+  const targetList = options.targetList;
   let armed = false;
   let finished = false;
 
@@ -87,6 +158,12 @@ export function startCriterionHintPick(options: {
       return;
     }
     if (eventTouchesListilChrome(e.target)) {
+      return;
+    }
+    const tableCol = resolveTableColumnFromTarget(e.target, targetList);
+    if (tableCol) {
+      cleanup();
+      options.onPicked(tableCol.headerText);
       return;
     }
     const word = resolveHint(e.clientX, e.clientY);
