@@ -77,7 +77,7 @@ function defaultWordSegmenter(): Intl.Segmenter | null {
   }
 }
 
-function caretRangeFromPoint(
+export function caretRangeFromPoint(
   doc: Document,
   clientX: number,
   clientY: number
@@ -103,6 +103,78 @@ function caretRangeFromPoint(
     return range;
   }
   return null;
+}
+
+/** ヒントにする要素の文字列の上限（これより長ければ文字種の連続で切る） */
+export const HINT_TEXT_MAX_LENGTH = 30;
+
+/** 親がこれらのタグなら、要素全体ではなくクリック位置の語を使う */
+const BLOCK_TAGS = new Set([
+  "address",
+  "article",
+  "aside",
+  "blockquote",
+  "dd",
+  "div",
+  "dl",
+  "dt",
+  "fieldset",
+  "footer",
+  "form",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "header",
+  "li",
+  "main",
+  "nav",
+  "ol",
+  "p",
+  "section",
+  "table",
+  "tbody",
+  "td",
+  "tfoot",
+  "th",
+  "thead",
+  "tr",
+  "ul",
+]);
+
+/**
+ * `*~` ヒント用: クリック位置の要素の文字列を返す（語分割しない）。
+ * 直近の親がインライン要素で文字列が短ければ、その全文（例: 「事業所名」）。
+ * ブロック要素や長い場合は、クリック位置を含む文字種の連続（Segmenter は使わない）。
+ */
+export function hintTextAtPoint(
+  clientX: number,
+  clientY: number,
+  doc: Document = document
+): string | null {
+  const range = caretRangeFromPoint(doc, clientX, clientY);
+  if (!range) {
+    return null;
+  }
+  const node = range.startContainer;
+  if (node.nodeType !== Node.TEXT_NODE) {
+    return null;
+  }
+  const parent = node.parentElement;
+  if (parent && !BLOCK_TAGS.has(parent.tagName.toLowerCase())) {
+    const whole = parent.textContent?.trim() ?? "";
+    if (whole !== "" && whole.length <= HINT_TEXT_MAX_LENGTH) {
+      return whole;
+    }
+  }
+  const expanded = expandWordInText(
+    node.textContent ?? "",
+    range.startOffset,
+    () => null
+  );
+  return expanded?.text ?? null;
 }
 
 /**

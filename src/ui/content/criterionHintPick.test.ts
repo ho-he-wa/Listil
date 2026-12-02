@@ -66,7 +66,7 @@ describe("startCriterionHintPick", () => {
     const onPicked = vi.fn();
     startCriterionHintPick({
       onPicked,
-      expandWordAtPoint: () => "Distance",
+      resolveHint: () => "Distance",
     });
     expect(
       document.documentElement.classList.contains(
@@ -97,7 +97,7 @@ describe("startCriterionHintPick", () => {
     const onPicked = vi.fn();
     startCriterionHintPick({
       onPicked,
-      expandWordAtPoint: () => null,
+      resolveHint: () => null,
     });
     vi.runAllTimers();
     document.body.dispatchEvent(
@@ -119,7 +119,7 @@ describe("startCriterionHintPick", () => {
     document.body.appendChild(chrome);
     startCriterionHintPick({
       onPicked,
-      expandWordAtPoint: () => "Distance",
+      resolveHint: () => "Distance",
     });
     vi.runAllTimers();
     chrome.dispatchEvent(
@@ -136,7 +136,7 @@ describe("startCriterionHintPick", () => {
     startCriterionHintPick({
       onPicked,
       onCancel,
-      expandWordAtPoint: () => "Distance",
+      resolveHint: () => "Distance",
     });
     document.dispatchEvent(
       new KeyboardEvent("keydown", { key: "Escape", bubbles: true })

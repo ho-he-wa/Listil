@@ -1,4 +1,4 @@
-import { expandWordAtPoint as defaultExpandWordAtPoint } from "./expandWordAtPoint";
+import { hintTextAtPoint as defaultResolveHint } from "./expandWordAtPoint";
 import { unescapeRegexLiteral } from "./selectionToPatternInput";
 
 const PICK_ACTIVE_CLASS = "listil-criterion-hint-pick-active";
@@ -55,12 +55,12 @@ function eventTouchesListilChrome(target: EventTarget | null): boolean {
 export function startCriterionHintPick(options: {
   onPicked: (word: string) => void;
   onCancel?: () => void;
-  expandWordAtPoint?: (clientX: number, clientY: number) => string | null;
+  /** クリック位置からヒント文字列を得る（既定は要素の文字列） */
+  resolveHint?: (clientX: number, clientY: number) => string | null;
 }): CriterionHintPickSession {
   active?.cancel();
 
-  const expandWord =
-    options.expandWordAtPoint ?? defaultExpandWordAtPoint;
+  const resolveHint = options.resolveHint ?? defaultResolveHint;
   let armed = false;
   let finished = false;
 
@@ -89,7 +89,7 @@ export function startCriterionHintPick(options: {
     if (eventTouchesListilChrome(e.target)) {
       return;
     }
-    const word = expandWord(e.clientX, e.clientY);
+    const word = resolveHint(e.clientX, e.clientY);
     if (word == null || word.trim() === "") {
       return;
     }
