@@ -144,7 +144,7 @@
 }
 
 .listil-dock .listil-controls {
-  margin: 6px 0 0;
+  margin: 10px 0 0;
   max-height: min(40vh, 320px);
   overflow: auto;
 }
@@ -168,6 +168,32 @@ button.listil-toggle-button {
   background-color: #4caf50;
   color: white;
   border: none;
+}
+
+/* Show / Hide Controls: 展開方向（右下ドックから左上）を棒付き矢印で示す。展開中は閉じる向き */
+.listil-root button.listil-controls-toggle {
+  flex: 0 0 auto;
+  margin: 0;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1.5px solid rgba(0, 0, 0, 0.35);
+  border-radius: 6px;
+  background-color: transparent;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath stroke='%23222' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' d='M3 3h6M3 3v6M3 3l10 10'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 20px 20px;
+  cursor: pointer;
+}
+
+.listil-root button.listil-controls-toggle:hover {
+  background-color: rgba(0, 0, 0, 0.06);
+}
+
+.listil-root button.listil-controls-toggle.is-expanded {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath stroke='%23222' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' d='M13 13H7M13 13V7M13 13L3 3'/%3E%3C/svg%3E");
 }
 
 .listil-root input.listil-regex-input {

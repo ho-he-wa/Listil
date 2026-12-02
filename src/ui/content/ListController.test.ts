@@ -221,9 +221,11 @@ describe("ListControllerRegistry", () => {
     expect(registry.isControlsExpanded()).toBe(true);
     expect(controlsA.style.display).toBe("");
     expect(controlsB.style.display).toBe("");
-    expect(btnA.textContent).toBe("Hide Controls");
+    expect(btnA.getAttribute("aria-label")).toBe("Hide Controls");
     expect(
-      rootB.querySelector('[name="listil-onoff-toggle"]')!.textContent
+      rootB
+        .querySelector('[name="listil-onoff-toggle"]')!
+        .getAttribute("aria-label")
     ).toBe("Hide Controls");
 
     listB.dispatchEvent(new Event("pointerenter"));

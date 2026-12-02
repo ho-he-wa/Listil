@@ -157,9 +157,11 @@ export class ListControllerRegistry {
         controls.style.display = showControls ? "" : "none";
       }
       if (toggleBtn) {
-        toggleBtn.textContent = this.controlsExpanded
-          ? "Hide Controls"
-          : "Show Controls";
+        toggleBtn.setAttribute(
+          "aria-label",
+          this.controlsExpanded ? "Hide Controls" : "Show Controls"
+        );
+        toggleBtn.classList.toggle("is-expanded", this.controlsExpanded);
       }
     }
   }
