@@ -20,8 +20,18 @@ export class ListFinder {
   private excludeSelector = "nav, footer, header, #nav, #footer, #header";
   /** ID・クラス名の単語にこれが含まれる祖先は対象外（menu だけの語は料理のメニュー等と区別できないため含めない） */
   private excludeWords = ["nav", "navbar", "navigation", "gnav"];
-  /** role がこれの要素は対象外 */
-  private excludeRoles = ["navigation", "menu", "menubar"];
+  /** role がこれの要素は対象外（ページの領域・ナビゲーション・操作部品。コンテンツのリストではない） */
+  private excludeRoles = [
+    "navigation",
+    "menu",
+    "menubar",
+    "banner",
+    "contentinfo",
+    "tablist",
+    "toolbar",
+    "listbox",
+    "radiogroup",
+  ];
   private contentContainers: Element[];
 
   constructor(contentContainers: Element[]) {

@@ -75,17 +75,71 @@ describe("ListFinder", () => {
     const cases: Array<[string, string, boolean]> = [
       ["nav タグ配下", `<nav>${ul}</nav>`, false],
       ["id の単語が nav（main-nav）", `<div id="main-nav">${ul}</div>`, false],
-      ["class の単語が nav（nav-list）", `<div class="nav-list">${ul}</div>`, false],
+      [
+        "class の単語が nav（nav-list）",
+        `<div class="nav-list">${ul}</div>`,
+        false,
+      ],
       ["class の単語が navbar", `<div class="navbar">${ul}</div>`, false],
-      ["class が大文字（SITE-NAV）", `<div class="SITE-NAV">${ul}</div>`, false],
-      ["class の単語が navigation", `<div class="global-navigation">${ul}</div>`, false],
+      [
+        "class が大文字（SITE-NAV）",
+        `<div class="SITE-NAV">${ul}</div>`,
+        false,
+      ],
+      [
+        "class の単語が navigation",
+        `<div class="global-navigation">${ul}</div>`,
+        false,
+      ],
       ["role=navigation", `<div role="navigation">${ul}</div>`, false],
       ["role=menu（ul 自身）", `<ul role="menu">${makeLis(10)}</ul>`, false],
-      ["menu だけの語（dropdown-menu）は除外しない", `<div class="dropdown-menu">${ul}</div>`, true],
-      ["menu のキャメルケース（sideMenuList）は除外しない", `<div class="sideMenuList">${ul}</div>`, true],
-      ["料理のメニュー（restaurant-menu）は除外しない", `<div class="restaurant-menu">${ul}</div>`, true],
+      ["role=menubar", `<div role="menubar">${ul}</div>`, false],
+      ["role=banner（ヘッダー）", `<div role="banner">${ul}</div>`, false],
+      [
+        "role=contentinfo（フッター）",
+        `<div role="contentinfo">${ul}</div>`,
+        false,
+      ],
+      ["role=tablist", `<ul role="tablist">${makeLis(10)}</ul>`, false],
+      ["role=toolbar", `<div role="toolbar">${ul}</div>`, false],
+      ["role=listbox", `<ul role="listbox">${makeLis(10)}</ul>`, false],
+      ["role=radiogroup", `<div role="radiogroup">${ul}</div>`, false],
+      [
+        "role=dialog（判断保留のため除外しない）",
+        `<div role="dialog">${ul}</div>`,
+        true,
+      ],
+      [
+        "role=tree（判断保留のため除外しない）",
+        `<ul role="tree">${makeLis(10)}</ul>`,
+        true,
+      ],
+      [
+        "role=complementary（aside 相当、除外しない）",
+        `<div role="complementary">${ul}</div>`,
+        true,
+      ],
+      [
+        "menu だけの語（dropdown-menu）は除外しない",
+        `<div class="dropdown-menu">${ul}</div>`,
+        true,
+      ],
+      [
+        "menu のキャメルケース（sideMenuList）は除外しない",
+        `<div class="sideMenuList">${ul}</div>`,
+        true,
+      ],
+      [
+        "料理のメニュー（restaurant-menu）は除外しない",
+        `<div class="restaurant-menu">${ul}</div>`,
+        true,
+      ],
       ["aside は除外しない", `<aside>${ul}</aside>`, true],
-      ["通常のコンテンツ（product-list）", `<div class="product-list">${ul}</div>`, true],
+      [
+        "通常のコンテンツ（product-list）",
+        `<div class="product-list">${ul}</div>`,
+        true,
+      ],
     ];
 
     it.each(cases)("%s", (_label, html, expected) => {
