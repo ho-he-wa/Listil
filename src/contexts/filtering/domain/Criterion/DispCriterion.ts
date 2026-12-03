@@ -70,7 +70,91 @@ export class DispCriterion implements CriterionInterface {
         return item.el;
       }
     }
+    // テーブル行は列経路で評価済みのため、親戚評価は行わない
+    if (element instanceof HTMLTableRowElement) {
+      return undefined;
+    }
+    return this.findRelativeMatch(
+      element,
+      matchedDescendants.map((item) => item.el)
+    );
+  }
+
+  /**
+   * ラベル（ヒント要素）と値が別要素の欄を探す。
+   * ラベルから上へ遡り、同じ型の兄弟が2つ以上ある最も上の要素を欄の行とみなす。
+   * 行が見つからなければ項目全体を探索範囲にする。
+   */
+  private findRelativeMatch(
+    item: HTMLElement,
+    labels: HTMLElement[]
+  ): HTMLElement | undefined {
+    for (const label of labels) {
+      const row = this.findFieldRow(label, item) ?? item;
+      for (const el of Array.from(row.querySelectorAll<HTMLElement>("*"))) {
+        if (!this.isAfterLabel(label, el)) {
+          continue;
+        }
+        if (!this.isEligibleText(el)) {
+          continue;
+        }
+        if (this.matchValue(el.textContent?.trim() ?? "")) {
+          return el;
+        }
+      }
+    }
     return undefined;
+  }
+
+  /** ラベルから上へ遡り、同じ型の兄弟が2つ以上ある最も上の要素（項目の内側に限る） */
+  private findFieldRow(
+    label: HTMLElement,
+    item: HTMLElement
+  ): HTMLElement | undefined {
+    let row: HTMLElement | undefined;
+    let current: HTMLElement | null = label;
+    while (current && current !== item && item.contains(current)) {
+      if (this.hasRepeatedSibling(current)) {
+        row = current;
+      }
+      current = current.parentElement;
+    }
+    return row;
+  }
+
+  private hasRepeatedSibling(el: HTMLElement): boolean {
+    const parent = el.parentElement;
+    if (!parent) {
+      return false;
+    }
+    const sameType = Array.from(parent.children).filter(
+      (child) =>
+        child.tagName === el.tagName && child.className === el.className
+    );
+    return sameType.length >= 2;
+  }
+
+  /** ラベルより後ろにあり、ラベル自身の子孫ではない要素 */
+  private isAfterLabel(label: HTMLElement, el: HTMLElement): boolean {
+    return (
+      el !== label &&
+      !label.contains(el) &&
+      (label.compareDocumentPosition(el) &
+        Node.DOCUMENT_POSITION_FOLLOWING) !==
+        0
+    );
+  }
+
+  /** 非表示・対象外タグ・テキスト長の条件を満たすか（子孫評価と同じ条件） */
+  private isEligibleText(el: HTMLElement): boolean {
+    if (el.style.display === "none") {
+      return false;
+    }
+    if (this.not_text_tags.includes(el.tagName.toLowerCase())) {
+      return false;
+    }
+    const length = el.textContent?.trim().length ?? 0;
+    return length >= 1 && length <= 200;
   }
 
   private not_text_tags = [

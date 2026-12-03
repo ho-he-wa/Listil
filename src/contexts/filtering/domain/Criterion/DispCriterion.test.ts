@@ -21,7 +21,7 @@ describe("DispCriterion の現行挙動（特性テスト）", () => {
     expect(c.findIn(root)).toBe(root.querySelector(".field"));
   });
 
-  it("ラベルと値が別の欄にある場合は当たらない（現行）", () => {
+  it("ラベルと値が別の欄にある場合は当たらない（別欄ガード）", () => {
     const root = document.createElement("div");
     root.innerHTML = `
       <div class="field"><span>職種</span><span>-</span></div>
@@ -50,5 +50,75 @@ describe("DispCriterion の現行挙動（特性テスト）", () => {
     root.innerHTML = `<div>Price 80</div>`;
     const c = factory.create("*~price *= 80");
     expect(c.findIn(root)?.textContent).toBe("Price 80");
+  });
+
+  describe("カード型（ラベルと値が別要素）の親戚評価", () => {
+    const field = (label: string, value: string) =>
+      `<div class="field"><span class="field-label">${label}</span><span class="field-val">${value}</span></div>`;
+
+    it("同じ欄のラベルに対する値を返す（兄弟）", () => {
+      const root = document.createElement("div");
+      root.innerHTML = field("職種", "旅館") + field("賃金", "1,300円");
+      const c = factory.create("*~職種 = 旅館");
+      expect(c.findIn(root)).toBe(root.querySelector(".field-val"));
+    });
+
+    it("別の欄の値には当たらない（承認の旅館に職種で当たらない）", () => {
+      const root = document.createElement("div");
+      root.innerHTML = `
+        <div class="field"><span class="field-label">職種</span><span class="field-val">-</span></div>
+        <div class="field"><span class="field-label">承認</span><span class="field-val">旅館</span></div>
+      `;
+      const c = factory.create("*~職種 = 旅館");
+      expect(c.findIn(root)).toBeUndefined();
+    });
+
+    it("値のない欄は、別の欄の同じ値に当たらない", () => {
+      const root = document.createElement("div");
+      root.innerHTML = `
+        <div class="field"><span class="field-label">職種</span></div>
+        <div class="field"><span class="field-label">承認</span><span class="field-val">旅館</span></div>
+      `;
+      const c = factory.create("*~職種 = 旅館");
+      expect(c.findIn(root)).toBeUndefined();
+    });
+
+    it("ラベルが一段深く包まれていても値に届く", () => {
+      const root = document.createElement("div");
+      root.innerHTML = `
+        <div class="field"><div><span class="field-label">職種</span></div><div><span class="field-val">旅館</span></div></div>
+        <div class="field"><div><span class="field-label">賃金</span></div><div><span class="field-val">1,300円</span></div></div>
+      `;
+      const c = factory.create("*~職種 = 旅館");
+      expect(c.findIn(root)?.textContent).toBe("旅館");
+    });
+
+    it("欄の中にバッジがあっても値に届く", () => {
+      const root = document.createElement("div");
+      root.innerHTML = `
+        <div class="field"><span class="field-label">職種</span><span class="badge">新</span><span class="field-val">旅館</span></div>
+        <div class="field"><span class="field-label">賃金</span><span class="field-val">1,300円</span></div>
+      `;
+      const c = factory.create("*~職種 = 旅館");
+      expect(c.findIn(root)?.textContent).toBe("旅館");
+    });
+
+    it("数値比較でも別の欄の値には当たらない", () => {
+      const root = document.createElement("div");
+      root.innerHTML = field("賃金", "120円") + field("在庫", "80円");
+      const c = factory.create("*~賃金 <= 100円");
+      expect(c.findIn(root)).toBeUndefined();
+    });
+
+    it("同じ欄に候補が複数あれば、ラベルより前は除き、ラベルの後ろの最初を返す", () => {
+      const root = document.createElement("div");
+      root.innerHTML = `
+        <div class="field"><span>販売中</span><span class="field-label">状態</span><span>販売中</span><span>在庫なし</span></div>
+        <div class="field"><span class="field-label">在庫</span><span>在庫あり</span></div>
+      `;
+      const spans = root.querySelectorAll<HTMLElement>(".field > span");
+      const c = factory.create("*~状態 = 販売中");
+      expect(c.findIn(root)).toBe(spans[2]);
+    });
   });
 });
