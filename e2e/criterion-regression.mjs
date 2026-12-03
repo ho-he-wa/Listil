@@ -29,10 +29,10 @@ const CASES = [
     list: "#list-plain",
     items: "#list-plain > li",
     keyword: "*~distance <= 2.5km",
-    // Cafe A(2.0) C(1.0) E(2.5) G(500m) I(2.4) が当たる。
-    // Cafe D は直下テキストのみで、既知の不具合として別に扱うため対象外。
-    expectHits: [1, 3, 5, 7, 9],
-    markerSelector: "span",
+    // Cafe A(2.0) C(1.0) D(直下テキスト 1.0) E(2.5) G(500m) I(2.4) が当たる。
+    // Cafe D は項目（li）自身にマーカーが付くため、判定は項目自身も含めて行う。
+    expectHits: [1, 3, 4, 5, 7, 9],
+    markerSelector: "span, li",
   },
   {
     name: "テーブル: Distance <= 2.5km",
@@ -148,7 +148,10 @@ async function readHits(page, c) {
   return page.evaluate(`(() => {
     const items = Array.from(document.querySelectorAll(${JSON.stringify(c.items)}));
     return items.map((item) => {
-      const marked = item.querySelector(".listil-criterion-matched");
+      // 項目自身（li 直下テキストの場合）と子孫の両方を見る
+      const marked = item.matches(".listil-criterion-matched")
+        ? item
+        : item.querySelector(".listil-criterion-matched");
       if (!marked) return { hit: false };
       return { hit: true, markerOk: marked.matches(${JSON.stringify(c.markerSelector)}), text: marked.textContent.trim().slice(0, 30) };
     });
