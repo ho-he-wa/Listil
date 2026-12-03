@@ -14,11 +14,28 @@ describe("DispCriterion の現行挙動（特性テスト）", () => {
     expect(c.findIn(root)?.textContent).toBe("事業所名：商事");
   });
 
-  it("子孫のうちヒントを含み値に合う最小の要素（行）を返す", () => {
+  it("子孫のうちヒントを含み値に合う要素のうち、値だけを持つ要素を返す（マーカーはテーブルのセルと同じく値に付く）", () => {
     const root = document.createElement("div");
     root.innerHTML = `<div class="field"><span class="l">職種</span><span class="v">旅館</span></div>`;
     const c = factory.create("*~職種 *= 旅館");
-    expect(c.findIn(root)).toBe(root.querySelector(".field"));
+    expect(c.findIn(root)).toBe(root.querySelector(".v"));
+  });
+
+  it("ラベルと値が分かれた div の組では、値の要素を返す（行全体は返さない）", () => {
+    const root = document.createElement("div");
+    root.innerHTML = `
+      <div class="pair"><span class="key">distance</span><span class="val">2.0km</span></div>
+      <div class="pair"><span class="key">distance</span><span class="val">2.5km</span></div>
+    `;
+    const c = factory.create("*~distance = 2.5km");
+    expect(c.findIn(root)).toBe(root.querySelectorAll(".val")[1]);
+  });
+
+  it("値が子要素に分かれていなければ、一致した要素全体を返す", () => {
+    const root = document.createElement("div");
+    root.innerHTML = `<li>Distance 2.5km</li>`;
+    const c = factory.create("*~distance *= 2.5km");
+    expect(c.findIn(root)).toBe(root.querySelector("li"));
   });
 
   it("ラベルと値が別の欄にある場合は当たらない（別欄ガード）", () => {

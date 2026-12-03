@@ -67,7 +67,8 @@ export class DispCriterion implements CriterionInterface {
       Logger.debug("not td", item.text);
       if (this.matchValue(item.text)) {
         Logger.debug("matched:", item.text);
-        return item.el;
+        // マーカーは値の要素に付ける（テーブルのセルと揃える）。値の要素がなければ一致した要素全体。
+        return this.valueElementIn(item.el) ?? item.el;
       }
     }
     // テーブル行は列経路で評価済みのため、親戚評価は行わない
@@ -78,6 +79,29 @@ export class DispCriterion implements CriterionInterface {
       element,
       matchedDescendants.map((item) => item.el)
     );
+  }
+
+  /**
+   * 一致した要素の子孫のうち、値だけを持つ最も短い要素（ヒントを含む要素は除く）。
+   * 例: `<div class="pair"><span>distance</span><span>2.5km</span></div>` → 2.5km の span
+   */
+  private valueElementIn(container: HTMLElement): HTMLElement | undefined {
+    let best: HTMLElement | undefined;
+    let bestLength = Number.POSITIVE_INFINITY;
+    for (const el of Array.from(container.querySelectorAll<HTMLElement>("*"))) {
+      if (!this.isEligibleText(el)) {
+        continue;
+      }
+      const text = el.textContent?.trim() ?? "";
+      if (this.hintMatch(text) || !this.matchValue(text)) {
+        continue;
+      }
+      if (text.length < bestLength) {
+        best = el;
+        bestLength = text.length;
+      }
+    }
+    return best;
   }
 
   /**
