@@ -38,12 +38,12 @@ describe("buildHintCriterion with regex option", () => {
   it("unescapes a picked keyword when regex is on", () => {
     expect(
       buildHintCriterion("Distance", "2\\.0km", { useRegex: true })
-    ).toBe("*~Distance = 2.0km");
+    ).toBe("*~Distance *= 2.0km");
   });
 
   it("keeps the keyword as typed when regex is off", () => {
     expect(
       buildHintCriterion("Distance", "2\\.0km", { useRegex: false })
-    ).toBe("*~Distance = 2\\.0km");
+    ).toBe("*~Distance *= 2\\.0km");
   });
 });

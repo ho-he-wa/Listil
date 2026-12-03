@@ -12,7 +12,8 @@ const PICK_ACTIVE_CLASS = "listil-criterion-hint-pick-active";
 const LISTIL_CHROME_SELECTOR = ".listil-root, [data-name='listil-modal']";
 
 /**
- * `*~` のヒント指定用: 入力欄のキーワードを値にして `*~<ヒント> = <キーワード>` を作る。
+ * `*~` のヒント指定用: 入力欄のキーワードを値にして `*~<ヒント> *= <キーワード>` を作る。
+ * 演算子は部分一致（通常のキーワード検索と同じ発想）。数値比較したいときは利用者が `<=` などへ直す。
  * キーワードが空、または `*` 始まり（既存の特殊検索）のときは値を空にする。
  */
 export function buildHintCriterion(
@@ -27,7 +28,7 @@ export function buildHintCriterion(
     trimmedKeyword === "" || trimmedKeyword.charAt(0) === "*"
       ? ""
       : trimmedKeyword;
-  return `*~${hint} = ${value}`.trimEnd();
+  return `*~${hint} *= ${value}`.trimEnd();
 }
 
 /**

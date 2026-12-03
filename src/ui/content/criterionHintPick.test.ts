@@ -25,25 +25,25 @@ describe("canStartHintPick", () => {
 });
 
 describe("buildHintCriterion", () => {
-  it("builds *~<hint> = <keyword>", () => {
+  it("builds *~<hint> *= <keyword>（部分一致）", () => {
     expect(buildHintCriterion("Distance", "2.0km")).toBe(
-      "*~Distance = 2.0km"
+      "*~Distance *= 2.0km"
     );
   });
 
   it("trims the keyword", () => {
     expect(buildHintCriterion("Distance", "  2.0km  ")).toBe(
-      "*~Distance = 2.0km"
+      "*~Distance *= 2.0km"
     );
   });
 
   it("leaves the value empty when keyword is empty", () => {
-    expect(buildHintCriterion("Distance", "")).toBe("*~Distance =");
+    expect(buildHintCriterion("Distance", "")).toBe("*~Distance *=");
   });
 
   it("ignores an existing *-criterion as keyword", () => {
     expect(buildHintCriterion("Distance", "*~Price <= 3")).toBe(
-      "*~Distance ="
+      "*~Distance *="
     );
   });
 
