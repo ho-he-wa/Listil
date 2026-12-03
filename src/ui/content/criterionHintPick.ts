@@ -1,4 +1,9 @@
 import { hintTextAtPoint as defaultResolveHint } from "./expandWordAtPoint";
+import {
+  cellRanges,
+  clearHintPreview,
+  showHintPreview,
+} from "./criterionHintPreview";
 import { unescapeRegexLiteral } from "./selectionToPatternInput";
 
 const PICK_ACTIVE_CLASS = "listil-criterion-hint-pick-active";
@@ -141,6 +146,8 @@ export function startCriterionHintPick(options: {
     }
     finished = true;
     document.documentElement.classList.remove(PICK_ACTIVE_CLASS);
+    clearHintPreview();
+    document.removeEventListener("mousemove", onMouseMove, true);
     document.removeEventListener("mouseup", onMouseUp, true);
     document.removeEventListener("keydown", onKeyDown, true);
     if (active?.cancel === cancel) {
@@ -151,6 +158,23 @@ export function startCriterionHintPick(options: {
   const cancel = () => {
     cleanup();
     options.onCancel?.();
+  };
+
+  // ホバー中に、クリックすると取り込まれる範囲を色付けする
+  const onMouseMove = (e: MouseEvent) => {
+    if (!armed || finished) {
+      return;
+    }
+    if (eventTouchesListilChrome(e.target)) {
+      clearHintPreview();
+      return;
+    }
+    const tableCol = resolveTableColumnFromTarget(e.target, targetList);
+    if (tableCol) {
+      showHintPreview(cellRanges(tableCol.cells));
+    } else {
+      clearHintPreview();
+    }
   };
 
   const onMouseUp = (e: MouseEvent) => {
@@ -184,6 +208,7 @@ export function startCriterionHintPick(options: {
   };
 
   document.documentElement.classList.add(PICK_ACTIVE_CLASS);
+  document.addEventListener("mousemove", onMouseMove, true);
   document.addEventListener("mouseup", onMouseUp, true);
   document.addEventListener("keydown", onKeyDown, true);
   // 起動クリックの mouseup では拾わない

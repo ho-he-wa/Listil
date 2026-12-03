@@ -303,6 +303,11 @@ html.listil-criterion-hint-pick-active {
   cursor: pointer;
 }
 
+/* ヒントピックのホバー範囲（criterionHintPreview.ts の HINT_PREVIEW_HIGHLIGHT と対応） */
+::highlight(listil-criterion-hint-preview) {
+  background-color: rgba(74, 144, 217, 0.28);
+}
+
 html.listil-selection-pick-active .listil-root,
 html.listil-selection-pick-active .listil-root *,
 html.listil-selection-pick-active [data-name="listil-modal"],
