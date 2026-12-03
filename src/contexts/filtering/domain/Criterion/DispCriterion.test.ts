@@ -110,6 +110,21 @@ describe("DispCriterion の現行挙動（特性テスト）", () => {
       expect(c.findIn(root)).toBeUndefined();
     });
 
+    it("欄が1つだけで同じ型の繰り返しがなければ当たらない（従来どおり）", () => {
+      const root = document.createElement("div");
+      root.innerHTML = field("職種", "旅館");
+      const c = factory.create("*~職種 = 旅館");
+      expect(c.findIn(root)).toBeUndefined();
+    });
+
+    it("繰り返しのないラベルと値の組は、通常のリストの項目でも当たらない（従来どおり）", () => {
+      const ul = document.createElement("ul");
+      ul.innerHTML = `<li><div><span>職種</span><span>旅館</span></div></li>`;
+      const li = ul.querySelector("li") as HTMLElement;
+      const c = factory.create("*~職種 = 旅館");
+      expect(c.findIn(li)).toBeUndefined();
+    });
+
     it("同じ欄に候補が複数あれば、ラベルより前は除き、ラベルの後ろの最初を返す", () => {
       const root = document.createElement("div");
       root.innerHTML = `

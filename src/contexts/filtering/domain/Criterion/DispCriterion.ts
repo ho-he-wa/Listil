@@ -82,15 +82,18 @@ export class DispCriterion implements CriterionInterface {
 
   /**
    * ラベル（ヒント要素）と値が別要素の欄を探す。
-   * ラベルから上へ遡り、同じ型の兄弟が2つ以上ある最も上の要素を欄の行とみなす。
-   * 行が見つからなければ項目全体を探索範囲にする。
+   * ラベルの親から上へ遡り、同じ型の兄弟が2つ以上ある最も上の要素を欄の行とみなす。
+   * 行が見つからなければ当たらない（項目全体へは広げない）。
    */
   private findRelativeMatch(
     item: HTMLElement,
     labels: HTMLElement[]
   ): HTMLElement | undefined {
     for (const label of labels) {
-      const row = this.findFieldRow(label, item) ?? item;
+      const row = this.findFieldRow(label, item);
+      if (!row) {
+        continue;
+      }
       for (const el of Array.from(row.querySelectorAll<HTMLElement>("*"))) {
         if (!this.isAfterLabel(label, el)) {
           continue;
@@ -112,7 +115,7 @@ export class DispCriterion implements CriterionInterface {
     item: HTMLElement
   ): HTMLElement | undefined {
     let row: HTMLElement | undefined;
-    let current: HTMLElement | null = label;
+    let current: HTMLElement | null = label.parentElement;
     while (current && current !== item && item.contains(current)) {
       if (this.hasRepeatedSibling(current)) {
         row = current;
