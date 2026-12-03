@@ -68,9 +68,43 @@ describe("ListFinder", () => {
     expect(new ListFinder([root]).findLists()).toHaveLength(0);
   });
 
-  it("excludes lists under ancestors with menu/nav suffix", () => {
-    root.innerHTML = `<div id="sideMenu"><ul>${makeLis(10)}</ul></div>`;
-    expect(new ListFinder([root]).findLists()).toHaveLength(0);
+  describe("メニューの除外", () => {
+    const ul = `<ul>${makeLis(10)}</ul>`;
+
+    // [説明, root の中身, 期待: 検出されるか]
+    const cases: Array<[string, string, boolean]> = [
+      ["nav タグ配下", `<nav>${ul}</nav>`, false],
+      ["id の単語が nav（main-nav）", `<div id="main-nav">${ul}</div>`, false],
+      ["class の単語が nav（nav-list）", `<div class="nav-list">${ul}</div>`, false],
+      ["class の単語が navbar", `<div class="navbar">${ul}</div>`, false],
+      ["class が大文字（SITE-NAV）", `<div class="SITE-NAV">${ul}</div>`, false],
+      ["class の単語が navigation", `<div class="global-navigation">${ul}</div>`, false],
+      ["role=navigation", `<div role="navigation">${ul}</div>`, false],
+      ["role=menu（ul 自身）", `<ul role="menu">${makeLis(10)}</ul>`, false],
+      ["menu だけの語（dropdown-menu）は除外しない", `<div class="dropdown-menu">${ul}</div>`, true],
+      ["menu のキャメルケース（sideMenuList）は除外しない", `<div class="sideMenuList">${ul}</div>`, true],
+      ["料理のメニュー（restaurant-menu）は除外しない", `<div class="restaurant-menu">${ul}</div>`, true],
+      ["aside は除外しない", `<aside>${ul}</aside>`, true],
+      ["通常のコンテンツ（product-list）", `<div class="product-list">${ul}</div>`, true],
+    ];
+
+    it.each(cases)("%s", (_label, html, expected) => {
+      root.innerHTML = html;
+      const found = new ListFinder([root]).findLists().length === 1;
+      expect(found).toBe(expected);
+    });
+
+    it("html/body のクラスに nav や menu があっても除外しない", () => {
+      document.documentElement.className = "nav-open";
+      document.body.className = "has-menu-nav";
+      try {
+        root.innerHTML = ul;
+        expect(new ListFinder([root]).findLists()).toHaveLength(1);
+      } finally {
+        document.documentElement.className = "";
+        document.body.className = "";
+      }
+    });
   });
 
   it("finds pseudo lists with 10 or more listitems", () => {

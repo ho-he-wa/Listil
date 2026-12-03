@@ -2,11 +2,26 @@ import { querySelectorAllWithDepth } from "@/Dom/querySelectorAllWithDepth";
 import { PseudoType } from "../domain/PseudoType";
 
 /**
+ * ID・クラス名を単語に分ける（区切り `-` `_` 空白、キャメルケース、大文字小文字を無視）
+ * 例: "main-nav" → ["main", "nav"], "sideMenuList" → ["side", "menu", "list"]
+ */
+function splitWords(name: string): string[] {
+  return name
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .split(/[\s\-_]+/)
+    .map((word) => word.toLowerCase())
+    .filter((word) => word.length > 0);
+}
+
+/**
  * リストの検索処理
  */
 export class ListFinder {
   private excludeSelector = "nav, footer, header, #nav, #footer, #header";
-  private excludeSuffixes = ["menu", "Menu", "nav", "Nav"];
+  /** ID・クラス名の単語にこれが含まれる祖先は対象外（menu だけの語は料理のメニュー等と区別できないため含めない） */
+  private excludeWords = ["nav", "navbar", "navigation", "gnav"];
+  /** role がこれの要素は対象外 */
+  private excludeRoles = ["navigation", "menu", "menubar"];
   private contentContainers: Element[];
 
   constructor(contentContainers: Element[]) {
@@ -63,20 +78,23 @@ export class ListFinder {
   }
 
   /**
-   * 対象外のサフィックスの祖先要素配下か
+   * 対象外の祖先（ID・クラス名の単語、または role）の配下か
+   * html / body は判定しない（ページ全体のクラスに nav が含まれるだけで全リストが対象外になるのを防ぐ）
    */
   private hasExcludedAncestor(el: Element): boolean {
     let current: Element | null = el;
-    while (current) {
-      const id = current.id || "";
-      const classList = Array.from(current.classList);
-
-      const matches = this.excludeSuffixes.some(
-        (suffix) =>
-          id.endsWith(suffix) || classList.some((cls) => cls.endsWith(suffix))
+    while (
+      current &&
+      current.tagName !== "BODY" &&
+      current.tagName !== "HTML"
+    ) {
+      const names = [current.id, ...Array.from(current.classList)];
+      const byName = names.some((name) =>
+        splitWords(name).some((word) => this.excludeWords.includes(word))
       );
+      const role = (current.getAttribute("role") ?? "").toLowerCase();
 
-      if (matches) return true;
+      if (byName || this.excludeRoles.includes(role)) return true;
 
       current = current.parentElement;
     }
