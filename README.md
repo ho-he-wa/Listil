@@ -36,6 +36,8 @@ npm run dev
 3. 「デベロッパーモード」を ON
 4. 「パッケージ化されていない拡張機能を読み込む」で `dist/` を選択
 
+テスターに zip で配る場合は `npm run package` で `release/` に zip を作ります。手順は [docs/test-distribution.md](docs/test-distribution.md) を参照してください。
+
 デバッグ用に Chrome for Testing を使う場合は、`.vscode/launch.json` の `Launch Chrome with Extension` を参照してください（`runtimeExecutable` は環境に合わせて変更）。
 
 ## 検証コマンド
