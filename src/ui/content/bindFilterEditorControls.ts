@@ -212,6 +212,7 @@ export function bindFilterEditorControls(
           useRegex: getSetting().useRegex,
         });
         syncInputDependents();
+        commitPatternInput();
         input.focus();
       },
       onCancel: () => {
