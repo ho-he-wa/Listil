@@ -19,7 +19,8 @@
     "dev": "concurrently \"npm run dev:content\" \"npm run dev:others\"",
     "dev:content": "vite build --watch --config vite.config.content.ts",
     "dev:others": "vite build --watch --config vite.config.ts",
-    "dev:browser": "node scripts/open-debug-browser.mjs"
+    "dev:browser": "node scripts/open-debug-browser.mjs",
+    "package": "node scripts/package-test-zip.mjs"
   },
   "keywords": [],
   "author": "",
