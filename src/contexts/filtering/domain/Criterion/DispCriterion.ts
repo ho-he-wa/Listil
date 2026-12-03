@@ -63,12 +63,30 @@ export class DispCriterion implements CriterionInterface {
         // 長さの昇順
         return a.text.length - b.text.length;
       });
+    const fieldRows = new Set<HTMLElement>();
     for (const item of matchedDescendants) {
+      const row = this.findFieldRow(item.el, element);
+      if (row) {
+        fieldRows.add(row);
+      }
+    }
+    for (const item of matchedDescendants) {
+      // 複数の欄を束ねるコンテナ（欄の行より外側や dl 全体）は、別欄の数字を拾うため評価しない
+      if (this.isMultiFieldContainer(item.el, fieldRows)) {
+        continue;
+      }
       Logger.debug("not td", item.text);
       if (this.matchValue(item.text)) {
         Logger.debug("matched:", item.text);
         // マーカーは値の要素に付ける（テーブルのセルと揃える）。値の要素がなければ一致した要素全体。
         return this.valueElementIn(item.el) ?? item.el;
+      }
+    }
+    // 子孫にヒントを含む要素がなければ、項目自身の直下テキストを評価する（例: <li>Cafe D Distance 1.0km</li>）
+    if (matchedDescendants.length === 0 && this.isEligibleText(element)) {
+      const selfText = element.textContent?.trim() ?? "";
+      if (this.hintMatch(selfText) && this.matchValue(selfText)) {
+        return element;
       }
     }
     // テーブル行は列経路で評価済みのため、親戚評価は行わない
@@ -79,6 +97,21 @@ export class DispCriterion implements CriterionInterface {
       element,
       matchedDescendants.map((item) => item.el)
     );
+  }
+
+  private isMultiFieldContainer(
+    el: HTMLElement,
+    fieldRows: Set<HTMLElement>
+  ): boolean {
+    if (el.tagName.toLowerCase() === "dl") {
+      return true;
+    }
+    for (const row of fieldRows) {
+      if (el !== row && el.contains(row)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /**
@@ -114,6 +147,10 @@ export class DispCriterion implements CriterionInterface {
     labels: HTMLElement[]
   ): HTMLElement | undefined {
     for (const label of labels) {
+      const ddMatch = this.findDefinitionValue(label, item);
+      if (ddMatch) {
+        return ddMatch;
+      }
       const row = this.findFieldRow(label, item);
       if (!row) {
         continue;
@@ -129,6 +166,34 @@ export class DispCriterion implements CriterionInterface {
           return el;
         }
       }
+    }
+    return undefined;
+  }
+
+  /** `<dt>` ラベルに対応する後続 `<dd>`（次の `<dt>` まで）から値に一致する要素を返す */
+  private findDefinitionValue(
+    label: HTMLElement,
+    item: HTMLElement
+  ): HTMLElement | undefined {
+    const dt = label.closest("dt");
+    if (!dt || !item.contains(dt)) {
+      return undefined;
+    }
+    let sibling = dt.nextElementSibling;
+    while (sibling) {
+      const tag = sibling.tagName.toLowerCase();
+      if (tag === "dt") {
+        break;
+      }
+      if (
+        tag === "dd" &&
+        sibling instanceof HTMLElement &&
+        this.isEligibleText(sibling) &&
+        this.matchValue(sibling.textContent?.trim() ?? "")
+      ) {
+        return sibling;
+      }
+      sibling = sibling.nextElementSibling;
     }
     return undefined;
   }
