@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <title>nested check</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 24px; }
+      ul, table { border: 1px solid #ccc; max-width: 640px; }
+      ul { padding: 8px 8px 8px 28px; }
+      td, th { padding: 4px 12px; text-align: left; vertical-align: top; }
+      section { margin-bottom: 32px; }
+      /* 確認用: 内側の要素の境界を示す */
+      ul.inner, table.inner-table { border: 1px dashed #64748b; margin: 4px 0; }
+    </style>
+  </head>
+  <body>
+    <h1>入れ子（リスト・テーブル）確認用</h1>
+    <section>
+      <h2>入れ子のリスト（外側 10 件。店 2 の内側は 10 件、店 5 の内側は 3 件）</h2>
+      <ul id="nest-list"></ul>
+    </section>
+    <section>
+      <h2>入れ子のテーブル（外側の Name 列に内側の table）</h2>
+      <table id="nest-table">
+        <thead><tr><th>Name</th><th>Distance</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+    <section>
+      <h2>対照: 入れ子なしのテーブル（外側テーブルと同じ Distance 値）</h2>
+      <table id="flat-table">
+        <thead><tr><th>Name</th><th>Distance</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+    <script>
+      // 内側に「限定」を含む項目: 店 2 の内側（10 件の中の 5 番目）と、店 5 の内側（3 件の中の 2 番目）
+      const outer = document.getElementById("nest-list");
+      for (let i = 1; i <= 10; i++) {
+        const count = i === 5 ? 3 : 10;
+        let inner = '<ul class="inner">';
+        for (let k = 1; k <= count; k++) {
+          const limited = (i === 2 && k === 5) || (i === 5 && k === 2);
+          const badge = limited ? "<span>限定</span> " : "";
+          inner += `<li>${badge}<span>Menu ${i}-${k}</span> <span>${k * 100}円</span></li>`;
+        }
+        inner += "</ul>";
+        const li = document.createElement("li");
+        li.innerHTML = `<span>Shop ${i}</span>${inner}`;
+        outer.appendChild(li);
+      }
+
+      // 外側テーブル: Name 列に 10 行の内側テーブルを入れる。Distance 列は 10 行
+      const distances = ["2.0km", "3.0km", "1.0km", "2.5km", "4.0km", "0.8km", "10km", "2.4km", "3.5km", "1.2km"];
+      const tbody = document.querySelector("#nest-table tbody");
+      for (let i = 1; i <= 10; i++) {
+        let innerRows = "";
+        for (let k = 1; k <= 10; k++) {
+          innerRows += `<tr><td>項目 ${k}</td><td>値 ${k}</td></tr>`;
+        }
+        const tr = document.createElement("tr");
+        tr.innerHTML =
+          `<td>Shop ${i}<table class="inner-table"><tbody>${innerRows}</tbody></table></td>` +
+          `<td>${distances[i - 1]}</td>`;
+        tbody.appendChild(tr);
+      }
+
+      const flatBody = document.querySelector("#flat-table tbody");
+      for (let i = 1; i <= 10; i++) {
+        flatBody.insertAdjacentHTML("beforeend", `<tr><td>Shop ${i}</td><td>${distances[i - 1]}</td></tr>`);
+      }
+    </script>
+  </body>
+</html>
