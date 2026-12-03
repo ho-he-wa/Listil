@@ -32,6 +32,64 @@ export class DispCriterion implements CriterionInterface {
     return !!this.findIn(element);
   }
 
+  /**
+   * ヒントピックのプレビュー用: 項目内でこのヒントに対応する要素（見出し＋値）を返す。
+   */
+  public findHintPreviewElements(element: HTMLElement): HTMLElement[] {
+    const matchedDescendants = this.collectMatchedDescendants(element);
+    if (matchedDescendants.length === 0) {
+      if (this.isEligibleText(element)) {
+        const selfText = element.textContent?.trim() ?? "";
+        if (this.hintMatch(selfText)) {
+          return [element];
+        }
+      }
+      return [];
+    }
+    const label = matchedDescendants[0].el;
+    const dt = label.closest("dt");
+    if (dt instanceof HTMLElement && element.contains(dt)) {
+      const result: HTMLElement[] = [dt];
+      let sibling = dt.nextElementSibling;
+      while (sibling) {
+        const tag = sibling.tagName.toLowerCase();
+        if (tag === "dt") {
+          break;
+        }
+        if (
+          tag === "dd" &&
+          sibling instanceof HTMLElement &&
+          this.isEligibleText(sibling)
+        ) {
+          result.push(sibling);
+        }
+        sibling = sibling.nextElementSibling;
+      }
+      return result;
+    }
+    const row = this.findFieldRow(label, element);
+    if (row) {
+      return [row];
+    }
+    return [label];
+  }
+
+  private collectMatchedDescendants(
+    element: HTMLElement
+  ): { text: string; el: HTMLElement }[] {
+    return Array.from(element.querySelectorAll("*"))
+      .filter((el) => el instanceof HTMLElement)
+      .filter((el) => el.style.display !== "none") // 非表示は除外
+      .filter((el) => !this.not_text_tags.includes(el.tagName.toLowerCase()))
+      .map((el) => ({
+        text: el.textContent?.trim() ?? "",
+        el,
+      }))
+      .filter((item) => item.text.length >= 1 && item.text.length <= 200) // テキストなしは除外。またパフォーマンスを考慮して一定サイズ以上のテキストも除外(数値抽出の納得感も落ちるため)
+      .filter((item) => this.hintMatch(item.text))
+      .sort((a, b) => a.text.length - b.text.length);
+  }
+
   public findIn(element: HTMLElement): HTMLElement | undefined {
     Logger.debug(`DispCriterion.findIn(...)`);
     if (element instanceof HTMLTableRowElement) {
@@ -46,23 +104,7 @@ export class DispCriterion implements CriterionInterface {
       // thに見つからない場合は後続のtr以外と同じ処理へ
     }
     // element配下でthis.hintが部分一致する要素を抽出。その親要素を評価する。
-    const matchedDescendants = Array.from(element.querySelectorAll("*"))
-      .filter((el) => el instanceof HTMLElement)
-      .filter((el) => el.style.display !== "none") // 非表示は除外
-      .filter((el) => !this.not_text_tags.includes(el.tagName.toLowerCase()))
-      .map((el) => {
-        // textContentのアクセス回数を減らすためテキストを保持
-        return {
-          text: el.textContent?.trim() ?? "",
-          el: el,
-        };
-      })
-      .filter((item) => item.text.length >= 1 && item.text.length <= 200) // テキストなしは除外。またパフォーマンスを考慮して一定サイズ以上のテキストも除外(数値抽出の納得感も落ちるため)
-      .filter((item) => this.hintMatch(item.text))
-      .sort((a, b) => {
-        // 長さの昇順
-        return a.text.length - b.text.length;
-      });
+    const matchedDescendants = this.collectMatchedDescendants(element);
     const fieldRows = new Set<HTMLElement>();
     for (const item of matchedDescendants) {
       const row = this.findFieldRow(item.el, element);

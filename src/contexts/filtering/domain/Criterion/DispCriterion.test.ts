@@ -3,6 +3,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { CriterionFactory } from "./CriterionFactory";
+import { DispCriterion } from "./DispCriterion";
 
 describe("DispCriterion の現行挙動（特性テスト）", () => {
   const factory = new CriterionFactory();
@@ -151,6 +152,84 @@ describe("DispCriterion の現行挙動（特性テスト）", () => {
       const spans = root.querySelectorAll<HTMLElement>(".field > span");
       const c = factory.create("*~状態 = 販売中");
       expect(c.findIn(root)).toBe(spans[2]);
+    });
+  });
+
+  describe("findHintPreviewElements（ヒントピックのプレビュー対象）", () => {
+    it("li の span にラベルと値が同居していれば、その span を返す", () => {
+      const host = document.createElement("ul");
+      host.innerHTML = `<li><span>Cafe A</span> <span>Distance 2.0km</span></li>`;
+      const li = host.querySelector("li") as HTMLElement;
+      const c = DispCriterion.fromAtom("distance", "*=", "");
+      expect(c.findHintPreviewElements(li)).toEqual([
+        li.querySelectorAll("span")[1],
+      ]);
+    });
+
+    it("li 直下テキストのみ（子要素なし）なら li 自身を返す", () => {
+      const host = document.createElement("ul");
+      host.innerHTML = `<li>Cafe D Distance 1.0km</li>`;
+      const li = host.querySelector("li") as HTMLElement;
+      const c = DispCriterion.fromAtom("distance", "*=", "");
+      expect(c.findHintPreviewElements(li)).toEqual([li]);
+    });
+
+    it("カード型では、ヒントに一致する欄の行（.field: 見出し＋値）を返す", () => {
+      const host = document.createElement("ul");
+      host.innerHTML = `
+        <li class="card">
+          <div class="card-body">
+            <div class="field"><span class="field-label">職種</span><span class="field-val">旅館</span></div>
+            <div class="field"><span class="field-label">求人数</span><span class="field-val">3名</span></div>
+          </div>
+        </li>
+      `;
+      const li = host.querySelector("li") as HTMLElement;
+      const c = DispCriterion.fromAtom("求人数", "*=", "");
+      expect(c.findHintPreviewElements(li)).toEqual([
+        li.querySelectorAll(".field")[1],
+      ]);
+    });
+
+    it("div の組（.pair）では、ヒントに一致する .pair（キー＋値）を返す", () => {
+      const host = document.createElement("ul");
+      host.innerHTML = `
+        <li>
+          <div class="pair"><div class="key">name</div><div class="val">Shop 1</div></div>
+          <div class="pair"><div class="key">distance</div><div class="val">2.0km</div></div>
+        </li>
+      `;
+      const li = host.querySelector("li") as HTMLElement;
+      const c = DispCriterion.fromAtom("distance", "*=", "");
+      expect(c.findHintPreviewElements(li)).toEqual([
+        li.querySelectorAll(".pair")[1],
+      ]);
+    });
+
+    it("dl では、ヒントに一致する dt と次の dt までの dd を返す", () => {
+      const host = document.createElement("ul");
+      host.innerHTML = `
+        <li>
+          <dl>
+            <dt>name</dt><dd>Shop 1</dd>
+            <dt>distance</dt><dd>2.0km</dd>
+          </dl>
+        </li>
+      `;
+      const li = host.querySelector("li") as HTMLElement;
+      const c = DispCriterion.fromAtom("distance", "*=", "");
+      expect(c.findHintPreviewElements(li)).toEqual([
+        li.querySelectorAll("dt")[1],
+        li.querySelectorAll("dd")[1],
+      ]);
+    });
+
+    it("ヒントに一致しない項目では空配列を返す", () => {
+      const host = document.createElement("ul");
+      host.innerHTML = `<li><span>Cafe J</span> <span>No match here</span></li>`;
+      const li = host.querySelector("li") as HTMLElement;
+      const c = DispCriterion.fromAtom("distance", "*=", "");
+      expect(c.findHintPreviewElements(li)).toEqual([]);
     });
   });
 });

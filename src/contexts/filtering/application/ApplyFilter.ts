@@ -244,7 +244,7 @@ export class ListFilter {
   /**
    * リスト項目を抽出する
    */
-  private static findListItems(list: HTMLElement) {
+  public static findListItems(list: HTMLElement) {
     let items: HTMLElement[];
     if (list.matches(`[data-pseudotype="${PseudoType.list}"]`)) {
       items = querySelectorAllWithDepth(

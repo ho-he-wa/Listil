@@ -1,3 +1,5 @@
+import { ListFilter } from "@/contexts/filtering/application/ApplyFilter";
+import { DispCriterion } from "@/contexts/filtering/domain/Criterion/DispCriterion";
 import { hintTextAtPoint as defaultResolveHint } from "./expandWordAtPoint";
 import {
   cellRanges,
@@ -160,21 +162,49 @@ export function startCriterionHintPick(options: {
     options.onCancel?.();
   };
 
-  // ホバー中に、クリックすると取り込まれる範囲を色付けする
+  let lastPreviewHint: string | null = null;
+
+  // ホバー中に、クリックすると取り込まれる範囲（全項目の該当要素）を色付けする
   const onMouseMove = (e: MouseEvent) => {
     if (!armed || finished) {
       return;
     }
     if (eventTouchesListilChrome(e.target)) {
+      lastPreviewHint = null;
       clearHintPreview();
       return;
     }
     const tableCol = resolveTableColumnFromTarget(e.target, targetList);
     if (tableCol) {
+      lastPreviewHint = null;
       showHintPreview(cellRanges(tableCol.cells));
-    } else {
-      clearHintPreview();
+      return;
     }
+    if (
+      !targetList ||
+      !(e.target instanceof Node) ||
+      !targetList.contains(e.target)
+    ) {
+      lastPreviewHint = null;
+      clearHintPreview();
+      return;
+    }
+    const hint = resolveHint(e.clientX, e.clientY)?.trim() ?? "";
+    if (!hint) {
+      lastPreviewHint = null;
+      clearHintPreview();
+      return;
+    }
+    if (hint === lastPreviewHint) {
+      return;
+    }
+    lastPreviewHint = hint;
+    const criterion = DispCriterion.fromAtom(hint, "*=", "");
+    const items = ListFilter.findListItems(targetList);
+    const elements = items.flatMap((item) =>
+      criterion.findHintPreviewElements(item)
+    );
+    showHintPreview(cellRanges(elements));
   };
 
   const onMouseUp = (e: MouseEvent) => {

@@ -178,6 +178,45 @@ export function hintTextAtPoint(
 }
 
 /**
+ * `*~` ヒントのプレビュー用: hintTextAtPoint と同じ規則で、ヒントになる範囲を Range で返す。
+ */
+export function hintRangeAtPoint(
+  clientX: number,
+  clientY: number,
+  doc: Document = document
+): Range | null {
+  const caret = caretRangeFromPoint(doc, clientX, clientY);
+  if (!caret) {
+    return null;
+  }
+  const node = caret.startContainer;
+  if (node.nodeType !== Node.TEXT_NODE) {
+    return null;
+  }
+  const parent = node.parentElement;
+  if (parent && !BLOCK_TAGS.has(parent.tagName.toLowerCase())) {
+    const whole = parent.textContent?.trim() ?? "";
+    if (whole !== "" && whole.length <= HINT_TEXT_MAX_LENGTH) {
+      const range = doc.createRange();
+      range.selectNodeContents(parent);
+      return range;
+    }
+  }
+  const expanded = expandWordInText(
+    node.textContent ?? "",
+    caret.startOffset,
+    () => null
+  );
+  if (!expanded) {
+    return null;
+  }
+  const range = doc.createRange();
+  range.setStart(node, expanded.start);
+  range.setEnd(node, expanded.end);
+  return range;
+}
+
+/**
  * 画面座標のクリック位置から語を取り、可能なら Selection も合わせる。
  */
 export function expandWordAtPoint(

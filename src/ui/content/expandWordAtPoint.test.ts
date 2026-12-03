@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
   expandWordInText,
+  hintRangeAtPoint,
   hintTextAtPoint,
   isWordChar,
 } from "./expandWordAtPoint";
@@ -92,5 +93,30 @@ describe("expandWordInText", () => {
   it("handles offset at end of text", () => {
     const got = expandWordInText("foo", 3, () => null);
     expect(got).toEqual({ start: 0, end: 3, text: "foo" });
+  });
+});
+
+describe("hintRangeAtPoint", () => {
+  it("returns the whole inline element range, matching hintTextAtPoint", () => {
+    document.body.innerHTML =
+      "<div><span>事業所名</span> <span>青葉商事</span></div>";
+    const text = document.querySelector("span")!.firstChild!;
+    withCaretAt(text, 1);
+    const range = hintRangeAtPoint(0, 0);
+    expect(range?.toString()).toBe("事業所名");
+    expect(range?.toString()).toBe(hintTextAtPoint(0, 0));
+  });
+
+  it("returns the character run range for a block parent", () => {
+    document.body.innerHTML = "<ul><li>Cafe D Distance 1.0km</li></ul>";
+    const text = document.querySelector("li")!.firstChild!;
+    withCaretAt(text, 8);
+    const range = hintRangeAtPoint(0, 0);
+    expect(range?.toString()).toBe("Distance");
+    expect(range?.toString()).toBe(hintTextAtPoint(0, 0));
+  });
+
+  it("returns null without a caret", () => {
+    expect(hintRangeAtPoint(0, 0)).toBeNull();
   });
 });
