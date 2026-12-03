@@ -155,13 +155,16 @@ async function readHits(page, c) {
   })()`);
 }
 
-async function runCase(c) {
+async function runCase(c, pauseMs) {
   const page = await openPage(FIXTURE_URL);
   try {
     await sleep(2500);
     await ensureDockInput(page, c.list);
     await typeCondition(page, c.keyword);
     const rows = await readHits(page, c);
+    if (pauseMs > 0) {
+      await sleep(pauseMs);
+    }
 
     const got = rows
       .map((r, i) => (r.hit ? i + 1 : null))
@@ -181,6 +184,8 @@ async function runCase(c) {
 
 async function main() {
   const noReload = process.argv.includes("--no-reload");
+  const pauseArg = process.argv.find((a) => a.startsWith("--pause="));
+  const pauseMs = pauseArg ? Number(pauseArg.slice("--pause=".length)) || 0 : 0;
   if (!fs.existsSync(path.join(root, "dist", "manifest.json"))) {
     console.error("dist/manifest.json がない。先に npm run build:all");
     process.exit(2);
@@ -201,7 +206,7 @@ async function main() {
   try {
     for (const c of CASES) {
       const label = c.known ? "既知の不具合（失敗のまま残す）" : "回帰";
-      const r = await runCase(c);
+      const r = await runCase(c, pauseMs);
       if (!r.ok) failed += 1;
       const status = r.ok ? "PASS" : "FAIL";
       console.log(`[${status}] ${c.name}  [${label}]`);

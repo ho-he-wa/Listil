@@ -20,6 +20,17 @@
       .tag { font-size: 11px; padding: 1px 6px; border: 1px solid #999; }
       .pair { display: flex; gap: 8px; }
       .key { color: #555; min-width: 64px; }
+      /* 確認用: 要素の境界を薄い枠線で示す */
+      #list-plain > li,
+      #list-yaml-div > li,
+      #list-yaml-dl > li { outline: 1px dotted #94a3b8; margin: 3px 0; }
+      #list-plain span,
+      #list-table td,
+      #list-table th,
+      #list-cards .field-val,
+      #list-yaml-div .pair > div,
+      #list-yaml-dl dt,
+      #list-yaml-dl dd { outline: 1px dashed #64748b; }
     </style>
   </head>
   <body>
