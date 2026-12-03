@@ -1,0 +1,197 @@
+﻿<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <title>criterion check</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 24px; }
+      ul, table { border: 1px solid #ccc; max-width: 560px; }
+      ul { padding: 8px 8px 8px 28px; }
+      td, th { padding: 4px 12px; text-align: left; }
+      section { margin-bottom: 32px; }
+      .card-list { list-style: none; padding: 0; border: none; max-width: 680px; display: flex; flex-direction: column; gap: 10px; }
+      .card { border: 1px solid #999; border-radius: 4px; overflow: hidden; background: #fff; font-size: 13px; }
+      .card-head { background: #6b7280; color: #fff; padding: 4px 10px; display: flex; justify-content: space-between; font-size: 12px; }
+      .card-body { padding: 8px 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; }
+      .field { display: flex; align-items: baseline; gap: 6px; }
+      .field-label { flex: 0 0 64px; text-align: center; font-size: 11px; padding: 1px 4px; border: 1px solid #999; background: #f3f4f6; color: #222; }
+      .field-val { flex: 1; }
+      .card-tags { padding: 6px 10px; border-top: 1px solid #e5e7eb; display: flex; flex-wrap: wrap; gap: 4px; }
+      .tag { font-size: 11px; padding: 1px 6px; border: 1px solid #999; }
+      .pair { display: flex; gap: 8px; }
+      .key { color: #555; min-width: 64px; }
+    </style>
+  </head>
+  <body>
+    <h1>特殊検索（*~）確認用</h1>
+    <section>
+      <h2>非テーブル（li）</h2>
+      <ul id="list-plain">
+        <li><span>Cafe A</span> <span>Distance 2.0km</span></li>
+        <li><span>Cafe B</span> <span>Distance 3.0km</span></li>
+        <li><span>Cafe C</span> <span>Distance 1.0km</span></li>
+        <li>Cafe D Distance 1.0km</li>
+        <li><span>Cafe E</span> <span>Distance 2.5km</span></li>
+        <li><span>Cafe F</span> <span>Distance 4.0km</span></li>
+        <li><span>Cafe G</span> <span>Distance 500m</span></li>
+        <li><span>Cafe H</span> <span>Distance 10km</span></li>
+        <li><span>Cafe I</span> <span>Distance 2.4km</span> <span>Price 3000円</span></li>
+        <li><span>Cafe J</span> <span>No distance here</span></li>
+      </ul>
+    </section>
+    <section>
+      <h2>テーブル</h2>
+      <table id="list-table">
+        <thead>
+          <tr><th>Name</th><th>Distance</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Shop A</td><td>2.0km</td></tr>
+          <tr><td>Shop B</td><td>3.0km</td></tr>
+          <tr><td>Shop C</td><td>1.0km</td></tr>
+          <tr><td>Shop D</td><td>2.5km</td></tr>
+          <tr><td>Shop E</td><td>4.0km</td></tr>
+          <tr><td>Shop F</td><td>0.8km</td></tr>
+          <tr><td>Shop G</td><td>10km</td></tr>
+          <tr><td>Shop H</td><td>2.4km</td></tr>
+          <tr><td>Shop I</td><td>3.5km</td></tr>
+          <tr><td>Shop J</td><td>1.2km</td></tr>
+        </tbody>
+      </table>
+    </section>
+    <section>
+      <h2>非テーブル（カード型リスト）</h2>
+      <ul id="list-cards" class="card-list">
+        <li class="card">
+          <div class="card-head"><span>パート</span><span>宮城県川崎町</span></div>
+          <div class="card-body">
+            <div class="field"><span class="field-label">職種</span><span class="field-val">旅館調理補助</span></div>
+            <div class="field"><span class="field-label">賃金</span><span class="field-val">1,300円</span></div>
+            <div class="field"><span class="field-label">事業所名</span><span class="field-val">株式会社 坊源</span></div>
+            <div class="field"><span class="field-label">求人数</span><span class="field-val">1名</span></div>
+          </div>
+          <div class="card-tags"><span class="tag">経験不問</span><span class="tag">学歴不問</span><span class="tag">転勤なし</span></div>
+        </li>
+        <li class="card">
+          <div class="card-head"><span>正社員</span><span>宮城県川崎町</span></div>
+          <div class="card-body">
+            <div class="field"><span class="field-label">職種</span><span class="field-val">旅館調理補助</span></div>
+            <div class="field"><span class="field-label">賃金</span><span class="field-val">220,000円</span></div>
+            <div class="field"><span class="field-label">事業所名</span><span class="field-val">株式会社 坊源</span></div>
+            <div class="field"><span class="field-label">求人数</span><span class="field-val">2名</span></div>
+          </div>
+          <div class="card-tags"><span class="tag">経験不問</span><span class="tag">マイカー通勤可</span></div>
+        </li>
+        <li class="card">
+          <div class="card-head"><span>パート</span><span>宮城県仙台市</span></div>
+          <div class="card-body">
+            <div class="field"><span class="field-label">職種</span><span class="field-val">一般事務</span></div>
+            <div class="field"><span class="field-label">賃金</span><span class="field-val">1,150円</span></div>
+            <div class="field"><span class="field-label">事業所名</span><span class="field-val">青葉商事</span></div>
+            <div class="field"><span class="field-label">求人数</span><span class="field-val">1名</span></div>
+          </div>
+          <div class="card-tags"><span class="tag">時間外労働なし</span><span class="tag">転勤なし</span></div>
+        </li>
+        <li class="card">
+          <div class="card-head"><span>正社員</span><span>宮城県仙台市</span></div>
+          <div class="card-body">
+            <div class="field"><span class="field-label">職種</span><span class="field-val">営業</span></div>
+            <div class="field"><span class="field-label">賃金</span><span class="field-val">260,000円</span></div>
+            <div class="field"><span class="field-label">事業所名</span><span class="field-val">青葉商事</span></div>
+            <div class="field"><span class="field-label">求人数</span><span class="field-val">3名</span></div>
+          </div>
+          <div class="card-tags"><span class="tag">学歴不問</span><span class="tag">年齢不問</span></div>
+        </li>
+        <li class="card">
+          <div class="card-head"><span>パート</span><span>宮城県名取市</span></div>
+          <div class="card-body">
+            <div class="field"><span class="field-label">職種</span><span class="field-val">倉庫軽作業</span></div>
+            <div class="field"><span class="field-label">賃金</span><span class="field-val">1,200円</span></div>
+            <div class="field"><span class="field-label">事業所名</span><span class="field-val">名取物流</span></div>
+            <div class="field"><span class="field-label">求人数</span><span class="field-val">5名</span></div>
+          </div>
+          <div class="card-tags"><span class="tag">経験不問</span><span class="tag">資格不問</span></div>
+        </li>
+        <li class="card">
+          <div class="card-head"><span>正社員</span><span>宮城県名取市</span></div>
+          <div class="card-body">
+            <div class="field"><span class="field-label">職種</span><span class="field-val">配送ドライバー</span></div>
+            <div class="field"><span class="field-label">賃金</span><span class="field-val">280,000円</span></div>
+            <div class="field"><span class="field-label">事業所名</span><span class="field-val">名取物流</span></div>
+            <div class="field"><span class="field-label">求人数</span><span class="field-val">2名</span></div>
+          </div>
+          <div class="card-tags"><span class="tag">マイカー通勤可</span><span class="tag">転勤なし</span></div>
+        </li>
+        <li class="card">
+          <div class="card-head"><span>パート</span><span>宮城県石巻市</span></div>
+          <div class="card-body">
+            <div class="field"><span class="field-label">職種</span><span class="field-val">販売スタッフ</span></div>
+            <div class="field"><span class="field-label">賃金</span><span class="field-val">1,050円</span></div>
+            <div class="field"><span class="field-label">事業所名</span><span class="field-val">海風マート</span></div>
+            <div class="field"><span class="field-label">求人数</span><span class="field-val">4名</span></div>
+          </div>
+          <div class="card-tags"><span class="tag">経験不問</span><span class="tag">時間外労働なし</span></div>
+        </li>
+        <li class="card">
+          <div class="card-head"><span>正社員</span><span>宮城県石巻市</span></div>
+          <div class="card-body">
+            <div class="field"><span class="field-label">職種</span><span class="field-val">店長候補</span></div>
+            <div class="field"><span class="field-label">賃金</span><span class="field-val">240,000円</span></div>
+            <div class="field"><span class="field-label">事業所名</span><span class="field-val">海風マート</span></div>
+            <div class="field"><span class="field-label">求人数</span><span class="field-val">1名</span></div>
+          </div>
+          <div class="card-tags"><span class="tag">学歴不問</span><span class="tag">マイカー通勤可</span></div>
+        </li>
+        <li class="card">
+          <div class="card-head"><span>パート</span><span>宮城県大崎市</span></div>
+          <div class="card-body">
+            <div class="field"><span class="field-label">職種</span><span class="field-val">清掃スタッフ</span></div>
+            <div class="field"><span class="field-label">賃金</span><span class="field-val">1,100円</span></div>
+            <div class="field"><span class="field-label">事業所名</span><span class="field-val">大崎ビル管理</span></div>
+            <div class="field"><span class="field-label">求人数</span><span class="field-val">2名</span></div>
+          </div>
+          <div class="card-tags"><span class="tag">年齢不問</span><span class="tag">転勤なし</span></div>
+        </li>
+        <li class="card">
+          <div class="card-head"><span>正社員</span><span>宮城県大崎市</span></div>
+          <div class="card-body">
+            <div class="field"><span class="field-label">職種</span><span class="field-val">設備管理</span></div>
+            <div class="field"><span class="field-label">賃金</span><span class="field-val">250,000円</span></div>
+            <div class="field"><span class="field-label">事業所名</span><span class="field-val">大崎ビル管理</span></div>
+            <div class="field"><span class="field-label">求人数</span><span class="field-val">1名</span></div>
+          </div>
+          <div class="card-tags"><span class="tag">資格不問</span><span class="tag">転勤なし</span></div>
+        </li>
+      </ul>
+    </section>
+    <section>
+      <h2>非テーブル（キーと値を div の組にした形）</h2>
+      <ul id="list-yaml-div">
+        <li><div class="pair"><div class="key">name</div><div class="val">Shop 1</div></div><div class="pair"><div class="key">distance</div><div class="val">2.0km</div></div></li>
+        <li><div class="pair"><div class="key">name</div><div class="val">Shop 2</div></div><div class="pair"><div class="key">distance</div><div class="val">3.0km</div></div></li>
+        <li><div class="pair"><div class="key">name</div><div class="val">Shop 3</div></div><div class="pair"><div class="key">distance</div><div class="val">1.0km</div></div></li>
+        <li><div class="pair"><div class="key">name</div><div class="val">Shop 4</div></div><div class="pair"><div class="key">distance</div><div class="val">2.5km</div></div></li>
+        <li><div class="pair"><div class="key">name</div><div class="val">Shop 5</div></div><div class="pair"><div class="key">distance</div><div class="val">4.0km</div></div></li>
+        <li><div class="pair"><div class="key">name</div><div class="val">Shop 6</div></div><div class="pair"><div class="key">distance</div><div class="val">0.8km</div></div></li>
+        <li><div class="pair"><div class="key">name</div><div class="val">Shop 7</div></div><div class="pair"><div class="key">distance</div><div class="val">2.5km</div></div></li>
+        <li><div class="pair"><div class="key">name</div><div class="val">Shop 8</div></div><div class="pair"><div class="key">distance</div><div class="val">10km</div></div></li>
+        <li><div class="pair"><div class="key">name</div><div class="val">Shop 9</div></div><div class="pair"><div class="key">distance</div><div class="val">2.4km</div></div></li>
+        <li><div class="pair"><div class="key">name</div><div class="val">Shop 10</div></div><div class="pair"><div class="key">distance</div><div class="val">1.2km</div></div></li>
+      </ul>
+    </section>
+    <section>
+      <h2>非テーブル（dl の dt / dd を直接並べた形）</h2>
+      <ul id="list-yaml-dl">
+        <li><dl><dt>name</dt><dd>Shop 1</dd><dt>distance</dt><dd>2.0km</dd></dl></li>
+        <li><dl><dt>name</dt><dd>Shop 2</dd><dt>distance</dt><dd>3.0km</dd></dl></li>
+        <li><dl><dt>name</dt><dd>Shop 3</dd><dt>distance</dt><dd>1.0km</dd></dl></li>
+        <li><dl><dt>name</dt><dd>Shop 4</dd><dt>distance</dt><dd>2.5km</dd></dl></li>
+        <li><dl><dt>name</dt><dd>Shop 5</dd><dt>distance</dt><dd>4.0km</dd></dl></li>
+        <li><dl><dt>name</dt><dd>Shop 6</dd><dt>distance</dt><dd>0.8km</dd></dl></li>
+        <li><dl><dt>name</dt><dd>Shop 7</dd><dt>distance</dt><dd>2.5km</dd></dl></li>
+        <li><dl><dt>name</dt><dd>Shop 8</dd><dt>distance</dt><dd>10km</dd></dl></li>
+        <li><dl><dt>name</dt><dd>Shop 9</dd><dt>distance</dt><dd>2.4km</dd></dl></li>
+        <li><dl><dt>name</dt><dd>Shop 10</dd><dt>distance</dt><dd>1.2km</dd></dl></li>
+      </ul>
+    </section>  </body>
+</html>
