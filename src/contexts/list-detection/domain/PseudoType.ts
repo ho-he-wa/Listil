@@ -97,6 +97,33 @@ export function addPseudoType(root: Element = document.body): void {
       })
       .show();
   });
+  // role="feed" の直下の記事（article / role="article"）を項目とする。深い階層の記事（コメント等）は対象外
+  const feeds = Array.from(root.querySelectorAll<HTMLElement>('[role="feed"]'));
+  for (const feed of feeds) {
+    if (feed.dataset.pseudotype === PseudoType.list) {
+      continue;
+    }
+    const visibleChildren = Array.from(feed.children)
+      .filter((el): el is HTMLElement => el instanceof HTMLElement)
+      .filter((el) => !isDisplayNone(el));
+    const articles = visibleChildren.filter(
+      (el) =>
+        el.tagName.toLowerCase() === "article" ||
+        el.getAttribute("role") === "article"
+    );
+    if (articles.length < 5 || articles.length / visibleChildren.length < 0.5) {
+      continue;
+    }
+    redrawOf(feed)
+      .edit((element) => {
+        element.dataset.pseudotype = PseudoType.list;
+        for (const article of articles) {
+          article.dataset.pseudotype = PseudoType.listitem;
+        }
+      })
+      .show();
+  }
+
   // role="listitem" を持つ要素群で評価（div/p に限定せず、ネイティブの ul/ol/table 以外は対象にする）
   const nativeListTags = new Set(["ul", "ol", "table", "tbody", "thead", "tfoot"]);
   const nativeItemTags = new Set(["li", "tr"]);

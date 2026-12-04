@@ -146,7 +146,47 @@ describe("addPseudoType", () => {
     ).toBe(5);
   });
 
+  it("role=feed の直下の記事を項目にし、深い階層の記事は対象外にする", () => {
+    const feed = document.createElement("div");
+    feed.setAttribute("role", "feed");
+    for (let i = 0; i < 6; i++) {
+      const article = document.createElement("article");
+      const comment = document.createElement("article");
+      comment.textContent = `Comment ${i}`;
+      article.textContent = `Post ${i}`;
+      article.appendChild(comment);
+      feed.appendChild(article);
+    }
+    document.body.appendChild(feed);
+
+    addPseudoType(document.body);
+
+    expect(feed.dataset.pseudotype).toBe(PseudoType.list);
+    const marked = feed.querySelectorAll(
+      `[data-pseudotype="${PseudoType.listitem}"]`
+    );
+    expect(marked.length).toBe(6);
+    const nested = feed.querySelector<HTMLElement>("article article");
+    expect(nested?.dataset.pseudotype).toBeUndefined();
+  });
+
+  it("role=feed の記事が 5 件未満なら実質リストにしない", () => {
+    const feed = document.createElement("div");
+    feed.setAttribute("role", "feed");
+    for (let i = 0; i < 4; i++) {
+      const article = document.createElement("article");
+      article.textContent = `Post ${i}`;
+      feed.appendChild(article);
+    }
+    document.body.appendChild(feed);
+
+    addPseudoType(document.body);
+
+    expect(feed.dataset.pseudotype).toBeUndefined();
+  });
+
   it('ネイティブの ul > li[role="listitem"] には pseudotype を重複付与しない', () => {
+
     const ul = document.createElement("ul");
     for (let i = 0; i < 6; i++) {
       const li = document.createElement("li");
