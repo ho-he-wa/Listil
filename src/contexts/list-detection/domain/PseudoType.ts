@@ -51,32 +51,49 @@ export function addPseudoType(root: Element = document.body): void {
     "optgroup",
     "datalist",
   ];
-  const chiExclude = [...comExclud, "tr", "td", "th", "li", "option"];
+  const chiExclude = [
+    ...comExclud,
+    "tr",
+    "td",
+    "th",
+    "li",
+    "option",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "hr",
+  ];
+  const nonItemTags = new Set(["h1", "h2", "h3", "h4", "h5", "h6", "hr"]);
   const elementsWithManyChildren = getElementsByChildCount(root, 20, {
     parExclude: parExclude,
     chiExclude: chiExclude,
     chiFilter: (el) => !isComputedInvisible(el),
   });
   elementsWithManyChildren.forEach((elementWithManyChildren) => {
+    const visibleChildren = Array.from(elementWithManyChildren.children)
+      .filter((el): el is HTMLElement => el instanceof HTMLElement)
+      // サマリでは非表示を無視する。非表示要素が多いとその非表示要素のタグとクラスがリスト要素の条件となってしまうため
+      .filter((el) => !isDisplayNone(el));
+    const elementsSummary = new HtmlElementSummary(visibleChildren);
+    const items = elementsSummary
+      .maybeListItems()
+      .filter((el) => !nonItemTags.has(el.tagName.toLowerCase()));
+    // 同種の項目が一定数以上かつ過半数を占める場合だけ実質リストとみなす
+    if (items.length < 10 || items.length / visibleChildren.length < 0.5) {
+      return;
+    }
+    const itemSet = new Set(items);
     redrawOf(elementWithManyChildren)
       .edit((element) => {
-        const elementsSummary = new HtmlElementSummary(
-          Array.from(element.children)
-            .filter((el) => el instanceof HTMLElement)
-            // サマリでは非表示を無視する。非表示要素が多いとその非表示要素のタグとクラスがリスト要素の条件となってしまうため
-            .filter((el) => !isDisplayNone(el))
-        );
         element.dataset.pseudotype = PseudoType.list;
-        Array.from(element.children).map((child) => {
-          if (!(child instanceof HTMLElement)) {
-            return;
+        for (const child of visibleChildren) {
+          if (itemSet.has(child)) {
+            child.dataset.pseudotype = PseudoType.listitem;
           }
-          // なるべくリスト要素ではない要素を除外する
-          if (!elementsSummary.maybeListItems().includes(child)) {
-            return;
-          }
-          child.dataset.pseudotype = PseudoType.listitem;
-        });
+        }
       })
       .show();
   });

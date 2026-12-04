@@ -85,4 +85,45 @@ describe("addPseudoType", () => {
     expect(ul.dataset.pseudotype).toBeUndefined();
     expect(select.dataset.pseudotype).toBeUndefined();
   });
+
+  it("マークダウン記事のように見出しと本文が混在するコンテナは実質リストにしない", () => {
+    const article = document.createElement("article");
+    for (let i = 0; i < 12; i++) {
+      const h2 = document.createElement("h2");
+      h2.textContent = `Section ${i}`;
+      const p = document.createElement("p");
+      p.textContent = `Body ${i}`;
+      const pre = document.createElement("pre");
+      pre.textContent = `code ${i}`;
+      article.append(h2, p, pre);
+    }
+    document.body.appendChild(article);
+
+    addPseudoType(document.body);
+
+    expect(article.dataset.pseudotype).toBeUndefined();
+  });
+
+  it("見出しが混ざっていても同種 div が過半数を占めるタイムライン構造は実質リストにする", () => {
+    const feed = document.createElement("div");
+    const h2 = document.createElement("h2");
+    h2.textContent = "Timeline";
+    feed.appendChild(h2);
+    for (let i = 0; i < 20; i++) {
+      const post = document.createElement("div");
+      post.className = "post";
+      post.textContent = `Post ${i}`;
+      feed.appendChild(post);
+    }
+    document.body.appendChild(feed);
+
+    addPseudoType(document.body);
+
+    expect(feed.dataset.pseudotype).toBe(PseudoType.list);
+    expect(h2.dataset.pseudotype).toBeUndefined();
+    const marked = feed.querySelectorAll(
+      `[data-pseudotype="${PseudoType.listitem}"]`
+    );
+    expect(marked.length).toBe(20);
+  });
 });
