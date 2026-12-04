@@ -200,6 +200,26 @@ describe("resolveTableColumnFromTarget", () => {
     t.remove();
   });
 
+  it("thead の td 見出しより、本文の行見出し th（scope=row）で列をずらさない", () => {
+    const t = document.createElement("table");
+    t.innerHTML =
+      '<thead><tr><td>項目</td><td>値</td></tr></thead><tbody><tr><th scope="row">A</th><td>100</td></tr></tbody>';
+    document.body.append(t);
+    const valueTd = t.querySelectorAll("tbody td")[0];
+    expect(resolveTableColumnFromTarget(valueTd, t)?.headerText).toBe("値");
+    t.remove();
+  });
+
+  it("thead の列見出し th があれば、行見出し th の列でも列位置を合わせる", () => {
+    const t = document.createElement("table");
+    t.innerHTML =
+      '<thead><tr><th></th><th>価格</th></tr></thead><tbody><tr><th scope="row">A</th><td>100</td></tr></tbody>';
+    document.body.append(t);
+    const valueTd = t.querySelectorAll("tbody td")[0];
+    expect(resolveTableColumnFromTarget(valueTd, t)?.headerText).toBe("価格");
+    t.remove();
+  });
+
   it("thead がない表は、先頭 tr に列見出し th があるときだけ見出しにする", () => {
     const withTh = document.createElement("table");
     withTh.innerHTML =

@@ -1,27 +1,28 @@
 /**
- * テーブル行（tr）から直下セル（th / td）を抽出し、入れ子テーブルのセルと混同せずに列位置を解決するヘルパー。
+ * テーブル行（tr）の直下セルを扱うヘルパー。入れ子テーブルのセルは含めない。
+ * 列位置は th / td を区別せず、直下セルの並び順で数える（行見出しの th があっても列がずれない）。
  */
 
-export function getDirectCells(
-  row: Element,
-  tagName: "TH" | "TD"
-): HTMLTableCellElement[] {
+/** 直下の th / td を並び順に返す。 */
+export function getDirectCells(row: Element): HTMLTableCellElement[] {
   return Array.from(row.children).filter(
-    (el): el is HTMLTableCellElement => el.tagName === tagName
+    (el): el is HTMLTableCellElement =>
+      el.tagName === "TH" || el.tagName === "TD"
   );
 }
 
 /** 行見出し（scope="row"）以外の th を直下に持つか。列見出し行の判定に使う。 */
 function hasColumnHeaderCell(row: Element): boolean {
-  return getDirectCells(row, "TH").some(
-    (th) => th.getAttribute("scope")?.toLowerCase() !== "row"
+  return Array.from(row.children).some(
+    (el) =>
+      el.tagName === "TH" && el.getAttribute("scope")?.toLowerCase() !== "row"
   );
 }
 
 /**
  * テーブルの見出し行を返す。優先順位は次のとおり。
  * 1. thead の tr のうち、列見出しの th を含む最初の行
- * 2. thead の tr のうち、td を含む最初の行（1 がない場合。td の見出し）
+ * 2. thead の tr のうち、セルを含む最初の行（1 がない場合。td の見出し）
  * 3. thead がない表の先頭 tr（列見出しの th を含む場合のみ）
  * いずれにも当てはまらなければ null。
  */
@@ -35,32 +36,14 @@ export function findTableHeaderRow(
   if (columnHeaderRow) {
     return columnHeaderRow;
   }
-  const tdHeaderRow = theadRows.find(
-    (row) => getDirectCells(row, "TD").length > 0
-  );
-  if (tdHeaderRow) {
-    return tdHeaderRow;
+  const cellHeaderRow = theadRows.find((row) => getDirectCells(row).length > 0);
+  if (cellHeaderRow) {
+    return cellHeaderRow;
   }
   const firstRow =
     table.querySelector<HTMLTableRowElement>(":scope > tr") ??
     table.querySelector<HTMLTableRowElement>(":scope > tbody > tr");
   return firstRow && hasColumnHeaderCell(firstRow) ? firstRow : null;
-}
-
-/**
- * 見出し行の見出しセルを返す。列見出しの th があればそれを使い、なければ thead 内の行の td を使う。
- */
-export function getDirectHeaderCells(
-  headerRow: HTMLTableRowElement
-): HTMLTableCellElement[] {
-  const columnThs = getDirectCells(headerRow, "TH").filter(
-    (th) => th.getAttribute("scope")?.toLowerCase() !== "row"
-  );
-  if (columnThs.length > 0) {
-    return columnThs;
-  }
-  const inThead = headerRow.parentElement?.tagName === "THEAD";
-  return inThead ? getDirectCells(headerRow, "TD") : [];
 }
 
 /**
@@ -82,17 +65,17 @@ export function findMatchingColumnIndex(
   if (!headerRow) {
     return -4;
   }
-  return getDirectHeaderCells(headerRow).findIndex((cell) =>
+  return getDirectCells(headerRow).findIndex((cell) =>
     predicate(cell.textContent ?? undefined)
   );
 }
 
 /**
- * tr 直下の指定列インデックスの td を返す。範囲外なら undefined。
+ * tr 直下の指定列インデックスのセルを返す。範囲外なら undefined。
  */
-export function getDirectTdAt(
+export function getDirectCellAt(
   tr: HTMLTableRowElement,
   colIndex: number
 ): HTMLTableCellElement | undefined {
-  return getDirectCells(tr, "TD")[colIndex];
+  return getDirectCells(tr)[colIndex];
 }

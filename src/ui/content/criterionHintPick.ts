@@ -3,7 +3,6 @@ import { DispCriterion } from "@/contexts/filtering/domain/Criterion/DispCriteri
 import {
   findTableHeaderRow,
   getDirectCells,
-  getDirectHeaderCells,
 } from "@/contexts/filtering/domain/Criterion/tableColumnResolver";
 import { hintTextAtPoint as defaultResolveHint } from "./expandWordAtPoint";
 import {
@@ -77,33 +76,33 @@ export function resolveTableColumnFromTarget(
   if (!headerRow) {
     return null;
   }
-  const thList = getDirectHeaderCells(headerRow);
-  if (thList.length === 0) {
+  const headerCells = getDirectCells(headerRow);
+  if (headerCells.length === 0) {
     return null;
   }
 
   const colIndex =
     tr === headerRow
-      ? thList.indexOf(cell as HTMLTableCellElement)
-      : getDirectCells(tr, "TD").indexOf(cell as HTMLTableCellElement);
-  if (colIndex < 0 || colIndex >= thList.length) {
+      ? headerCells.indexOf(cell as HTMLTableCellElement)
+      : getDirectCells(tr).indexOf(cell as HTMLTableCellElement);
+  if (colIndex < 0 || colIndex >= headerCells.length) {
     return null;
   }
 
-  const th = thList[colIndex];
-  const headerText = th.textContent?.trim() ?? "";
+  const headerCell = headerCells[colIndex];
+  const headerText = headerCell.textContent?.trim() ?? "";
   if (headerText === "") {
     return null;
   }
 
-  const cells: HTMLElement[] = [th];
+  const cells: HTMLElement[] = [headerCell];
   for (const row of Array.from(table.querySelectorAll("tr"))) {
     if (row === headerRow) {
       continue;
     }
-    const td = row.querySelectorAll("td")[colIndex];
-    if (td instanceof HTMLElement) {
-      cells.push(td);
+    const rowCell = getDirectCells(row)[colIndex];
+    if (rowCell instanceof HTMLElement) {
+      cells.push(rowCell);
     }
   }
   return { headerText, cells };

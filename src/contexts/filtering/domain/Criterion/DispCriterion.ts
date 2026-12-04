@@ -3,7 +3,7 @@ import { CriterionInterface } from "./CriterionInterface";
 import { CriterionUtility } from "./CriterionUtility";
 import {
   findMatchingColumnIndex,
-  getDirectTdAt,
+  getDirectCellAt,
 } from "./tableColumnResolver";
 
 export class DispCriterion implements CriterionInterface {
@@ -319,7 +319,7 @@ export class DispCriterion implements CriterionInterface {
     tr: HTMLTableRowElement,
     targetColIndex: number
   ): HTMLTableCellElement | undefined {
-    const targetTd = getDirectTdAt(tr, targetColIndex);
+    const targetTd = getDirectCellAt(tr, targetColIndex);
     if (!targetTd) {
       return undefined;
     }
