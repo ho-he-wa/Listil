@@ -189,4 +189,47 @@ describe("resolveTableColumnFromTarget", () => {
     t1.remove();
     t2.remove();
   });
+
+  it("thead に th の行があれば、先頭の td だけのタイトル行より th の行を見出しにする", () => {
+    const t = document.createElement("table");
+    t.innerHTML =
+      "<thead><tr><td colspan=\"2\">売上一覧</td></tr><tr><th>Name</th><th>Price</th></tr></thead><tbody><tr><td>Apple</td><td>100</td></tr></tbody>";
+    document.body.append(t);
+    const bodyTd = t.querySelectorAll("tbody td")[1];
+    expect(resolveTableColumnFromTarget(bodyTd, t)?.headerText).toBe("Price");
+    t.remove();
+  });
+
+  it("thead がない表は、先頭 tr に列見出し th があるときだけ見出しにする", () => {
+    const withTh = document.createElement("table");
+    withTh.innerHTML =
+      "<tbody><tr><th>名前</th><th>価格</th></tr><tr><td>Apple</td><td>100</td></tr></tbody>";
+    document.body.append(withTh);
+    expect(
+      resolveTableColumnFromTarget(withTh.querySelectorAll("tbody td")[1], withTh)
+        ?.headerText
+    ).toBe("価格");
+    withTh.remove();
+
+    const tdOnly = document.createElement("table");
+    tdOnly.innerHTML =
+      "<tbody><tr><td>名前</td><td>価格</td></tr><tr><td>Apple</td><td>100</td></tr></tbody>";
+    document.body.append(tdOnly);
+    expect(
+      resolveTableColumnFromTarget(tdOnly.querySelectorAll("tbody td")[1], tdOnly)
+    ).toBeNull();
+    tdOnly.remove();
+  });
+
+  it("recognizes td inside thead as header cells", () => {
+    const t = document.createElement("table");
+    t.innerHTML =
+      "<thead><tr><td>Name</td><td>Price</td></tr></thead><tbody><tr><td>Apple</td><td>100</td></tr></tbody>";
+    document.body.append(t);
+    const headerTd = t.querySelectorAll("thead td")[1];
+    const bodyTd = t.querySelectorAll("tbody td")[1];
+    expect(resolveTableColumnFromTarget(headerTd, t)?.headerText).toBe("Price");
+    expect(resolveTableColumnFromTarget(bodyTd, t)?.headerText).toBe("Price");
+    t.remove();
+  });
 });

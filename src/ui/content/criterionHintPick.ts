@@ -3,6 +3,7 @@ import { DispCriterion } from "@/contexts/filtering/domain/Criterion/DispCriteri
 import {
   findTableHeaderRow,
   getDirectCells,
+  getDirectHeaderCells,
 } from "@/contexts/filtering/domain/Criterion/tableColumnResolver";
 import { hintTextAtPoint as defaultResolveHint } from "./expandWordAtPoint";
 import {
@@ -76,7 +77,7 @@ export function resolveTableColumnFromTarget(
   if (!headerRow) {
     return null;
   }
-  const thList = getDirectCells(headerRow, "TH");
+  const thList = getDirectHeaderCells(headerRow);
   if (thList.length === 0) {
     return null;
   }

@@ -317,5 +317,22 @@ describe("DispCriterion の現行挙動（特性テスト）", () => {
       const found = DispCriterion.fromAtom("価格", "=", "500").findIn(row);
       expect(found?.id).toBe("outer-price");
     });
+
+    it("thead 内の td も見出しセルとして認識する", () => {
+      const host = document.createElement("div");
+      host.innerHTML = `
+        <table>
+          <thead>
+            <tr><td>名前</td><td>価格</td></tr>
+          </thead>
+          <tbody>
+            <tr id="row1"><td>りんご</td><td id="price-td">300</td></tr>
+          </tbody>
+        </table>
+      `;
+      const row = host.querySelector("#row1") as HTMLElement;
+      const found = DispCriterion.fromAtom("価格", "<=", "500").findIn(row);
+      expect(found?.id).toBe("price-td");
+    });
   });
 });
