@@ -12,6 +12,14 @@ import { PseudoType } from "@/contexts/list-detection/domain/PseudoType";
 import { MarkLite } from "../infrastructure/MarkLite";
 import type { MarkerFactory } from "../domain/Marking/MarkerFactory";
 import { evaluateItemMatch } from "./evaluateItemMatch";
+import {
+  applyHighlightEffect,
+  applyNarrowEffect,
+  applyTextMarkers,
+  removeHighlightEffect,
+  removeTextMarkers,
+  resetItemEffects,
+} from "./filterItemEffects";
 
 const defaultCreateMarker: MarkerFactory = MarkLite.create;
 
@@ -265,54 +273,11 @@ export class ListFilter {
   }
 
   public resetItem(item: HTMLElement) {
-    // trの高さ制限用ラッパーを削除
-    if (
-      item.classList.contains("listil-narrow") &&
-      item.tagName.toLowerCase() === "tr"
-    ) {
-      // (tr > td > *)なので最大2階層
-      querySelectorAllWithDepth(item, ".listil-td-inner", 2).forEach(
-        (tdInner) => {
-          const parent = tdInner.parentNode;
-          if (!parent) {
-            return;
-          }
-          while (tdInner.firstChild) {
-            parent.insertBefore(tdInner.firstChild, tdInner);
-          }
-          parent.removeChild(tdInner);
-        }
-      );
-    }
-    item.classList.remove("listil-grayout", "listil-hide", "listil-narrow");
-    delete item.dataset.listilFiltered;
+    resetItemEffects(item);
   }
 
-  /**
-   * 高さ制限を適用
-   */
   private applyNarrow(item: HTMLElement) {
-    if (item.classList.contains("listil-narrow")) {
-      return;
-    }
-    addCssClass(item, "listil-narrow");
-    // trの高さ制限
-    if (item.tagName.toLowerCase() === "tr") {
-      Array.from(item.children).forEach((trChild) => {
-        if (trChild.tagName.toLowerCase() !== "td") {
-          return;
-        }
-        if (trChild.classList.contains("listil-td-inner")) {
-          return;
-        }
-        const tdInner = document.createElement("div");
-        tdInner.className = "listil-td-inner";
-        while (trChild.firstChild) {
-          tdInner.appendChild(trChild.firstChild);
-        }
-        trChild.appendChild(tdInner);
-      });
-    }
+    applyNarrowEffect(item);
   }
 
   /**
@@ -335,78 +300,24 @@ export class ListFilter {
     return false;
   }
 
-  /**
-   * マーカーを適用
-   */
   private applyMarkers(
     element: HTMLElement,
     setting: FilterSettingInterface,
     className: string = "listil-custom-mark"
   ): void {
-    addCssClass(element, "listil-has-marker");
-    const instance = this.createMarker(element, {
-      crossNode: false,
-      proven: false,
-    });
-    if (setting.regex) {
-      instance.markRegExp(setting.regex, {
-        className: className,
-      });
-    }
+    applyTextMarkers(this.createMarker, element, setting, className);
   }
 
-  /**
-   * マーカーを削除
-   */
   private removeMarkers(element: HTMLElement): void {
-    // listSettingId の有無に関わらず解除する（apply 側は id なしでも付けうる）
-    const instance = this.createMarker(element, {
-      crossNode: false,
-      proven: false,
-    });
-    instance.unmark();
-    element.classList.remove("listil-has-marker");
-
-    // 特殊条件のマーカー用（ルート自身にも付くことがある: *@ [id] が tr 自身など）
-    const markerClassTargets: Element[] = [
-      element,
-      ...Array.from(
-        element.querySelectorAll(
-          ".listil-criterion-matched, .listil-critorion-matched, [class*='listil-custom-mark']"
-        )
-      ),
-    ];
-    for (const el of markerClassTargets) {
-      el.classList.remove(
-        "listil-criterion-matched",
-        "listil-critorion-matched",
-        "listil-custom-mark",
-        "listil-custom-mark-red",
-        "listil-custom-mark-yellow",
-        "listil-custom-mark-green",
-        "listil-custom-mark-cyan",
-        "listil-custom-mark-blue",
-        "listil-custom-mark-purple"
-      );
-    }
+    removeTextMarkers(this.createMarker, element);
   }
 
-  /**
-   * ハイライトを適用
-   */
   private applyHighlight(element: HTMLElement): void {
-    // 枠線を追加
-    addCssClass(element, "listil-highlight-item");
+    applyHighlightEffect(element);
   }
 
-  /**
-   * ハイライトを削除
-   */
   private removeHighlight(element: HTMLElement): void {
-    if (!element.classList.contains("listil-highlight-item")) {
-      return;
-    }
-    element.classList.remove("listil-highlight-item");
+    removeHighlightEffect(element);
   }
 }
 
