@@ -126,4 +126,37 @@ describe("addPseudoType", () => {
     );
     expect(marked.length).toBe(20);
   });
+
+  it('role="list" 配下の article[role="listitem"] など div/p 以外の要素も検出する', () => {
+    const list = document.createElement("section");
+    list.setAttribute("role", "list");
+    for (let i = 0; i < 5; i++) {
+      const item = document.createElement("article");
+      item.setAttribute("role", "listitem");
+      item.textContent = `Article ${i}`;
+      list.appendChild(item);
+    }
+    document.body.appendChild(list);
+
+    addPseudoType(document.body);
+
+    expect(list.dataset.pseudotype).toBe(PseudoType.list);
+    expect(
+      list.querySelectorAll(`[data-pseudotype="${PseudoType.listitem}"]`).length
+    ).toBe(5);
+  });
+
+  it('ネイティブの ul > li[role="listitem"] には pseudotype を重複付与しない', () => {
+    const ul = document.createElement("ul");
+    for (let i = 0; i < 6; i++) {
+      const li = document.createElement("li");
+      li.setAttribute("role", "listitem");
+      ul.appendChild(li);
+    }
+    document.body.appendChild(ul);
+
+    addPseudoType(document.body);
+
+    expect(ul.dataset.pseudotype).toBeUndefined();
+  });
 });

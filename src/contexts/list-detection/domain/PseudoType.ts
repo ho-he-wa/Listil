@@ -97,11 +97,11 @@ export function addPseudoType(root: Element = document.body): void {
       })
       .show();
   });
-  // 子要素のリスト要素候補で評価
+  // role="listitem" を持つ要素群で評価（div/p に限定せず、ネイティブの ul/ol/table 以外は対象にする）
+  const nativeListTags = new Set(["ul", "ol", "table", "tbody", "thead", "tfoot"]);
+  const nativeItemTags = new Set(["li", "tr"]);
   const candidateItems = Array.from(
-    root.querySelectorAll<HTMLElement>(
-      'div[role="listitem"], p[role="listitem"]'
-    )
+    root.querySelectorAll<HTMLElement>('[role="listitem"]')
   );
   const groups = new Map<HTMLElement, HTMLElement[]>();
   for (const item of candidateItems) {
@@ -109,8 +109,11 @@ export function addPseudoType(root: Element = document.body): void {
       // 既に識別タグ付与済であればスキップ
       continue;
     }
+    if (nativeItemTags.has(item.tagName.toLowerCase())) {
+      continue;
+    }
     const list = item.parentElement;
-    if (!list) {
+    if (!list || nativeListTags.has(list.tagName.toLowerCase())) {
       continue;
     }
     if (!groups.has(list)) {
