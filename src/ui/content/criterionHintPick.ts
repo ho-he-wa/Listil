@@ -1,5 +1,9 @@
 import { ListFilter } from "@/contexts/filtering/application/ApplyFilter";
 import { DispCriterion } from "@/contexts/filtering/domain/Criterion/DispCriterion";
+import {
+  findTableHeaderRow,
+  getDirectCells,
+} from "@/contexts/filtering/domain/Criterion/tableColumnResolver";
 import { hintTextAtPoint as defaultResolveHint } from "./expandWordAtPoint";
 import {
   cellRanges,
@@ -68,14 +72,11 @@ export function resolveTableColumnFromTarget(
     return null;
   }
 
-  const thead = table.querySelector("thead");
-  const headerRow = thead?.querySelector("tr") ?? table.querySelector("tr");
+  const headerRow = findTableHeaderRow(table);
   if (!headerRow) {
     return null;
   }
-  const thList = Array.from(headerRow.children).filter(
-    (el): el is HTMLTableCellElement => el.tagName === "TH"
-  );
+  const thList = getDirectCells(headerRow, "TH");
   if (thList.length === 0) {
     return null;
   }
@@ -83,9 +84,7 @@ export function resolveTableColumnFromTarget(
   const colIndex =
     tr === headerRow
       ? thList.indexOf(cell as HTMLTableCellElement)
-      : Array.from(tr.children)
-          .filter((el): el is HTMLTableCellElement => el.tagName === "TD")
-          .indexOf(cell as HTMLTableCellElement);
+      : getDirectCells(tr, "TD").indexOf(cell as HTMLTableCellElement);
   if (colIndex < 0 || colIndex >= thList.length) {
     return null;
   }
