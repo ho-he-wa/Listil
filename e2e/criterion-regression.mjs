@@ -49,10 +49,8 @@ const CASES = [
     items: "#list-cards > li.card",
     keyword: "*~求人数 >= 3",
     // 求人数 3名・5名・4名の 4, 5, 7 番目だけ。マーカーは求人数の値に付く。
-    // 既知の不具合: 賃金（1,300円 など）の数字を先に拾い、他のカードも当たってしまう。
     expectHits: [4, 5, 7],
     markerSelector: ".field-val",
-    known: true,
   },
   {
     name: "div の組（key/val）: 距離 <= 2.5km",
@@ -70,10 +68,6 @@ const CASES = [
     keyword: "*~distance <= 2.5km",
     expectHits: [1, 3, 4, 6, 7, 9, 10],
     markerSelector: "dd",
-    // 既知の不具合が二つ:
-    //  (1) name の Shop 2 の数字（2）を距離として比較し、Shop 2 が誤って当たる。
-    //  (2) dt/dd が平坦に並ぶ構造で距離の値を拾えず、Shop 3,4,6,7,9,10 が当たらない（dl 平坦構造は未対応）。
-    known: true,
   },
 ];
 

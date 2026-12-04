@@ -1,0 +1,88 @@
+/**
+ * @vitest-environment jsdom
+ */
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { addPseudoType, PseudoType } from "./PseudoType";
+
+vi.mock("@/Dom/isComputedInvisible", () => ({
+  isComputedInvisible: () => false,
+}));
+
+describe("addPseudoType", () => {
+  beforeEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it('role="listitem" を持つ div が 5 件以上ある親要素に pseudotype を付与する', () => {
+    const container = document.createElement("div");
+    for (let i = 0; i < 5; i++) {
+      const item = document.createElement("div");
+      item.setAttribute("role", "listitem");
+      item.textContent = `Item ${i}`;
+      container.appendChild(item);
+    }
+    document.body.appendChild(container);
+
+    addPseudoType(document.body);
+
+    expect(container.dataset.pseudotype).toBe(PseudoType.list);
+    for (const child of Array.from(container.children) as HTMLElement[]) {
+      expect(child.dataset.pseudotype).toBe(PseudoType.listitem);
+    }
+  });
+
+  it('role="listitem" が 5 件未満の親要素には pseudotype を付与しない', () => {
+    const container = document.createElement("div");
+    for (let i = 0; i < 4; i++) {
+      const item = document.createElement("div");
+      item.setAttribute("role", "listitem");
+      container.appendChild(item);
+    }
+    document.body.appendChild(container);
+
+    addPseudoType(document.body);
+
+    expect(container.dataset.pseudotype).toBeUndefined();
+  });
+
+  it("20 件以上の同種 div 子要素を持つ要素に pseudotype を付与する", () => {
+    const container = document.createElement("div");
+    for (let i = 0; i < 20; i++) {
+      const item = document.createElement("div");
+      item.className = "card";
+      item.textContent = `Card ${i}`;
+      container.appendChild(item);
+    }
+    document.body.appendChild(container);
+
+    addPseudoType(document.body);
+
+    expect(container.dataset.pseudotype).toBe(PseudoType.list);
+    const marked = container.querySelectorAll(
+      `[data-pseudotype="${PseudoType.listitem}"]`
+    );
+    expect(marked.length).toBe(20);
+  });
+
+  it("ul / select などの除外タグには pseudotype を付与しない", () => {
+    const ul = document.createElement("ul");
+    for (let i = 0; i < 25; i++) {
+      const li = document.createElement("li");
+      li.textContent = `Row ${i}`;
+      ul.appendChild(li);
+    }
+    const select = document.createElement("select");
+    for (let i = 0; i < 25; i++) {
+      const opt = document.createElement("option");
+      opt.textContent = `Opt ${i}`;
+      select.appendChild(opt);
+    }
+    document.body.appendChild(ul);
+    document.body.appendChild(select);
+
+    addPseudoType(document.body);
+
+    expect(ul.dataset.pseudotype).toBeUndefined();
+    expect(select.dataset.pseudotype).toBeUndefined();
+  });
+});
