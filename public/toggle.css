@@ -604,7 +604,7 @@ mark.listil-custom-mark-green,
 .listil-narrow,
 .listil-narrow > td > *,
 table.listil-narrow tr > td > * {
-  max-height: 3rem !important;
+  max-height: 1.5rem !important;
   overflow: hidden !important;
 }
 
