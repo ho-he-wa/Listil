@@ -5,7 +5,8 @@
  *   npm run test:e2e
  *   node e2e/criterion-regression.mjs --no-reload   （拡張の再読み込みを省く）
  *
- * フィクスチャ（e2e/fixtures/criterion-check.html）の各リストに、人が入力するのと同じ手順
+ * フィクスチャ（既定は e2e/fixtures/criterion-check.html、ケースごとに fixture で指定。
+ * ARIA ロールの実質リストは e2e/fixtures/aria-check.html）の各リストに、人が入力するのと同じ手順
  * （ヒントを含む条件を入力して Enter）で条件を入れ、マーカーの付いた項目を期待値と照合する。
  * 期待値はフィクスチャのデータから導いたもの。known: true は既知の不具合（修正まで失敗のまま残す）。
  */
@@ -19,10 +20,11 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..");
 const fixtureDir = path.join(here, "fixtures");
 const FIXTURE_PORT = 5180;
-const FIXTURE_URL = `http://127.0.0.1:${FIXTURE_PORT}/criterion-check.html`;
+const FIXTURE_URL = (fixture) =>
+  `http://127.0.0.1:${FIXTURE_PORT}/${fixture}`;
 const INPUT = `[name="listil-pattern-input"]`;
 
-// 1始まりの項目番号で期待値を書く。
+// 1始まりの項目番号で期待値を書く。fixture 省略時は criterion-check.html。
 const CASES = [
   {
     name: "li: 距離 <= 2.5km",
@@ -68,6 +70,27 @@ const CASES = [
     keyword: "*~distance <= 2.5km",
     expectHits: [1, 3, 4, 6, 7, 9, 10],
     markerSelector: "dd",
+  },
+  {
+    // role="feed" の直下の article（ネストした article は項目にしない）
+    name: "role=feed の article: 距離 <= 2.5km",
+    fixture: "aria-check.html",
+    list: "#list-feed",
+    items: "#list-feed > article",
+    keyword: "*~distance <= 2.5km",
+    // Post 1(2.0) 3(1.0) 4(2.5) 6(0.8) 8(2.4) 9(1.2) 10(0.5) が当たる。
+    expectHits: [1, 3, 4, 6, 8, 9, 10],
+    markerSelector: "p, article",
+  },
+  {
+    // div の role="list" 直下の section の role="listitem"（ネイティブ ul/li でも div/p でもないタグ）
+    name: "role=listitem の section: 距離 <= 2.5km",
+    fixture: "aria-check.html",
+    list: "#list-role-div",
+    items: "#list-role-div > [role=listitem]",
+    keyword: "*~distance <= 2.5km",
+    expectHits: [1, 3, 4, 6, 8, 9, 10],
+    markerSelector: "span, section",
   },
 ];
 
@@ -153,7 +176,7 @@ async function readHits(page, c) {
 }
 
 async function runCase(c, pauseMs) {
-  const page = await openPage(FIXTURE_URL);
+  const page = await openPage(FIXTURE_URL(c.fixture ?? "criterion-check.html"));
   try {
     await sleep(2500);
     await ensureDockInput(page, c.list);
@@ -196,6 +219,8 @@ async function main() {
       );
       process.exit(2);
     }
+    // 再読み込み直後はコンテンツスクリプトの注入が間に合わず、入力欄が出ないことがあるため待つ
+    await sleep(3000);
   }
 
   const server = await serveFixture();

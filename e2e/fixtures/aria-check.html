@@ -1,0 +1,49 @@
+﻿<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <title>aria check</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 24px; max-width: 560px; }
+      section { margin-bottom: 32px; }
+      article, [role="listitem"] { border-bottom: 1px solid #ddd; padding: 6px 0; }
+      .comment { margin-left: 16px; font-size: 12px; color: #555; }
+    </style>
+  </head>
+  <body>
+    <h1>ARIA ロールによる実質リスト確認用</h1>
+    <section>
+      <h2>role="feed" の直下に article を並べた形</h2>
+      <div id="list-feed" role="feed">
+        <article><h3>Post 1</h3><p>Distance 2.0km</p><article class="comment"><p>返信 1件</p></article></article>
+        <article><h3>Post 2</h3><p>Distance 3.0km</p><article class="comment"><p>返信 0件</p></article></article>
+        <article><h3>Post 3</h3><p>Distance 1.0km</p><article class="comment"><p>返信 2件</p></article></article>
+        <article><h3>Post 4</h3><p>Distance 2.5km</p><article class="comment"><p>返信 0件</p></article></article>
+        <article><h3>Post 5</h3><p>Distance 4.0km</p><article class="comment"><p>返信 0件</p></article></article>
+        <article><h3>Post 6</h3><p>Distance 0.8km</p><article class="comment"><p>返信 1件</p></article></article>
+        <article><h3>Post 7</h3><p>Distance 10km</p><article class="comment"><p>返信 0件</p></article></article>
+        <article><h3>Post 8</h3><p>Distance 2.4km</p><article class="comment"><p>返信 3件</p></article></article>
+        <article><h3>Post 9</h3><p>Distance 1.2km</p><article class="comment"><p>返信 0件</p></article></article>
+        <article><h3>Post 10</h3><p>Distance 0.5km</p><article class="comment"><p>返信 0件</p></article></article>
+        <article><h3>Post 11</h3><p>Distance 3.5km</p><article class="comment"><p>返信 0件</p></article></article>
+        <article><h3>Post 12</h3><p>Distance 2.6km</p><article class="comment"><p>返信 0件</p></article></article>
+      </div>
+    </section>
+    <section>
+      <h2>div の role="list" と section の role="listitem"</h2>
+      <div id="list-role-div" role="list">
+        <section role="listitem"><span>Shop 1</span> <span>Distance 2.0km</span></section>
+        <section role="listitem"><span>Shop 2</span> <span>Distance 3.0km</span></section>
+        <section role="listitem"><span>Shop 3</span> <span>Distance 1.0km</span></section>
+        <section role="listitem"><span>Shop 4</span> <span>Distance 2.5km</span></section>
+        <section role="listitem"><span>Shop 5</span> <span>Distance 4.0km</span></section>
+        <section role="listitem"><span>Shop 6</span> <span>Distance 0.8km</span></section>
+        <section role="listitem"><span>Shop 7</span> <span>Distance 10km</span></section>
+        <section role="listitem"><span>Shop 8</span> <span>Distance 2.4km</span></section>
+        <section role="listitem"><span>Shop 9</span> <span>Distance 1.2km</span></section>
+        <section role="listitem"><span>Shop 10</span> <span>Distance 0.5km</span></section>
+      </div>
+    </section>
+  </body>
+</html>
+
