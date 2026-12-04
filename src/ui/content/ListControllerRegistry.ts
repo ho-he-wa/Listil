@@ -5,14 +5,17 @@ import { ListFinder } from "@/contexts/list-detection/application/ListFinder";
 import { addPseudoType } from "@/contexts/list-detection/domain/PseudoType";
 import { createListSettingStorageKey } from "@/contexts/list-settings/application/CreateStorageKey";
 import type { ListSettingsSession } from "@/contexts/list-settings/application/ListSettingsSession";
-import {
-  defaultSetting,
-  type FilterSettingInterface,
-} from "@/contexts/list-settings/domain/FilterSetting";
+import { defaultSetting } from "@/contexts/list-settings/domain/FilterSetting";
 import { AdvancedSettingsModal } from "./AdvancedSettingsModal";
 import { ListController } from "./ListController";
 import { ControlFactory } from "./ControlFactory";
-import { ensureDockHost, flashDockLabel, flashListFocus } from "./dockHost";
+import {
+  flashControllerDockLabel,
+  flashControllerList,
+  syncDockControlsExpanded,
+  syncDockVisibility,
+} from "./dockDisplayController";
+import { ensureDockHost, flashListFocus } from "./dockHost";
 import {
   runIgnoringListDomObserver,
   runIgnoringListDomObserverAsync,
@@ -146,26 +149,11 @@ export class ListControllerRegistry {
   }
 
   private syncControlsExpanded(): void {
-    const showControls =
-      this.controlsExpanded && !this.advancedSessionActive;
-    for (const controller of this.byId.values()) {
-      const controls = controller.rootDiv.querySelector<HTMLElement>(
-        ".listil-controls"
-      );
-      const toggleBtn = controller.rootDiv.querySelector<HTMLElement>(
-        '[name="listil-onoff-toggle"]'
-      );
-      if (controls) {
-        controls.style.display = showControls ? "" : "none";
-      }
-      if (toggleBtn) {
-        toggleBtn.setAttribute(
-          "aria-label",
-          this.controlsExpanded ? "Hide Controls" : "Show Controls"
-        );
-        toggleBtn.classList.toggle("is-expanded", this.controlsExpanded);
-      }
-    }
+    syncDockControlsExpanded(
+      this.byId.values(),
+      this.controlsExpanded,
+      this.advancedSessionActive
+    );
   }
 
   /** Advanced 編集中はホバー切替を止め、ドック全体を隠す */
@@ -219,31 +207,18 @@ export class ListControllerRegistry {
     if (!this.activeId) {
       return;
     }
-    const active = this.byId.get(this.activeId);
-    const label = active?.rootDiv.querySelector<HTMLElement>(
-      '[data-name="listil-dock-label"]'
-    );
-    if (label) {
-      flashDockLabel(label);
-    }
+    flashControllerDockLabel(this.byId.get(this.activeId));
   }
 
   private flashActiveList(): void {
     if (!this.activeId) {
       return;
     }
-    const active = this.byId.get(this.activeId);
-    if (active) {
-      flashListFocus(active.list);
-    }
+    flashControllerList(this.byId.get(this.activeId));
   }
 
   private syncDockVisibility(): void {
-    for (const [id, controller] of this.byId) {
-      // Advanced 中はトグル行も含めドックを出さない
-      controller.rootDiv.hidden =
-        this.advancedSessionActive || id !== this.activeId;
-    }
+    syncDockVisibility(this.byId, this.activeId, this.advancedSessionActive);
   }
 
   private ensureActiveVisible(): void {

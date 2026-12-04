@@ -1,16 +1,15 @@
 import { colorClassSelect } from "@/Dom/colorSelect";
 import { dragAndDrop } from "@/Dom/dragAndDrop";
-import {
-  copyFilterSettingSetToClipboard,
-  pasteFilterSettingSetFromClipboard,
-} from "@/contexts/list-settings/domain/filterSettingSetClipboard";
 import { defaultSetting } from "@/contexts/list-settings/domain/FilterSetting";
 import type {
   FilterSettingInterface,
   FilterSettingList,
-  FilterSettingSet,
   ListSettingInterface,
 } from "@/contexts/list-settings/domain/FilterSetting";
+import {
+  copySettingSetWithAlert,
+  pasteSettingSetWithConfirm,
+} from "./advancedSettingsClipboard";
 import {
   bindFilterEditorControls,
   type FilterEditorControls,
@@ -414,46 +413,17 @@ export class AdvancedSettingsModal {
   }
 
   private async copySettings(): Promise<void> {
-    try {
-      await copyFilterSettingSetToClipboard(this.listSetting.filterSettingSet);
-    } catch (e) {
-      alert(
-        e instanceof Error
-          ? e.message
-          : "Failed to copy settings to the clipboard."
-      );
-    }
+    await copySettingSetWithAlert(this.listSetting.filterSettingSet);
   }
 
   private async pasteSettings(): Promise<void> {
-    let nextSet: FilterSettingSet;
-    try {
-      nextSet = await pasteFilterSettingSetFromClipboard();
-    } catch (e) {
-      alert(
-        e instanceof Error
-          ? e.message
-          : "Failed to read settings from the clipboard."
-      );
+    const nextSet = await pasteSettingSetWithConfirm();
+    if (!nextSet) {
       return;
     }
-
-    const keys = Object.keys(nextSet);
-    if (keys.length === 0) {
-      alert("Clipboard settings contain no profiles.");
-      return;
-    }
-
-    const confirmed = window.confirm(
-      "Replace all profiles on this list with the clipboard settings?\nNothing will change if you cancel."
-    );
-    if (!confirmed) {
-      return;
-    }
-
     this.listSetting.filterSettingSet = nextSet;
     if (!(this.currentKey in nextSet)) {
-      this.currentKey = keys[0]!;
+      this.currentKey = Object.keys(nextSet)[0]!;
     }
     this.remount();
     this.notifyChange();
