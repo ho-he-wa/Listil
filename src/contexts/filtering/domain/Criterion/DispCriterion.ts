@@ -1,6 +1,10 @@
 import { Logger } from "@/shared/infrastructure/logging/Logger";
 import { CriterionInterface } from "./CriterionInterface";
 import { CriterionUtility } from "./CriterionUtility";
+import {
+  findMatchingColumnIndex,
+  getDirectTdAt,
+} from "./tableColumnResolver";
 
 export class DispCriterion implements CriterionInterface {
   public readonly hint;
@@ -315,8 +319,7 @@ export class DispCriterion implements CriterionInterface {
     tr: HTMLTableRowElement,
     targetColIndex: number
   ): HTMLTableCellElement | undefined {
-    const tdList = Array.from(tr.querySelectorAll("td"));
-    const targetTd = tdList[targetColIndex] ?? undefined;
+    const targetTd = getDirectTdAt(tr, targetColIndex);
     if (!targetTd) {
       return undefined;
     }
@@ -326,30 +329,11 @@ export class DispCriterion implements CriterionInterface {
       return undefined;
     }
     Logger.debug("matched:", targetTd.textContent);
-    return tdList[targetColIndex];
+    return targetTd;
   }
 
   private matchedThIndex(element: HTMLElement): number {
-    if (!(element instanceof HTMLTableRowElement)) {
-      return -3;
-    }
-    const tr = element;
-    const table = tr.closest("table");
-    if (!table) {
-      return -2;
-    }
-    // theadがあれば、その最初のtrを使用。theadがない場合は、最初のtrをヘッダーとする（tbodyを除く）
-    const thead = table.querySelector("thead");
-    const headerRow = thead?.querySelector("tr") ?? table.querySelector("tr");
-    if (!headerRow) {
-      return -4;
-    }
-    // 3. this.hint に部分一致する列インデックスを探す
-    const thList = Array.from(headerRow.querySelectorAll("th"));
-    const targetColIndex = thList.findIndex((th) =>
-      this.hintMatch(th.textContent)
-    );
-    return targetColIndex;
+    return findMatchingColumnIndex(element, (text) => Boolean(this.hintMatch(text)));
   }
 
   public matchValue(value: string): boolean {

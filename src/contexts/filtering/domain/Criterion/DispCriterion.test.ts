@@ -232,4 +232,90 @@ describe("DispCriterion の現行挙動（特性テスト）", () => {
       expect(c.findHintPreviewElements(li)).toEqual([]);
     });
   });
+
+  describe("カード・dl・直下テキストでの数値比較（回帰テスト）", () => {
+    function card(jobCount: string, wage: string): HTMLElement {
+      const host = document.createElement("div");
+      host.innerHTML = `
+        <li class="card">
+          <div class="card-body">
+            <div class="field"><span class="field-label">職種</span><span class="field-val">旅館</span></div>
+            <div class="field"><span class="field-label">賃金</span><span class="field-val">${wage}</span></div>
+            <div class="field"><span class="field-label">求人数</span><span class="field-val">${jobCount}</span></div>
+          </div>
+        </li>
+      `;
+      return host.querySelector("li") as HTMLElement;
+    }
+
+    function dlShop(name: string, distance: string): HTMLElement {
+      const host = document.createElement("div");
+      host.innerHTML = `
+        <li>
+          <dl>
+            <dt>name</dt><dd>${name}</dd>
+            <dt>distance</dt><dd>${distance}</dd>
+          </dl>
+        </li>
+      `;
+      return host.querySelector("li") as HTMLElement;
+    }
+
+    it("カード: 求人数 1名 の項目は、賃金 1,300円 に引かれて *~求人数 >= 3 に当たらない", () => {
+      const item = card("1名", "1,300円");
+      expect(DispCriterion.fromAtom("求人数", ">=", "3").findIn(item)).toBeUndefined();
+    });
+
+    it("カード: 求人数 5名 の項目は当たり、マーカーは求人数の値の要素に付く", () => {
+      const item = card("5名", "1,300円");
+      const found = DispCriterion.fromAtom("求人数", ">=", "3").findIn(item);
+      expect(found?.classList.contains("field-val")).toBe(true);
+      expect(found?.textContent).toBe("5名");
+    });
+
+    it("dl: 距離 3.0km の店は、name の Shop 2 に引かれて *~distance <= 2.5km に当たらない", () => {
+      const item = dlShop("Shop 2", "3.0km");
+      expect(DispCriterion.fromAtom("distance", "<=", "2.5km").findIn(item)).toBeUndefined();
+    });
+
+    it("dl: 距離 2.0km / 1.0km の店は *~distance <= 2.5km に当たる", () => {
+      expect(
+        DispCriterion.fromAtom("distance", "<=", "2.5km").findIn(dlShop("Shop 2", "2.0km"))
+      ).toBeDefined();
+      expect(
+        DispCriterion.fromAtom("distance", "<=", "2.5km").findIn(dlShop("Shop 3", "1.0km"))
+      ).toBeDefined();
+    });
+
+    it("直下テキストに値がある li も *~distance <= 2.5km に当たる", () => {
+      const host = document.createElement("div");
+      host.innerHTML = "<li>Cafe D Distance 1.0km</li>";
+      const item = host.querySelector("li") as HTMLElement;
+      expect(DispCriterion.fromAtom("distance", "<=", "2.5km").findIn(item)).toBeDefined();
+    });
+
+    it("入れ子テーブルで外側テーブルの列位置が内側テーブルの td にずれない", () => {
+      const host = document.createElement("div");
+      host.innerHTML = `
+        <table id="outer">
+          <thead>
+            <tr><th>詳細</th><th>価格</th></tr>
+          </thead>
+          <tbody>
+            <tr id="row1">
+              <td>
+                <table id="inner">
+                  <tbody><tr><td>999</td><td>888</td></tr></tbody>
+                </table>
+              </td>
+              <td id="outer-price">500</td>
+            </tr>
+          </tbody>
+        </table>
+      `;
+      const row = host.querySelector("#row1") as HTMLElement;
+      const found = DispCriterion.fromAtom("価格", "=", "500").findIn(row);
+      expect(found?.id).toBe("outer-price");
+    });
+  });
 });

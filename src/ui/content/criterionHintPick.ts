@@ -73,18 +73,19 @@ export function resolveTableColumnFromTarget(
   if (!headerRow) {
     return null;
   }
-  const thList = Array.from(headerRow.querySelectorAll("th"));
+  const thList = Array.from(headerRow.children).filter(
+    (el): el is HTMLTableCellElement => el.tagName === "TH"
+  );
   if (thList.length === 0) {
     return null;
   }
 
-  let colIndex = -1;
-  if (tr === headerRow) {
-    colIndex = thList.indexOf(cell as HTMLTableCellElement);
-  } else {
-    const tdList = Array.from(tr.querySelectorAll("td"));
-    colIndex = tdList.indexOf(cell as HTMLTableCellElement);
-  }
+  const colIndex =
+    tr === headerRow
+      ? thList.indexOf(cell as HTMLTableCellElement)
+      : Array.from(tr.children)
+          .filter((el): el is HTMLTableCellElement => el.tagName === "TD")
+          .indexOf(cell as HTMLTableCellElement);
   if (colIndex < 0 || colIndex >= thList.length) {
     return null;
   }
