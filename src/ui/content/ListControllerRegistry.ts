@@ -445,16 +445,6 @@ export class ListControllerRegistry {
     }).createFilterControls(list, listSetting);
     rootDiv.appendChild(controls);
 
-    const toggleListBtn = rootDiv.querySelector(
-      '[name="listil-showhide-toggle"]'
-    )!;
-    toggleListBtn.addEventListener("click", (e) => {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      const visible = controller.toggleListVisibility();
-      toggleListBtn.textContent = visible ? "Hide List" : "Show List";
-    });
-
     const toggleControlsBtn = rootDiv.querySelector(
       '[name="listil-onoff-toggle"]'
     )!;

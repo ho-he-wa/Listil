@@ -13,7 +13,6 @@ import { cancelSelectionPickMode } from "./selectionPickMode";
  * 1 リスト分のコントロールとフィルタ状態を保持する。
  */
 export class ListController {
-  private listVisible = true;
   private readonly originalDisplay: string;
   currentKey = "setting1";
   private unbindHover: (() => void) | undefined;
@@ -54,12 +53,6 @@ export class ListController {
         this.getActiveSettingList()
       ).applyIncremental(dirtyItems);
     });
-  }
-
-  toggleListVisibility(): boolean {
-    this.listVisible = !this.listVisible;
-    this.list.style.display = this.listVisible ? "" : "none";
-    return this.listVisible;
   }
 
   bindHoverActivate(onActivate: () => void, onCancel?: () => void): void {

@@ -466,15 +466,14 @@ describe("ListControllerRegistry", () => {
     expect(registry.size()).toBe(0);
   });
 
-  it("Hide List 後の dispose で display を復元する", async () => {
-    main.innerHTML = `<ul>${makeLis(10)}</ul>`;
+  it("dispose で list の display を構築時の値に戻す", async () => {
+    main.innerHTML = `<ul style="display: flex">${makeLis(10)}</ul>`;
     await registry.reconcile(session);
     const list = main.querySelector("ul")!;
-    const controller = registry.getByElement(list)!;
-    controller.toggleListVisibility();
-    expect(list.style.display).toBe("none");
+    expect(list.style.display).toBe("flex");
+    list.style.display = "none";
     registry.disposeAll();
-    expect(list.style.display).toBe("");
+    expect(list.style.display).toBe("flex");
   });
 });
 

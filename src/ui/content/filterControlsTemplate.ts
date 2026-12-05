@@ -101,11 +101,6 @@ export function filterControlsTemplate(): HTMLElement {
           </div>
         </fieldset>
         <div class="listil-actions-row">
-          <button type="button" name="listil-showhide-toggle"
-            form="not-exists"
-            title="Show or hide this list on the page">
-            Hide List
-          </button>
           <button type="button" name="listil-advanced-button"
             form="not-exists"
             title="Edit multiple filters and marker colors">
