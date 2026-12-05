@@ -266,7 +266,7 @@ describe("AdvancedSettingsModal", () => {
     hiddenCheckbox.click();
     expect(summary.textContent).toBe("+1");
     expect(summary.classList.contains("is-active")).toBe(true);
-    expect(summary.title).toContain("hidden");
+    expect(summary.title).toContain("invisible");
     expect(listSetting.filterSettingSet.setting1.list[0].includeHiddenText).toBe(
       true
     );

@@ -335,7 +335,7 @@ export class AdvancedSettingsModal {
     )!;
     const syncIncludesSummary = () => {
       const active: string[] = [];
-      if (setting.includeHiddenText) active.push("hidden");
+      if (setting.includeHiddenText) active.push("invisible");
       if (setting.includeAttributes) active.push("attributes");
       if (setting.includeFormValues) active.push("form values");
       const count = active.length;
@@ -344,7 +344,7 @@ export class AdvancedSettingsModal {
       includesSummary.title =
         count > 0
           ? `Includes: ${active.join(", ")}`
-          : "Also match hidden text, attributes, or form values";
+          : "Also match invisible text, attributes, or form values";
     };
     syncIncludesSummary();
 

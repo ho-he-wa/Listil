@@ -93,7 +93,7 @@ Listil の画面上の機能一覧です。はじめて使うときの案内は 
 
 | 名前 | 説明 |
 |---|---|
-| **hidden** | 非表示要素内の文字も照合する |
+| **invisible** | 非表示要素内の文字も照合する |
 | **attributes** | `data-*` / `href` / `src` も照合する |
 | **form values** | `input` / `select` / `textarea` の値も照合する |
 

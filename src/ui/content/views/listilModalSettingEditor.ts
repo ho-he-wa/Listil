@@ -57,16 +57,16 @@ export function listilModalSettingEditor() {
               <details class="listil-includes-menu">
                 <summary
                   class="listil-includes-toggle"
-                  title="Also match hidden text, attributes, or form values"
+                  title="Also match invisible text, attributes, or form values"
                   aria-label="Additional match targets (includes)">+</summary>
                 <div class="listil-includes-popover">
                   <div class="listil-includes-popover-title">Also match (includes)</div>
                   <label class="listil-includes-option"
-                    title="Also match text inside hidden elements">
+                    title="Also match text inside invisible (non-visible) elements">
                     <input type="checkbox" name="include-hidden-text"
                       form="not-exists"
                       class="listil-checkbox">
-                    hidden
+                    invisible
                   </label>
                   <label class="listil-includes-option"
                     title="Also match data-*, href, and src">
