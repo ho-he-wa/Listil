@@ -49,24 +49,24 @@ function parseDispAtom(atomBody: string): CriterionAtom {
 }
 
 function parseQueryAtom(atomBody: string): QueryAtom {
-  const opMatch = atomBody.match(
-    new RegExp(String.raw`^(.*?)\s+(${OP_PATTERN})\s+(.+)$`)
-  );
-  if (!opMatch) {
-    throw new Error("invalid query criterion.");
-  }
-  const left = opMatch[1].trim();
-  const operator = opMatch[2].trim();
-  const rhs = opMatch[3].trim();
-  assertValidRhs(operator, rhs);
-
-  const withExtract = left.match(
-    /^(.*?)\s+(text|value|attr\(([^)]+)\))$/s
+  // extract を先に確定し、セレクタ内の `>` / `<`（CSS 結合子）を演算子と誤認しない
+  const withExtract = atomBody.match(
+    new RegExp(
+      String.raw`^(.*?)\s+(text|value|attr\(([^)]+)\))\s+(${OP_PATTERN})\s+(.+)$`,
+      "s"
+    )
   );
   if (withExtract) {
+    const selector = withExtract[1].trim();
+    const operator = withExtract[4].trim();
+    const rhs = withExtract[5].trim();
+    if (!selector) {
+      throw new Error("invalid query criterion.");
+    }
+    assertValidRhs(operator, rhs);
     return {
       type: "query",
-      selector: withExtract[1].trim(),
+      selector,
       extract: parseExtract(withExtract[2], withExtract[3]),
       operator,
       rhs,
@@ -74,15 +74,24 @@ function parseQueryAtom(atomBody: string): QueryAtom {
   }
 
   // 糖衣: @[attrName] <op> <rhs> → attr(attrName)
-  const omit = left.match(ATTR_OMIT_SELECTOR);
-  if (omit) {
-    return {
-      type: "query",
-      selector: left,
-      extract: { kind: "attr", name: omit[1] },
-      operator,
-      rhs,
-    };
+  const sugar = atomBody.match(
+    new RegExp(String.raw`^(\[[a-zA-Z_:][\w:-]*\])\s+(${OP_PATTERN})\s+(.+)$`)
+  );
+  if (sugar) {
+    const left = sugar[1];
+    const omit = left.match(ATTR_OMIT_SELECTOR);
+    const operator = sugar[2].trim();
+    const rhs = sugar[3].trim();
+    if (omit) {
+      assertValidRhs(operator, rhs);
+      return {
+        type: "query",
+        selector: left,
+        extract: { kind: "attr", name: omit[1] },
+        operator,
+        rhs,
+      };
+    }
   }
 
   throw new Error("invalid query criterion: extract required");

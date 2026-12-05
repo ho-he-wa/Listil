@@ -43,6 +43,23 @@ describe("parseCriterion", () => {
     });
   });
 
+  it("parses child combinator in selector without treating > as operator", () => {
+    expect(
+      parseCriterion(
+        "*@div.field:nth-child(2) > span.field-val text *= 1,150円"
+      )
+    ).toEqual({
+      type: "atom",
+      atom: {
+        type: "query",
+        selector: "div.field:nth-child(2) > span.field-val",
+        extract: { kind: "text" },
+        operator: "*=",
+        rhs: "1,150円",
+      },
+    });
+  });
+
   it("parses disp hint atom", () => {
     expect(parseCriterion("*~価格 <= 100円")).toEqual({
       type: "atom",
