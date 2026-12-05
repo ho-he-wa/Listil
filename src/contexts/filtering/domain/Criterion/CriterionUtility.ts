@@ -10,6 +10,13 @@ export class CriterionUtility {
       const candidates = parseInList(b);
       return candidates.some((item) => this.match(a, "=", item));
     }
+    if (operator === "between") {
+      const bounds = parseInList(b);
+      if (bounds.length !== 2) {
+        return false;
+      }
+      return this.match(a, ">=", bounds[0]) && this.match(a, "<=", bounds[1]);
+    }
     if (operator === "*=") {
       return a.includes(b);
     }

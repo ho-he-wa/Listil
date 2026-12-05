@@ -94,6 +94,44 @@ describe("parseCriterion", () => {
     ).toThrow(/invalid in-list/);
   });
 
+  it("parses between with exactly two bounds", () => {
+    expect(
+      parseCriterion("*~公開日 between (2024-01-01, 2024-06-01)")
+    ).toEqual({
+      type: "atom",
+      atom: {
+        type: "disp",
+        hint: "公開日",
+        operator: "between",
+        rhs: "(2024-01-01, 2024-06-01)",
+      },
+    });
+    expect(
+      parseCriterion("*@span.price text between (1000, 3000)")
+    ).toEqual({
+      type: "atom",
+      atom: {
+        type: "query",
+        selector: "span.price",
+        extract: { kind: "text" },
+        operator: "between",
+        rhs: "(1000, 3000)",
+      },
+    });
+  });
+
+  it("rejects between rhs that is not exactly two items", () => {
+    expect(() =>
+      parseCriterion("*~公開日 between (2024-01-01)")
+    ).toThrow(/invalid between/);
+    expect(() =>
+      parseCriterion("*~公開日 between (2024-01-01, 2024-06-01, 2024-12-01)")
+    ).toThrow(/invalid between/);
+    expect(() => parseCriterion("*~公開日 between ()")).toThrow(
+      /invalid between/
+    );
+  });
+
   it("rejects grouped expressions", () => {
     expect(() => parseCriterion("*(@a text <= 1)")).toThrow(
       /not supported yet/

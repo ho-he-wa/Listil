@@ -36,9 +36,9 @@ function advancedHelpPanelBody(): string {
         <div><code>*@[name="len"] value &lt;= 1.5km</code> — form value</div>
         <div><code>*@li attr(data-id) in (1, 2)</code> — attr + in</div>
         <div><code>*~Distance &lt;= 2.5km</code> — visible hint text</div>
-        <div>Ops: <code>= *= != &lt; &lt;= &gt; &gt;= in (…)</code></div>
+        <div>Ops: <code>= *= != &lt; &lt;= &gt; &gt;= in (…)</code> <code>between (lo, hi)</code> (closed range; no thousands commas in list)</div>
         <div>Units: <code>km m mm kg g MB GB</code> (same dimension only)</div>
-        <div>Dates/times: <code>*~公開日 &lt;= 2024-01-15</code> — also <code>YYYY/MM/DD</code>, <code>YYYY年M月D日</code>, <code>HH:mm</code>, <code>YYYY-MM-DD HH:mm</code> (same kind only; no relative / timezone)</div>`;
+        <div>Dates/times: <code>*~公開日 &lt;= 2024-01-15</code> / <code>*~公開日 between (2024-01-01, 2024-06-01)</code> — also <code>YYYY/MM/DD</code>, <code>YYYY年M月D日</code>, <code>HH:mm</code>, <code>YYYY-MM-DD HH:mm</code> (same kind only; no relative / timezone)</div>`;
 }
 
 export function patternCriteriaHelpElement(

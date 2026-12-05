@@ -53,6 +53,40 @@ describe("CriterionUtility", () => {
     expect(util.match("1.5万", "in", "(15000, 2万)")).toBe(true);
   });
 
+  it("matches closed between for numbers and distances", () => {
+    expect(util.match("1500", "between", "(1000, 3000)")).toBe(true);
+    expect(util.match("1000", "between", "(1000, 3000)")).toBe(true);
+    expect(util.match("3000", "between", "(1000, 3000)")).toBe(true);
+    expect(util.match("999", "between", "(1000, 3000)")).toBe(false);
+    expect(util.match("2.5km", "between", "(1km, 3km)")).toBe(true);
+  });
+
+  it("matches closed between for dates and times", () => {
+    expect(
+      util.match("2024-03-15", "between", "(2024-01-01, 2024-06-01)")
+    ).toBe(true);
+    expect(
+      util.match("2024-01-01", "between", "(2024-01-01, 2024-06-01)")
+    ).toBe(true);
+    expect(
+      util.match("2024-06-01", "between", "(2024-01-01, 2024-06-01)")
+    ).toBe(true);
+    expect(
+      util.match("2024-07-01", "between", "(2024-01-01, 2024-06-01)")
+    ).toBe(false);
+    expect(util.match("12:30", "between", "(12:00, 18:00)")).toBe(true);
+    expect(util.match("09:00", "between", "(12:00, 18:00)")).toBe(false);
+  });
+
+  it("rejects between when temporal kinds differ or only one side is temporal", () => {
+    expect(util.match("12:30", "between", "(2024-01-01, 2024-06-01)")).toBe(
+      false
+    );
+    expect(
+      util.match("公開日2024-03-15", "between", "(2024-01-01, 2024-06-01)")
+    ).toBe(false);
+  });
+
 
   it("returns false for invalid values or operators", () => {
     expect(util.match("abc", "<=", "10")).toBe(false);

@@ -5,7 +5,7 @@ import type {
   QueryAtom,
 } from "./CriterionAst";
 
-const OP_PATTERN = String.raw`\*=|==|!=|>=|<=|=|>|<|in`;
+const OP_PATTERN = String.raw`\*=|==|!=|>=|<=|=|>|<|between|in`;
 const ATTR_OMIT_SELECTOR = /^\[([a-zA-Z_:][\w:-]*)\]$/;
 
 /**
@@ -111,6 +111,12 @@ function parseExtract(token: string, attrName: string | undefined): ExtractSpec 
 }
 
 function assertValidRhs(operator: string, rhs: string): void {
+  if (operator === "between") {
+    if (!/^\(.*\)$/.test(rhs) || parseInList(rhs).length !== 2) {
+      throw new Error("invalid between rhs");
+    }
+    return;
+  }
   if (operator !== "in") {
     return;
   }

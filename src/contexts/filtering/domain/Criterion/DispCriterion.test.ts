@@ -361,5 +361,15 @@ describe("DispCriterion の現行挙動（特性テスト）", () => {
       const c = factory.create("*~公開日 <= 2024-06-01");
       expect(c.findIn(root)).toBeUndefined();
     });
+
+    it("between で欄の日付帯に当たる／外れを分ける", () => {
+      const c = factory.create(
+        "*~公開日 between (2024-01-01, 2024-06-01)"
+      );
+      expect(c.findIn(fieldItem("2024-03-15"))?.textContent).toBe("2024-03-15");
+      expect(c.findIn(fieldItem("2024-01-01"))?.textContent).toBe("2024-01-01");
+      expect(c.findIn(fieldItem("2024-06-01"))?.textContent).toBe("2024-06-01");
+      expect(c.findIn(fieldItem("2024-07-15"))).toBeUndefined();
+    });
   });
 });
