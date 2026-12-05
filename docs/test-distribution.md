@@ -40,4 +40,7 @@ npm run package
 
 ## 関連
 
+- 利用者向けの概要・最短インストール手順: [../README.md](../README.md)
+- 利用者向け機能リファレンス: [reference.md](./reference.md)
+- 開発者向けのビルド・検証・デバッグ: [development.md](./development.md)
 - ストアで非公開配布する場合の検討事項は、このドキュメントの対象外です。必要になった時点で別途整理します。
