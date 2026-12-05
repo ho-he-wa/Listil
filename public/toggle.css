@@ -343,16 +343,6 @@ html.listil-selection-pick-active {
   background-color: #e6e6e6;
 }
 
-/* 特殊検索中は非活性 */
-.listil-root button.listil-criterion-hint-pick:disabled,
-.listil-root button.listil-criterion-pick-menu-toggle:disabled,
-[data-name="listil-modal"] button.listil-criterion-hint-pick:disabled,
-[data-name="listil-modal"] button.listil-criterion-pick-menu-toggle:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-  background-color: #f3f3f3;
-}
-
 .listil-root button.listil-criterion-hint-pick.is-active,
 .listil-root button.listil-criterion-hint-pick[aria-pressed="true"],
 .listil-root button.listil-criterion-pick-menu-toggle.is-active,

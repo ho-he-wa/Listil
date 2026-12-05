@@ -38,14 +38,6 @@ export function buildHintCriterion(
   return `*~${hint} *= ${value}`;
 }
 
-/**
- * `*~` ヒントを作れるか。既に特殊検索（`*` 始まり）なら非活性。空欄は仮値で開始できる。
- */
-export function canStartHintPick(keyword: string): boolean {
-  const trimmed = keyword.trim();
-  return trimmed === "" || trimmed.charAt(0) !== "*";
-}
-
 export type TableColumnMatch = {
   headerText: string;
   cells: HTMLElement[];

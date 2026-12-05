@@ -1,28 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildHintCriterion,
-  canStartHintPick,
   cancelCriterionHintPick,
   resolveTableColumnFromTarget,
   startCriterionHintPick,
 } from "./criterionHintPick";
 import { parsePatternInput } from "./parsePatternInput";
-
-describe("canStartHintPick", () => {
-  it("is true for empty or blank keyword（仮値で開始できる）", () => {
-    expect(canStartHintPick("")).toBe(true);
-    expect(canStartHintPick("   ")).toBe(true);
-  });
-
-  it("is false when the field already holds a *-criterion", () => {
-    expect(canStartHintPick("*~Distance = 2.0km")).toBe(false);
-  });
-
-  it("is true for a keyword", () => {
-    expect(canStartHintPick("2.0km")).toBe(true);
-    expect(canStartHintPick("  2.0km ")).toBe(true);
-  });
-});
 
 describe("buildHintCriterion", () => {
   it("builds *~<hint> *= <keyword>（部分一致）", () => {

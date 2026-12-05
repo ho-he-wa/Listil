@@ -8,7 +8,6 @@ import {
 } from "./parsePatternInput";
 import {
   buildHintCriterion,
-  canStartHintPick,
   cancelCriterionHintPick,
   startCriterionHintPick,
   type CriterionHintPickSession,
@@ -281,7 +280,7 @@ export function bindFilterEditorControls(
       },
     });
   };
-  // 入力欄の内容に応じた表示: 特殊検索中は .* と *~ / *@ を無効化（空欄でも仮値で開始可）
+  // 特殊検索中は .* のみ無効（*~ / *@ ピックは上書きで常時可）
   const useRegexTitle = useRegexBtn.title;
   const syncInputDependents = () => {
     const special = isSpecialQueryInput(input.value);
@@ -289,22 +288,6 @@ export function bindFilterEditorControls(
     useRegexBtn.title = special
       ? "Regex is ignored in special queries (*~ / *@)"
       : useRegexTitle;
-    const available = canStartHintPick(input.value);
-    if (hintPick) {
-      hintPick.disabled = !available;
-    }
-    if (pickMenuToggle) {
-      pickMenuToggle.disabled = !available;
-    }
-    if (!available) {
-      closePickMenu();
-      if (hintSession) {
-        stopHintSession();
-      }
-      if (selectorSession) {
-        stopSelectorSession();
-      }
-    }
   };
   syncInputDependents();
   input.addEventListener("input", () => syncInputDependents());
