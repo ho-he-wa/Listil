@@ -343,26 +343,6 @@ export function bindFilterEditorControls(
   };
   document.addEventListener("pointerdown", onDocPointerDownForPickMenu, true);
 
-  const clipboardPaste = root.querySelector<HTMLButtonElement>(
-    '[name="listil-clipboard-paste"]'
-  )!;
-  clipboardPaste.addEventListener("click", (e) => {
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    cancelSelectionPickMode();
-    pickSession = null;
-    syncPickBtn(false);
-    stopHintSession();
-    stopSelectorSession();
-    void (async () => {
-      const text = await selectionToPatternInput.readTrimmedClipboardText();
-      if (text == null || !input.isConnected) {
-        return;
-      }
-      applySelectedText(text);
-    })();
-  });
-
   const invertBtn = root.querySelector<HTMLButtonElement>(
     '[name="listil-invert-match"]'
   )!;

@@ -1,6 +1,6 @@
 /**
  * 文字列を正規表現入力向けのリテラルにする。
- * useRegex ON のとき pick／クリップボード貼り付けがこれを使う。
+ * useRegex ON のとき選択ピックがこれを使う。
  */
 export function escapeAsRegexLiteral(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -17,16 +17,4 @@ export function readTrimmedSelection(
 ): string | null {
   const text = getSelection()?.toString().trim() ?? "";
   return text === "" ? null : text;
-}
-
-/** クリップボード文字列（前後空白除去）。空・失敗なら null */
-export async function readTrimmedClipboardText(
-  readText: () => Promise<string> = () => navigator.clipboard.readText()
-): Promise<string | null> {
-  try {
-    const text = (await readText()).trim();
-    return text === "" ? null : text;
-  } catch {
-    return null;
-  }
 }

@@ -13,11 +13,6 @@ export function listilModalSettingEditor() {
                 placeholder="Enter search criteria..."
                 class="listil-modal-setting-input"
                 title="Keyword by default; .* for regex; *@ / *~ special queries (? for examples)">
-              <button type="button" name="listil-clipboard-paste"
-                form="not-exists"
-                class="listil-clipboard-paste"
-                title="Paste from clipboard into the criteria field"
-                aria-label="Paste from clipboard"></button>
               <button type="button" name="listil-selection-pick"
                 form="not-exists"
                 class="listil-selection-pick"

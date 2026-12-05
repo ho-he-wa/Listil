@@ -13,11 +13,6 @@ export function filterControlsTemplate(): HTMLElement {
                 placeholder="Enter search criteria..."
                 class="listil-regex-input"
                 title="Plain-text keyword by default; turn on .* for regex. Special methods: Advanced ?">
-              <button type="button" name="listil-clipboard-paste"
-                form="not-exists"
-                class="listil-clipboard-paste"
-                title="Paste from clipboard into the criteria field"
-                aria-label="Paste from clipboard"></button>
               <button type="button" name="listil-selection-pick"
                 form="not-exists"
                 class="listil-selection-pick"
