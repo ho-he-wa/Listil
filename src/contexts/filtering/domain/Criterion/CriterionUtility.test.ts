@@ -59,5 +59,35 @@ describe("CriterionUtility", () => {
     expect(util.match("10", "<=", "xyz")).toBe(false);
     expect(util.match("10", "???", "10")).toBe(false);
   });
+
+  it("compares dates with order operators", () => {
+    expect(util.match("2024-01-15", "<=", "2024-12-01")).toBe(true);
+    expect(util.match("2024/1/5", "<", "2024年2月1日")).toBe(true);
+    expect(util.match("2024-06-01", ">", "2024-01-01")).toBe(true);
+    expect(util.match("2024-01-15", "=", "2024/01/15")).toBe(true);
+  });
+
+  it("compares times and datetimes within the same kind", () => {
+    expect(util.match("09:00", "<", "18:30")).toBe(true);
+    expect(util.match("12:30:00", ">=", "12:30")).toBe(true);
+    expect(util.match("2024-01-15 10:00", "<", "2024-01-15T18:00")).toBe(
+      true
+    );
+  });
+
+  it("rejects cross-kind temporal comparison", () => {
+    expect(util.match("2024-01-15", "<=", "12:30")).toBe(false);
+    expect(util.match("2024-01-15", "<", "2024-01-15 12:30")).toBe(false);
+  });
+
+  it("does not fall back to year-only numeric when one side is a date", () => {
+    expect(util.match("公開日2024-07-15", "<=", "2024-06-01")).toBe(false);
+    expect(util.match("2024-07-15", "<=", "2024-06-01")).toBe(false);
+  });
+
+  it("keeps numeric comparisons for distances and amounts", () => {
+    expect(util.match("2.5km", "<=", "3km")).toBe(true);
+    expect(util.match("100円", ">", "50")).toBe(true);
+  });
 });
 

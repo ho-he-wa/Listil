@@ -1,6 +1,7 @@
 import { Logger } from "@/shared/infrastructure/logging/Logger";
 import { parseInList } from "./CriterionParser";
 import { NumberWithUnit } from "./NumberWithUnit";
+import { TemporalValue } from "./TemporalValue";
 
 export class CriterionUtility {
   public match(a: string, operator: string, b: string): boolean {
@@ -13,6 +14,10 @@ export class CriterionUtility {
       return a.includes(b);
     }
     if (operator === "=" || operator === "==") {
+      const temporal = this.matchTemporal(a, operator, b);
+      if (temporal !== null) {
+        return temporal;
+      }
       const numeric = this.matchNumeric(a, operator, b);
       if (numeric !== null) {
         return numeric;
@@ -20,14 +25,43 @@ export class CriterionUtility {
       return a === b;
     }
     if (operator === "!=") {
+      const temporal = this.matchTemporal(a, operator, b);
+      if (temporal !== null) {
+        return temporal;
+      }
       const numeric = this.matchNumeric(a, operator, b);
       if (numeric !== null) {
         return numeric;
       }
       return a !== b;
     }
+    const temporal = this.matchTemporal(a, operator, b);
+    if (temporal !== null) {
+      return temporal;
+    }
     const numeric = this.matchNumeric(a, operator, b);
     return numeric ?? false;
+  }
+
+  /**
+   * 日付・時刻・日時の比較。両辺とも時間軸で、同じ kind なら比較結果。
+   * 種類違い・片側のみ時間軸は false（年だけ拾う数値比較へ落とさない）。
+   * 両辺とも時間軸でなければ null（数値へ委譲）。
+   */
+  private matchTemporal(
+    a: string,
+    operator: string,
+    b: string
+  ): boolean | null {
+    const left = TemporalValue.of(a);
+    const right = TemporalValue.of(b);
+    if (!left && !right) {
+      return null;
+    }
+    if (!left || !right || left.kind !== right.kind) {
+      return false;
+    }
+    return this.compareRanks(left.rank, operator, right.rank);
   }
 
   /**
@@ -52,6 +86,14 @@ export class CriterionUtility {
     }
     const left = this.comparableValue(wkA, wkB);
     const right = this.comparableValue(wkB, wkA);
+    return this.compareRanks(left, operator, right);
+  }
+
+  private compareRanks(
+    left: number,
+    operator: string,
+    right: number
+  ): boolean | null {
     switch (operator) {
       case "=":
       case "==":

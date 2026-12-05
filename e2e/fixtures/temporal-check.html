@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <title>temporal check</title>
+    <style>
+      body { font-family: sans-serif; margin: 24px; padding-bottom: 120px; }
+      h1 { font-size: 1.25rem; margin-bottom: 0.4rem; }
+      h2 { font-size: 1.05rem; margin: 1.6rem 0 0.4rem; }
+      .hint { color: #555; font-size: 0.9rem; margin: 0 0 0.6rem; }
+      code { background: #f4f4f4; padding: 0 4px; }
+      ul.list {
+        list-style: none;
+        padding: 0;
+        max-width: 520px;
+        border: 1px dashed #999;
+        margin: 0 0 0.5rem;
+      }
+      ul.list li {
+        padding: 10px 12px;
+        border-bottom: 1px solid #eee;
+        display: grid;
+        gap: 4px;
+      }
+      ul.list li:last-child { border-bottom: none; }
+      .field { display: flex; gap: 8px; align-items: baseline; }
+      .field-label { color: #666; font-size: 0.85rem; min-width: 3.5em; }
+      .field-val { font-variant-numeric: tabular-nums; }
+    </style>
+  </head>
+  <body>
+    <h1>時間軸比較の確認</h1>
+
+    <h2>1. 日付</h2>
+    <p class="hint">例: <code>*~公開日 &lt;= 2024-06-01</code>（Hide others）</p>
+    <ul class="list" id="dates">
+      <li>
+        <div class="field"><span class="field-label">公開日</span><span class="field-val">2024-01-15</span></div>
+        <div class="field"><span class="field-label">名称</span><span class="field-val">イベント A（年初）</span></div>
+      </li>
+      <li>
+        <div class="field"><span class="field-label">公開日</span><span class="field-val">2024-03-20</span></div>
+        <div class="field"><span class="field-label">名称</span><span class="field-val">イベント B</span></div>
+      </li>
+      <li>
+        <div class="field"><span class="field-label">公開日</span><span class="field-val">2024-05-01</span></div>
+        <div class="field"><span class="field-label">名称</span><span class="field-val">イベント C</span></div>
+      </li>
+      <li>
+        <div class="field"><span class="field-label">公開日</span><span class="field-val">2024-06-01</span></div>
+        <div class="field"><span class="field-label">名称</span><span class="field-val">イベント D（境界）</span></div>
+      </li>
+      <li>
+        <div class="field"><span class="field-label">公開日</span><span class="field-val">2024-07-15</span></div>
+        <div class="field"><span class="field-label">名称</span><span class="field-val">イベント E</span></div>
+      </li>
+      <li>
+        <div class="field"><span class="field-label">公開日</span><span class="field-val">2024-09-01</span></div>
+        <div class="field"><span class="field-label">名称</span><span class="field-val">イベント F</span></div>
+      </li>
+      <li>
+        <div class="field"><span class="field-label">公開日</span><span class="field-val">2024-11-30</span></div>
+        <div class="field"><span class="field-label">名称</span><span class="field-val">イベント G</span></div>
+      </li>
+      <li>
+        <div class="field"><span class="field-label">公開日</span><span class="field-val">2025-01-10</span></div>
+        <div class="field"><span class="field-label">名称</span><span class="field-val">イベント H（翌年）</span></div>
+      </li>
+      <li>
+        <div class="field"><span class="field-label">公開日</span><span class="field-val">2023-12-01</span></div>
+        <div class="field"><span class="field-label">名称</span><span class="field-val">イベント I（前年）</span></div>
+      </li>
+      <li>
+        <div class="field"><span class="field-label">公開日</span><span class="field-val">2024/02/29</span></div>
+        <div class="field"><span class="field-label">名称</span><span class="field-val">イベント J（うるう日）</span></div>
+      </li>
+      <li>
+        <div class="field"><span class="field-label">公開日</span><span class="field-val">2024年4月1日</span></div>
+        <div class="field"><span class="field-label">名称</span><span class="field-val">イベント K（和文日付）</span></div>
+      </li>
+      <li>
+        <div class="field"><span class="field-label">公開日</span><span class="field-val">2024-08-20</span></div>
+        <div class="field"><span class="field-label">名称</span><span class="field-val">イベント L</span></div>
+      </li>
+    </ul>
+
+    <h2>2. 時刻</h2>
+    <p class="hint">例: <code>*~開始 &gt;= 12:00</code>（Hide others）</p>
+    <ul class="list" id="times">
+      <li>
+        <div class="field"><span class="field-label">開始</span><span class="field-val">09:00</span></div>
+        <div class="field"><span class="field-label">名称</span><span class="field-val">朝枠 A</span></div>
+      </li>
+      <li>
+        <div class="field"><span class="field-label">開始</span><span class="field-val">10:30</span></div>
+        <div class="field"><span class="field-label">名称</span><span class="field-val">午前 B</span></div>
+      </li>
+      <li>
+        <div class="field"><span class="field-label">開始</span><span class="field-val">11:45</span></div>
+        <div class="field"><span class="field-label">名称</span><span class="field-val">直前 C</span></div>
+      </li>
+      <li>
+        <div class="field"><span class="field-label">開始</span><span class="field-val">12:00</span></div>
+        <div class="field"><span class="field-label">名称</span><span class="field-val">境界 D</span></div>
+      </li>
+      <li>
+        <div class="field"><span class="field-label">開始</span><span class="field-val">12:30</span></div>
+        <div class="field"><span class="field-label">名称</span><span class="field-val">午後 E</span></div>
+      </li>
+      <li>
+        <div class="field"><span class="field-label">開始</span><span class="field-val">13:15:00</span></div>
+        <div class="field"><span class="field-label">名称</span><span class="field-val">秒付き F</span></div>
+      </li>
+      <li>
+        <div class="field"><span class="field-label">開始</span><span class="field-val">15:00</span></div>
+        <div class="field"><span class="field-label">名称</span><span class="field-val">午後 G</span></div>
+      </li>
+      <li>
+        <div class="field"><span class="field-label">開始</span><span class="field-val">18:45</span></div>
+        <div class="field"><span class="field-label">名称</span><span class="field-val">夕方 H</span></div>
+      </li>
+      <li>
+        <div class="field"><span class="field-label">開始</span><span class="field-val">08:15</span></div>
+        <div class="field"><span class="field-label">名称</span><span class="field-val">早朝 I</span></div>
+      </li>
+      <li>
+        <div class="field"><span class="field-label">開始</span><span class="field-val">20:00</span></div>
+        <div class="field"><span class="field-label">名称</span><span class="field-val">夜 J</span></div>
+      </li>
+      <li>
+        <div class="field"><span class="field-label">開始</span><span class="field-val">9:05</span></div>
+        <div class="field"><span class="field-label">名称</span><span class="field-val">ゼロ埋めなし K</span></div>
+      </li>
+      <li>
+        <div class="field"><span class="field-label">開始</span><span class="field-val">23:59</span></div>
+        <div class="field"><span class="field-label">名称</span><span class="field-val">終日 L</span></div>
+      </li>
+    </ul>
+
+    <h2>3. 日時</h2>
+    <p class="hint">例: <code>*~開始 &lt; 2024-06-01T12:00</code>（Hide others）</p>
+    <ul class="list" id="datetimes">
+      <li>
+        <div class="field"><span class="field-label">開始</span><span class="field-val">2024-05-31 23:00</span></div>
+        <div class="field"><span class="field-label">名称</span><span class="field-val">前日夜 A</span></div>
+      </li>
+      <li>
+        <div class="field"><span class="field-label">開始</span><span class="field-val">2024-06-01 09:00</span></div>
+        <div class="field"><span class="field-label">名称</span><span class="field-val">当日朝 B</span></div>
+      </li>
+      <li>
+        <div class="field"><span class="field-label">開始</span><span class="field-val">2024-06-01T11:59</span></div>
+        <div class="field"><span class="field-label">名称</span><span class="field-val">直前 C（T区切り）</span></div>
+      </li>
+      <li>
+        <div class="field"><span class="field-label">開始</span><span class="field-val">2024-06-01T12:00</span></div>
+        <div class="field"><span class="field-label">名称</span><span class="field-val">境界 D（含まれない）</span></div>
+      </li>
+      <li>
+        <div class="field"><span class="field-label">開始</span><span class="field-val">2024-06-01 15:30</span></div>
+        <div class="field"><span class="field-label">名称</span><span class="field-val">当日午後 E</span></div>
+      </li>
+      <li>
+        <div class="field"><span class="field-label">開始</span><span class="field-val">2024-06-02 08:00</span></div>
+        <div class="field"><span class="field-label">名称</span><span class="field-val">翌日 F</span></div>
+      </li>
+      <li>
+        <div class="field"><span class="field-label">開始</span><span class="field-val">2024年5月1日 10:00</span></div>
+        <div class="field"><span class="field-label">名称</span><span class="field-val">和文+時刻 G</span></div>
+      </li>
+      <li>
+        <div class="field"><span class="field-label">開始</span><span class="field-val">2024/05/15 18:00</span></div>
+        <div class="field"><span class="field-label">名称</span><span class="field-val">スラッシュ H</span></div>
+      </li>
+      <li>
+        <div class="field"><span class="field-label">開始</span><span class="field-val">2024-06-01 12:00:00</span></div>
+        <div class="field"><span class="field-label">名称</span><span class="field-val">秒付き境界 I</span></div>
+      </li>
+      <li>
+        <div class="field"><span class="field-label">開始</span><span class="field-val">2024-04-01T00:00</span></div>
+        <div class="field"><span class="field-label">名称</span><span class="field-val">月初 J</span></div>
+      </li>
+      <li>
+        <div class="field"><span class="field-label">開始</span><span class="field-val">2024-07-01 00:00</span></div>
+        <div class="field"><span class="field-label">名称</span><span class="field-val">翌月 K</span></div>
+      </li>
+      <li>
+        <div class="field"><span class="field-label">開始</span><span class="field-val">2023-12-31 23:59</span></div>
+        <div class="field"><span class="field-label">名称</span><span class="field-val">前年大晦日 L</span></div>
+      </li>
+    </ul>
+  </body>
+</html>
