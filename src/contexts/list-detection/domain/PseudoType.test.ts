@@ -45,9 +45,9 @@ describe("addPseudoType", () => {
     expect(container.dataset.pseudotype).toBeUndefined();
   });
 
-  it("20 件以上の同種 div 子要素を持つ要素に pseudotype を付与する", () => {
+  it("10 件以上の同種 div 子要素を持つ要素に pseudotype を付与する", () => {
     const container = document.createElement("div");
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 10; i++) {
       const item = document.createElement("div");
       item.className = "card";
       item.textContent = `Card ${i}`;
@@ -61,7 +61,22 @@ describe("addPseudoType", () => {
     const marked = container.querySelectorAll(
       `[data-pseudotype="${PseudoType.listitem}"]`
     );
-    expect(marked.length).toBe(20);
+    expect(marked.length).toBe(10);
+  });
+
+  it("同種の div 子要素が 9 件以下なら pseudotype を付与しない", () => {
+    const container = document.createElement("div");
+    for (let i = 0; i < 9; i++) {
+      const item = document.createElement("div");
+      item.className = "card";
+      item.textContent = `Card ${i}`;
+      container.appendChild(item);
+    }
+    document.body.appendChild(container);
+
+    addPseudoType(document.body);
+
+    expect(container.dataset.pseudotype).toBeUndefined();
   });
 
   it("ul / select などの除外タグには pseudotype を付与しない", () => {

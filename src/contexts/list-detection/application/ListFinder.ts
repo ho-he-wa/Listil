@@ -18,8 +18,19 @@ function splitWords(name: string): string[] {
  */
 export class ListFinder {
   private excludeSelector = "nav, footer, header, #nav, #footer, #header";
-  /** ID・クラス名の単語にこれが含まれる祖先は対象外（menu だけの語は料理のメニュー等と区別できないため含めない） */
-  private excludeWords = ["nav", "navbar", "navigation", "gnav"];
+  /**
+   * ID・クラス名の単語にこれが含まれる祖先は対象外（menu だけの語は料理のメニュー等と区別できないため含めない）
+   * pagination / pager はページ送り、navs は複数形のナビ（タブ・トピック一覧など）
+   */
+  private excludeWords = [
+    "nav",
+    "navs",
+    "navbar",
+    "navigation",
+    "gnav",
+    "pagination",
+    "pager",
+  ];
   /** role がこれの要素は対象外（ページの領域・ナビゲーション・操作部品。コンテンツのリストではない） */
   private excludeRoles = [
     "navigation",

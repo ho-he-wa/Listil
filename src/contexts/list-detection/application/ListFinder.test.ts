@@ -82,6 +82,22 @@ describe("ListFinder", () => {
       ],
       ["class の単語が navbar", `<div class="navbar">${ul}</div>`, false],
       [
+        "class の単語が navs（_navs のようなトピック一覧）",
+        `<div class="_10N8TW_navs">${ul}</div>`,
+        false,
+      ],
+      [
+        "class の単語が pagination（ページ送り）",
+        `<div class="pagination">${ul}</div>`,
+        false,
+      ],
+      [
+        "class の単語が Pagination（大文字・複合）",
+        `<div class="prc-Pagination-TablePagination">${ul}</div>`,
+        false,
+      ],
+      ["class の単語が pager", `<div class="pager">${ul}</div>`, false],
+      [
         "class が大文字（SITE-NAV）",
         `<div class="SITE-NAV">${ul}</div>`,
         false,

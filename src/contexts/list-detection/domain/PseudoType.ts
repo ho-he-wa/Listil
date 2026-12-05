@@ -67,7 +67,8 @@ export function addPseudoType(root: Element = document.body): void {
     "hr",
   ];
   const nonItemTags = new Set(["h1", "h2", "h3", "h4", "h5", "h6", "hr"]);
-  const elementsWithManyChildren = getElementsByChildCount(root, 20, {
+  // 候補の下限は同種判定の項目下限（10件）と揃える。項目は子要素の部分集合なので、これより小さくしても意味がない
+  const elementsWithManyChildren = getElementsByChildCount(root, 10, {
     parExclude: parExclude,
     chiExclude: chiExclude,
     chiFilter: (el) => !isComputedInvisible(el),
