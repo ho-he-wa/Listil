@@ -3,7 +3,6 @@
  */
 /**
  * 特殊条件（*@ / *~）の構文と照合の退行テスト。
- * 既知の不具合（数値の誤マッチ等）は known-defects.test.ts に分けてある。
  */
 import { describe, expect, it } from "vitest";
 import { CriterionFactory } from "./CriterionFactory";
@@ -85,7 +84,7 @@ describe("*@ の照合", () => {
   });
 });
 
-describe("*~ の照合（既知の不具合を除く）", () => {
+describe("*~ の照合", () => {
   it("ヒントを含むラベルと値の対で、値が一致すればその値の要素を返す（テーブル外）", () => {
     const item = el(`
       <li>

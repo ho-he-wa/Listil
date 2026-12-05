@@ -4,7 +4,7 @@
 /**
  * フィルタフラグ（invert / hidden / attr / form / narrow）の退行テスト。
  * 実画面で確認した挙動を、ListFilter.apply() の結果（付く class）で固定する。
- * 既知の不具合は known-defects.test.ts に分けてある（ここは全て通る前提）。
+ * ここは全て通る前提の退行テスト。
  */
 import { beforeEach, describe, expect, it } from "vitest";
 import { defaultSetting } from "@/contexts/list-settings/domain/FilterSetting";

@@ -8,7 +8,7 @@
  * フィクスチャ（既定は e2e/fixtures/criterion-check.html、ケースごとに fixture で指定。
  * ARIA ロールの実質リストは e2e/fixtures/aria-check.html）の各リストに、人が入力するのと同じ手順
  * （ヒントを含む条件を入力して Enter）で条件を入れ、マーカーの付いた項目を期待値と照合する。
- * 期待値はフィクスチャのデータから導いたもの。known: true は既知の不具合（修正まで失敗のまま残す）。
+ * 期待値はフィクスチャのデータから導いたもの。
  */
 import http from "node:http";
 import fs from "node:fs";
@@ -227,11 +227,10 @@ async function main() {
   let failed = 0;
   try {
     for (const c of CASES) {
-      const label = c.known ? "既知の不具合（失敗のまま残す）" : "回帰";
       const r = await runCase(c, pauseMs);
       if (!r.ok) failed += 1;
       const status = r.ok ? "PASS" : "FAIL";
-      console.log(`[${status}] ${c.name}  [${label}]`);
+      console.log(`[${status}] ${c.name}`);
       console.log(`    期待: ${c.expectHits.join(",")}`);
       console.log(`    結果: ${r.got.join(",") || "(なし)"}`);
       if (r.extra.length)
@@ -247,7 +246,7 @@ async function main() {
     server.close();
   }
   console.log(
-    `\n${CASES.length - failed}/${CASES.length} 件 PASS（失敗 ${failed} 件。うち既知の不具合は known）`
+    `\n${CASES.length - failed}/${CASES.length} 件 PASS（失敗 ${failed} 件）`
   );
   process.exit(failed > 0 ? 1 : 0);
 }
