@@ -62,12 +62,15 @@ export class ListController {
     return this.listVisible;
   }
 
-  bindHoverActivate(onActivate: () => void): void {
+  bindHoverActivate(onActivate: () => void, onCancel?: () => void): void {
     this.unbindHover?.();
-    const handler = () => onActivate();
-    this.list.addEventListener("pointerenter", handler);
+    const enter = () => onActivate();
+    const leave = () => onCancel?.();
+    this.list.addEventListener("pointerenter", enter);
+    this.list.addEventListener("pointerleave", leave);
     this.unbindHover = () => {
-      this.list.removeEventListener("pointerenter", handler);
+      this.list.removeEventListener("pointerenter", enter);
+      this.list.removeEventListener("pointerleave", leave);
     };
   }
 
@@ -92,4 +95,8 @@ export class ListController {
     return this.list.isConnected;
   }
 }
-export { ListControllerRegistry, listControllerRegistry } from "./ListControllerRegistry";
+export {
+  HOVER_ACTIVATE_MS,
+  ListControllerRegistry,
+  listControllerRegistry,
+} from "./ListControllerRegistry";

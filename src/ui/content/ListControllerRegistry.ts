@@ -17,14 +17,22 @@ import {
 } from "./dockDisplayController";
 import { ensureDockHost, flashListFocus } from "./dockHost";
 import {
+  isMoveTowardPoint,
+  type Point,
+} from "./hoverTowardDock";
+import {
   runIgnoringListDomObserver,
   runIgnoringListDomObserverAsync,
 } from "./listDomObserverGuard";
 import { controlsRoot } from "./views/controlsRoot";
 
+/** 既に別リストが active のとき、切替までに要するホバー滞留時間 */
+export const HOVER_ACTIVATE_MS = 300;
+
 /**
  * ページ上の管理中リストのレジストリ。
  * ドックは常に最大1本表示。リストへのホバーで対象を切替え、外れても維持する。
+ * 切替は滞留後。ドックへ向かう移動中は滞留をやり直して奪われないようにする。
  */
 export class ListControllerRegistry {
   private readonly byId = new Map<string, ListController>();
@@ -34,6 +42,27 @@ export class ListControllerRegistry {
   /** 見た目は1本なので、コントロール展開は全ドック共通 */
   private controlsExpanded = false;
   private advancedSessionActive = false;
+  private hoverActivateTimer: ReturnType<typeof setTimeout> | undefined;
+  private pendingHoverId: string | undefined;
+  private lastPointer: Point | undefined;
+  private pointerTracking = false;
+  private readonly onDocumentPointerMove = (e: PointerEvent): void => {
+    const curr = { x: e.clientX, y: e.clientY };
+    const prev = this.lastPointer;
+    this.lastPointer = curr;
+    if (!prev || !this.pendingHoverId || this.advancedSessionActive) {
+      return;
+    }
+    const dock = this.getVisibleDockCenter();
+    if (!dock) {
+      return;
+    }
+    if (!isMoveTowardPoint(prev, curr, dock)) {
+      return;
+    }
+    // コントローラ方向へ動いている間は切替タイマーをやり直す
+    this.restartPendingHoverActivate();
+  };
 
   get(listId: string): ListController | undefined {
     return this.byId.get(listId);
@@ -127,6 +156,8 @@ export class ListControllerRegistry {
 
   disposeAll(): void {
     runIgnoringListDomObserver(() => {
+      this.clearPendingHoverActivate();
+      this.stopPointerTracking();
       for (const [id, controller] of [...this.byId.entries()]) {
         this.disposeController(id, controller);
       }
@@ -183,6 +214,101 @@ export class ListControllerRegistry {
     this.ensureActiveVisible();
   }
 
+  /**
+   * ホバーでの対象切替要求。初回（active 未設定）は即時、切替は滞留後。
+   * Advanced 中は無視。外れても active はクリアしない。
+   */
+  requestHoverActivate(listId: string): void {
+    if (this.advancedSessionActive) {
+      return;
+    }
+    if (!this.byId.has(listId)) {
+      return;
+    }
+    if (this.activeId === listId) {
+      this.clearPendingHoverActivate();
+      this.syncDockVisibility();
+      return;
+    }
+    if (this.activeId === undefined) {
+      this.setActive(listId);
+      return;
+    }
+    if (this.pendingHoverId === listId) {
+      return;
+    }
+    this.schedulePendingHoverActivate(listId);
+  }
+
+  /** 滞留前にリストを出たら、その候補の切替予約だけ取り消す */
+  cancelHoverActivate(listId: string): void {
+    if (this.pendingHoverId === listId) {
+      this.clearPendingHoverActivate();
+    }
+  }
+
+  private schedulePendingHoverActivate(listId: string): void {
+    this.clearPendingHoverActivate();
+    this.ensurePointerTracking();
+    this.pendingHoverId = listId;
+    this.hoverActivateTimer = setTimeout(() => {
+      this.hoverActivateTimer = undefined;
+      this.pendingHoverId = undefined;
+      this.setActive(listId);
+    }, HOVER_ACTIVATE_MS);
+  }
+
+  private restartPendingHoverActivate(): void {
+    const listId = this.pendingHoverId;
+    if (!listId) {
+      return;
+    }
+    this.schedulePendingHoverActivate(listId);
+  }
+
+  private clearPendingHoverActivate(): void {
+    if (this.hoverActivateTimer !== undefined) {
+      clearTimeout(this.hoverActivateTimer);
+      this.hoverActivateTimer = undefined;
+    }
+    this.pendingHoverId = undefined;
+  }
+
+  private ensurePointerTracking(): void {
+    if (this.pointerTracking) {
+      return;
+    }
+    document.addEventListener("pointermove", this.onDocumentPointerMove, true);
+    this.pointerTracking = true;
+  }
+
+  private stopPointerTracking(): void {
+    if (!this.pointerTracking) {
+      return;
+    }
+    document.removeEventListener(
+      "pointermove",
+      this.onDocumentPointerMove,
+      true
+    );
+    this.pointerTracking = false;
+    this.lastPointer = undefined;
+  }
+
+  private getVisibleDockCenter(): Point | undefined {
+    const root = Array.from(
+      document.querySelectorAll<HTMLElement>(".listil-root.listil-dock")
+    ).find((el) => !el.hidden);
+    if (!root) {
+      return undefined;
+    }
+    const r = root.getBoundingClientRect();
+    if (r.width <= 0 && r.height <= 0) {
+      return undefined;
+    }
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
+
   /** ホバー／初回 attach でドック対象を切替える。外れてもクリアしない。 */
   setActive(listId: string): void {
     if (this.advancedSessionActive) {
@@ -191,6 +317,7 @@ export class ListControllerRegistry {
     if (!this.byId.has(listId)) {
       return;
     }
+    this.clearPendingHoverActivate();
     if (this.activeId === listId) {
       this.syncDockVisibility();
       return;
@@ -232,6 +359,7 @@ export class ListControllerRegistry {
   }
 
   private disposeController(id: string, controller: ListController): void {
+    this.cancelHoverActivate(id);
     controller.dispose();
     this.byId.delete(id);
     this.listNumbers.delete(id);
@@ -341,9 +469,10 @@ export class ListControllerRegistry {
     rootDiv.addEventListener("pointerenter", () => {
       flashListFocus(list);
     });
-    controller.bindHoverActivate(() => {
-      this.setActive(list.id);
-    });
+    controller.bindHoverActivate(
+      () => this.requestHoverActivate(list.id),
+      () => this.cancelHoverActivate(list.id)
+    );
 
     if (!this.activeId) {
       this.setActive(list.id);

@@ -14,11 +14,19 @@ import { AsyncQueue } from "@/Misc/AsyncQueue";
 import { ListFilter } from "@/contexts/filtering/application/ApplyFilter";
 import { ListSettingsSession } from "@/contexts/list-settings/application/ListSettingsSession";
 import { defaultSetting } from "@/contexts/list-settings/domain/FilterSetting";
-import { ListControllerRegistry } from "./ListController";
+import {
+  HOVER_ACTIVATE_MS,
+  ListControllerRegistry,
+} from "./ListController";
 import { startListDomObserver } from "./listDomObserver";
 
 function makeLis(count: number): string {
   return Array.from({ length: count }, (_, i) => `<li>item ${i}</li>`).join("");
+}
+
+/** 切替ホバーの滞留を進める（fake timers 前提） */
+async function advanceHoverActivate(): Promise<void> {
+  await vi.advanceTimersByTimeAsync(HOVER_ACTIVATE_MS);
 }
 
 function installChromeStorageMock() {
@@ -97,7 +105,7 @@ describe("ListControllerRegistry", () => {
     expect(list.previousElementSibling).not.toBe(root);
   });
 
-  it("複数リストではホバーでドック対象が切り替わり、外れても維持する", async () => {
+  it("複数リストではホバー滞留後にドック対象が切り替わり、外れても維持する", async () => {
     main.innerHTML = `
       <ul id="a">${makeLis(10)}</ul>
       <ul id="b">${makeLis(10)}</ul>
@@ -111,23 +119,106 @@ describe("ListControllerRegistry", () => {
     const [listA, listB] = lists;
     const rootA = registry.getByElement(listA)!.rootDiv;
     const rootB = registry.getByElement(listB)!.rootDiv;
+    const initialActive = registry.getActiveId();
 
     expect(rootA.hidden || rootB.hidden).toBe(true);
     expect(rootA.hidden && rootB.hidden).toBe(false);
 
-    listB.dispatchEvent(new Event("pointerenter"));
-    expect(registry.getActiveId()).toBe(listB.id);
-    expect(rootB.hidden).toBe(false);
-    expect(rootA.hidden).toBe(true);
+    vi.useFakeTimers();
+    try {
+      listB.dispatchEvent(new Event("pointerenter"));
+      expect(registry.getActiveId()).toBe(initialActive);
+      await advanceHoverActivate();
+      expect(registry.getActiveId()).toBe(listB.id);
+      expect(rootB.hidden).toBe(false);
+      expect(rootA.hidden).toBe(true);
 
-    listB.dispatchEvent(new Event("pointerleave"));
-    expect(registry.getActiveId()).toBe(listB.id);
-    expect(rootB.hidden).toBe(false);
+      listB.dispatchEvent(new Event("pointerleave"));
+      expect(registry.getActiveId()).toBe(listB.id);
+      expect(rootB.hidden).toBe(false);
 
-    listA.dispatchEvent(new Event("pointerenter"));
+      listA.dispatchEvent(new Event("pointerenter"));
+      expect(registry.getActiveId()).toBe(listB.id);
+      await advanceHoverActivate();
+      expect(registry.getActiveId()).toBe(listA.id);
+      expect(rootA.hidden).toBe(false);
+      expect(rootB.hidden).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("ホバーが滞留前に離れたらドック対象は切り替わらない", async () => {
+    main.innerHTML = `
+      <ul>${makeLis(10)}</ul>
+      <ul>${makeLis(10)}</ul>
+    `;
+    await registry.reconcile(session);
+    const lists = Array.from(main.querySelectorAll("ul"));
+    const [listA, listB] = lists;
+    const activeBefore = registry.getActiveId();
+    expect(activeBefore).toBe(listA.id);
+
+    vi.useFakeTimers();
+    try {
+      listB.dispatchEvent(new Event("pointerenter"));
+      listB.dispatchEvent(new Event("pointerleave"));
+      await advanceHoverActivate();
+      expect(registry.getActiveId()).toBe(listA.id);
+      expect(registry.getByElement(listA)!.rootDiv.hidden).toBe(false);
+      expect(registry.getByElement(listB)!.rootDiv.hidden).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("ドックへ向かう pointermove 中は切替滞留が延びる", async () => {
+    main.innerHTML = `
+      <ul>${makeLis(10)}</ul>
+      <ul>${makeLis(10)}</ul>
+    `;
+    await registry.reconcile(session);
+    const lists = Array.from(main.querySelectorAll("ul"));
+    const [listA, listB] = lists;
     expect(registry.getActiveId()).toBe(listA.id);
-    expect(rootA.hidden).toBe(false);
-    expect(rootB.hidden).toBe(true);
+
+    const dockRoot = registry.getByElement(listA)!.rootDiv;
+    dockRoot.getBoundingClientRect = () =>
+      ({
+        x: 900,
+        y: 680,
+        left: 900,
+        top: 680,
+        right: 1020,
+        bottom: 720,
+        width: 120,
+        height: 40,
+        toJSON() {
+          return {};
+        },
+      }) as DOMRect;
+
+    vi.useFakeTimers();
+    try {
+      listB.dispatchEvent(new Event("pointerenter"));
+
+      // ドック（右下）へ向かう移動を滞留未満の間隔で繰り返す
+      for (let i = 0; i < 5; i++) {
+        const x = 200 + i * 80;
+        const y = 400 + i * 40;
+        document.dispatchEvent(
+          new PointerEvent("pointermove", { clientX: x, clientY: y, bubbles: true })
+        );
+        await vi.advanceTimersByTimeAsync(HOVER_ACTIVATE_MS - 50);
+        expect(registry.getActiveId()).toBe(listA.id);
+      }
+
+      // 移動を止めれば通常の滞留で切替
+      await advanceHoverActivate();
+      expect(registry.getActiveId()).toBe(listB.id);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("ドックに pointerenter すると対象リストを強調する", async () => {
@@ -186,17 +277,24 @@ describe("ListControllerRegistry", () => {
     expect(labelA.textContent).toBe("List 1");
     expect(labelB.textContent).toBe("List 2");
 
+    // rAF 付きの flash と fake timers が噛み合わないので、滞留は実時間で待つ
     listB.dispatchEvent(new Event("pointerenter"));
+    await new Promise((resolve) => setTimeout(resolve, HOVER_ACTIVATE_MS));
     expect(registry.getActiveId()).toBe(listB.id);
     await Promise.resolve();
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve))
+    );
     expect(labelB.classList.contains("listil-dock-label-flash")).toBe(true);
     expect(labelA.classList.contains("listil-dock-label-flash")).toBe(false);
 
     listA.dispatchEvent(new Event("pointerenter"));
+    await new Promise((resolve) => setTimeout(resolve, HOVER_ACTIVATE_MS));
     expect(registry.getActiveId()).toBe(listA.id);
     await Promise.resolve();
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve))
+    );
     expect(labelA.classList.contains("listil-dock-label-flash")).toBe(true);
   });
 
@@ -230,9 +328,15 @@ describe("ListControllerRegistry", () => {
         .getAttribute("aria-label")
     ).toBe("Hide Controls");
 
-    listB.dispatchEvent(new Event("pointerenter"));
-    expect(rootB.hidden).toBe(false);
-    expect(controlsB.style.display).toBe("");
+    vi.useFakeTimers();
+    try {
+      listB.dispatchEvent(new Event("pointerenter"));
+      await advanceHoverActivate();
+      expect(rootB.hidden).toBe(false);
+      expect(controlsB.style.display).toBe("");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("Advanced 表示中はホバー切替せずドック全体を隠す", async () => {
@@ -277,8 +381,14 @@ describe("ListControllerRegistry", () => {
       document.body.querySelector('[data-name="listil-modal"]')
     ).toBeNull();
 
-    listB.dispatchEvent(new Event("pointerenter"));
-    expect(registry.getActiveId()).toBe(listB.id);
+    vi.useFakeTimers();
+    try {
+      listB.dispatchEvent(new Event("pointerenter"));
+      await advanceHoverActivate();
+      expect(registry.getActiveId()).toBe(listB.id);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("項目追加後の reapply で新規 li に効果が付く", async () => {
