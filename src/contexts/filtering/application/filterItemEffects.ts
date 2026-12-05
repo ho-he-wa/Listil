@@ -78,10 +78,7 @@ export function applyTextMarkers(
   className: string = "listil-custom-mark"
 ): void {
   addCssClass(element, "listil-has-marker");
-  const instance = createMarker(element, {
-    crossNode: false,
-    proven: false,
-  });
+  const instance = createMarker(element, { crossNode: false });
   if (setting.regex) {
     instance.markRegExp(setting.regex, { className });
   }
@@ -95,10 +92,7 @@ export function removeTextMarkers(
   element: HTMLElement
 ): void {
   // listSettingId の有無に関わらず解除する（apply 側は id なしでも付けうる）
-  const instance = createMarker(element, {
-    crossNode: false,
-    proven: false,
-  });
+  const instance = createMarker(element, { crossNode: false });
   instance.unmark();
   element.classList.remove("listil-has-marker");
 

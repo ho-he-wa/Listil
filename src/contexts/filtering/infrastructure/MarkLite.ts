@@ -1,23 +1,17 @@
 import { TextNodeCollector } from "@/Dom/TextNodeCollector";
 import { copyRegExp } from "@/shared/domain/copyRegExp";
 import type { MarkInterface } from "../domain/Marking/MarkInterface";
-import { MarkProven } from "./MarkProven";
 
 type MarkOption = {
   /** ノードをまたぐか否か */
   crossNode?: boolean;
 };
 
-type MarkLiteCreateOption = {
-  /** 実績のあるライブラリを使うか */
-  proven?: boolean;
-} & MarkOption;
-
 /**
- * マーカー。Mark.jsの代替。
+ * テキストマーカー（CSS Highlight API）。
  *
- * CSS Highlight API のレジストリは className キーでページ全体共有のため、
- * インスタンスごとに追加した Range を記録し、unmark では自前の Range だけ外す。
+ * レジストリは className キーでページ全体共有のため、インスタンスごとに追加した
+ * Range を記録し、unmark では自前の Range だけ外す。
  * create() は同一 root でインスタンスを再利用し、removeMarkers が空の新規に
  * unmark して何も消えない問題を防ぐ。
  */
@@ -36,16 +30,10 @@ export class MarkLite implements MarkInterface {
     this.crossNode = options?.crossNode ?? false;
   }
 
-  /**
-   * static factory. オプションによっては実績のあるライブラリを用いる。
-   */
   public static create(
     rootElement: HTMLElement,
-    options?: MarkLiteCreateOption
-  ) {
-    if (options?.proven) {
-      return new MarkProven(rootElement);
-    }
+    options?: MarkOption
+  ): MarkLite {
     const cached = MarkLite.instances.get(rootElement);
     if (cached) {
       cached.crossNode = options?.crossNode ?? false;
