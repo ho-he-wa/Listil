@@ -24,12 +24,29 @@ export function listilModalSettingEditor() {
                 title="Pick from page: select a range (click-word is an Options setting)"
                 aria-label="Pick text from page"
                 aria-pressed="false"></button>
-              <button type="button" name="listil-criterion-hint-pick"
-                form="not-exists"
-                class="listil-criterion-hint-pick"
-                title="Then click a column header or word to build *~<word> = keyword"
-                aria-label="Build *~ criterion from a clicked word"
-                aria-pressed="false"></button>
+              <span class="listil-criterion-pick-split">
+                <button type="button" name="listil-criterion-hint-pick"
+                  form="not-exists"
+                  class="listil-criterion-hint-pick"
+                  title="Label (*~): click a column header or word"
+                  aria-label="Build *~ criterion from a clicked label"
+                  aria-pressed="false"></button>
+                <button type="button" name="listil-criterion-pick-menu"
+                  form="not-exists"
+                  class="listil-criterion-pick-menu-toggle"
+                  title="More criterion pick modes"
+                  aria-label="More criterion pick modes"
+                  aria-haspopup="menu"
+                  aria-expanded="false">▾</button>
+                <div class="listil-criterion-pick-menu" hidden role="menu">
+                  <button type="button" role="menuitem"
+                    name="listil-criterion-pick-selector"
+                    class="listil-criterion-pick-menu-item"
+                    title="Pick an element for CSS selector (*@)">
+                    Selector <code>*@</code>
+                  </button>
+                </div>
+              </span>
               <button type="button" name="listil-use-regex"
                 form="not-exists"
                 class="listil-use-regex"

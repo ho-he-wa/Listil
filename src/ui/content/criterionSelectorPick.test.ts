@@ -1,0 +1,138 @@
+/**
+ * @vitest-environment jsdom
+ */
+import { describe, expect, it } from "vitest";
+import {
+  buildSelectorCriterion,
+  resolveSelectorPickFromTarget,
+} from "./criterionSelectorPick";
+import { parsePatternInput } from "./parsePatternInput";
+
+describe("resolveSelectorPickFromTarget", () => {
+  it("prefers data-* attribute sugar", () => {
+    const item = document.createElement("li");
+    const span = document.createElement("span");
+    span.setAttribute("data-distance", "2.0km");
+    span.textContent = "2.0km";
+    item.appendChild(span);
+
+    const resolved = resolveSelectorPickFromTarget(span, item);
+    expect(resolved).toEqual({
+      selector: "[data-distance]",
+      extract: { kind: "attr", name: "data-distance" },
+      useAttrSugar: true,
+    });
+  });
+
+  it("uses tag.class for stable class names", () => {
+    const item = document.createElement("li");
+    const span = document.createElement("span");
+    span.className = "distance";
+    span.textContent = "2.0km";
+    item.appendChild(span);
+
+    const resolved = resolveSelectorPickFromTarget(span, item);
+    expect(resolved?.selector).toBe("span.distance");
+    expect(resolved?.extract).toEqual({ kind: "text" });
+    expect(resolved?.useAttrSugar).toBe(false);
+  });
+
+  it("uses input[name] with value extract", () => {
+    const item = document.createElement("li");
+    const input = document.createElement("input");
+    input.name = "len";
+    input.value = "1.5";
+    item.appendChild(input);
+
+    const resolved = resolveSelectorPickFromTarget(input, item);
+    expect(resolved?.selector).toBe('input[name="len"]');
+    expect(resolved?.extract).toEqual({ kind: "value" });
+  });
+
+  it("skips listil data attributes", () => {
+    const item = document.createElement("li");
+    const span = document.createElement("span");
+    span.setAttribute("data-listil-owned", "1");
+    span.className = "price";
+    span.textContent = "100";
+    item.appendChild(span);
+
+    const resolved = resolveSelectorPickFromTarget(span, item);
+    expect(resolved?.useAttrSugar).toBe(false);
+    expect(resolved?.selector).toBe("span.price");
+  });
+
+  it("narrows shared field-val to the wage field only", () => {
+    const item = document.createElement("li");
+    item.className = "card";
+    item.innerHTML = `
+      <div class="card-body">
+        <div class="field"><span class="field-label">職種</span><span class="field-val">一般事務</span></div>
+        <div class="field"><span class="field-label">賃金</span><span class="field-val">1,150円</span></div>
+        <div class="field"><span class="field-label">求人数</span><span class="field-val">1名</span></div>
+      </div>
+    `;
+    const wage = item.querySelectorAll(".field-val")[1] as HTMLElement;
+    const resolved = resolveSelectorPickFromTarget(wage, item);
+    expect(resolved?.useAttrSugar).toBe(false);
+    expect(resolved?.selector).toContain("field-val");
+    expect(item.querySelectorAll(resolved!.selector)).toHaveLength(1);
+    expect(item.querySelector(resolved!.selector)).toBe(wage);
+  });
+});
+
+describe("buildSelectorCriterion", () => {
+  it("builds attribute sugar with placeholder when keyword is empty", () => {
+    expect(
+      buildSelectorCriterion(
+        {
+          selector: "[data-distance]",
+          extract: { kind: "attr", name: "data-distance" },
+          useAttrSugar: true,
+        },
+        ""
+      )
+    ).toBe("*@[data-distance] *= {keyword}");
+  });
+
+  it("builds text extract criterion", () => {
+    const built = buildSelectorCriterion(
+      {
+        selector: "span.distance",
+        extract: { kind: "text" },
+        useAttrSugar: false,
+      },
+      "2.5km"
+    );
+    expect(built).toBe("*@span.distance text *= 2.5km");
+    expect(parsePatternInput(built).ok).toBe(true);
+  });
+
+  it("builds narrowed child-combinator selector that still parses", () => {
+    const item = document.createElement("li");
+    item.innerHTML = `
+      <div class="card-body">
+        <div class="field"><span class="field-label">職種</span><span class="field-val">一般事務</span></div>
+        <div class="field"><span class="field-label">賃金</span><span class="field-val">1,150円</span></div>
+      </div>
+    `;
+    const wage = item.querySelectorAll(".field-val")[1] as HTMLElement;
+    const resolved = resolveSelectorPickFromTarget(wage, item)!;
+    const built = buildSelectorCriterion(resolved, "1,150円");
+    expect(built).toContain(">");
+    expect(parsePatternInput(built).ok).toBe(true);
+  });
+
+  it("builds value extract criterion", () => {
+    const built = buildSelectorCriterion(
+      {
+        selector: 'input[name="len"]',
+        extract: { kind: "value" },
+        useAttrSugar: false,
+      },
+      "1.5km"
+    );
+    expect(built).toBe('*@input[name="len"] value *= 1.5km');
+    expect(parsePatternInput(built).ok).toBe(true);
+  });
+});

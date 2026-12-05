@@ -14,6 +14,11 @@ import {
   type CriterionHintPickSession,
 } from "./criterionHintPick";
 import {
+  cancelCriterionSelectorPick,
+  startCriterionSelectorPick,
+  type CriterionSelectorPickSession,
+} from "./criterionSelectorPick";
+import {
   cancelSelectionPickMode,
   startSelectionPickMode,
   type SelectionPickSession,
@@ -122,9 +127,10 @@ export function bindFilterEditorControls(
       syncPickBtn(false);
       return;
     }
-    cancelCriterionHintPick();
-    hintSession = null;
-    syncHintBtn(false);
+    // stop* / closePickMenu は後方定義。クリック時には初期化済み
+    stopHintSession();
+    stopSelectorSession();
+    closePickMenu();
     if (pickStarting) {
       return;
     }
@@ -158,11 +164,22 @@ export function bindFilterEditorControls(
     })();
   });
 
-  // `*~` ボタン: 押したあと、次にクリックした語を列・項目のヒントにする
+  // `*~` / `*@` スプリット: 主=*~（Label）、▾=メニュー（Selector *@ のみ）
   const hintPick = root.querySelector<HTMLButtonElement>(
     '[name="listil-criterion-hint-pick"]'
   );
+  const pickMenuToggle = root.querySelector<HTMLButtonElement>(
+    '[name="listil-criterion-pick-menu"]'
+  );
+  const pickMenu = root.querySelector<HTMLElement>(
+    ".listil-criterion-pick-menu"
+  );
+  const pickMenuSelector = root.querySelector<HTMLButtonElement>(
+    '[name="listil-criterion-pick-selector"]'
+  );
   let hintSession: CriterionHintPickSession | null = null;
+  let selectorSession: CriterionSelectorPickSession | null = null;
+  let pickMenuOpen = false;
   const syncHintBtn = (active: boolean) => {
     if (!hintPick) {
       return;
@@ -170,35 +187,46 @@ export function bindFilterEditorControls(
     hintPick.setAttribute("aria-pressed", active ? "true" : "false");
     hintPick.classList.toggle("is-active", active);
   };
-  // 入力欄の内容に応じた表示: 特殊検索中は .* と *~ を無効化（空欄でも *~ は仮値で開始可）
-  const useRegexTitle = useRegexBtn.title;
-  const syncInputDependents = () => {
-    const special = isSpecialQueryInput(input.value);
-    useRegexBtn.disabled = special;
-    useRegexBtn.title = special
-      ? "Regex is ignored in special queries (*~ / *@)"
-      : useRegexTitle;
-    if (!hintPick) {
+  const syncSelectorActive = (active: boolean) => {
+    if (!pickMenuToggle) {
       return;
     }
-    const available = canStartHintPick(input.value);
-    hintPick.disabled = !available;
-    if (!available && hintSession) {
-      hintSession.cancel();
+    pickMenuToggle.classList.toggle("is-active", active || pickMenuOpen);
+  };
+  const setPickMenuOpen = (open: boolean) => {
+    pickMenuOpen = open;
+    if (pickMenu) {
+      pickMenu.hidden = !open;
+    }
+    if (pickMenuToggle) {
+      pickMenuToggle.setAttribute("aria-expanded", open ? "true" : "false");
+      pickMenuToggle.classList.toggle(
+        "is-active",
+        open || !!selectorSession
+      );
     }
   };
-  syncInputDependents();
-  input.addEventListener("input", () => syncInputDependents());
-  hintPick?.addEventListener("click", (e) => {
-    e.preventDefault();
-    e.stopImmediatePropagation();
+  const closePickMenu = () => setPickMenuOpen(false);
+  const stopHintSession = () => {
+    cancelCriterionHintPick();
+    hintSession = null;
+    syncHintBtn(false);
+  };
+  const stopSelectorSession = () => {
+    cancelCriterionSelectorPick();
+    selectorSession = null;
+    syncSelectorActive(false);
+  };
+  const beginHintPick = () => {
+    closePickMenu();
     if (hintSession) {
-      hintSession.cancel();
+      stopHintSession();
       return;
     }
     cancelSelectionPickMode();
     pickSession = null;
     syncPickBtn(false);
+    stopSelectorSession();
     syncHintBtn(true);
     hintSession = startCriterionHintPick({
       targetList,
@@ -220,7 +248,100 @@ export function bindFilterEditorControls(
         syncHintBtn(false);
       },
     });
+  };
+  const beginSelectorPick = () => {
+    closePickMenu();
+    if (selectorSession) {
+      stopSelectorSession();
+      return;
+    }
+    cancelSelectionPickMode();
+    pickSession = null;
+    syncPickBtn(false);
+    stopHintSession();
+    syncSelectorActive(true);
+    selectorSession = startCriterionSelectorPick({
+      targetList,
+      keyword: input.value,
+      useRegex: getSetting().useRegex,
+      onPicked: (criterion) => {
+        selectorSession = null;
+        syncSelectorActive(false);
+        if (!input.isConnected) {
+          return;
+        }
+        input.value = criterion;
+        syncInputDependents();
+        commitPatternInput();
+        input.focus();
+      },
+      onCancel: () => {
+        selectorSession = null;
+        syncSelectorActive(false);
+      },
+    });
+  };
+  // 入力欄の内容に応じた表示: 特殊検索中は .* と *~ / *@ を無効化（空欄でも仮値で開始可）
+  const useRegexTitle = useRegexBtn.title;
+  const syncInputDependents = () => {
+    const special = isSpecialQueryInput(input.value);
+    useRegexBtn.disabled = special;
+    useRegexBtn.title = special
+      ? "Regex is ignored in special queries (*~ / *@)"
+      : useRegexTitle;
+    const available = canStartHintPick(input.value);
+    if (hintPick) {
+      hintPick.disabled = !available;
+    }
+    if (pickMenuToggle) {
+      pickMenuToggle.disabled = !available;
+    }
+    if (!available) {
+      closePickMenu();
+      if (hintSession) {
+        stopHintSession();
+      }
+      if (selectorSession) {
+        stopSelectorSession();
+      }
+    }
+  };
+  syncInputDependents();
+  input.addEventListener("input", () => syncInputDependents());
+  hintPick?.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    beginHintPick();
   });
+  pickMenuToggle?.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (selectorSession) {
+      stopSelectorSession();
+      closePickMenu();
+      return;
+    }
+    setPickMenuOpen(!pickMenuOpen);
+  });
+  pickMenuSelector?.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    beginSelectorPick();
+  });
+  const onDocPointerDownForPickMenu = (e: PointerEvent) => {
+    if (!pickMenuOpen) {
+      return;
+    }
+    const t = e.target;
+    if (
+      t instanceof Node &&
+      (pickMenu?.contains(t) || pickMenuToggle?.contains(t))
+    ) {
+      return;
+    }
+    closePickMenu();
+  };
+  document.addEventListener("pointerdown", onDocPointerDownForPickMenu, true);
 
   const clipboardPaste = root.querySelector<HTMLButtonElement>(
     '[name="listil-clipboard-paste"]'
@@ -231,9 +352,8 @@ export function bindFilterEditorControls(
     cancelSelectionPickMode();
     pickSession = null;
     syncPickBtn(false);
-    cancelCriterionHintPick();
-    hintSession = null;
-    syncHintBtn(false);
+    stopHintSession();
+    stopSelectorSession();
     void (async () => {
       const text = await selectionToPatternInput.readTrimmedClipboardText();
       if (text == null || !input.isConnected) {
@@ -315,12 +435,17 @@ export function bindFilterEditorControls(
       hideBox.checked = next.hide;
     },
     dispose() {
+      document.removeEventListener(
+        "pointerdown",
+        onDocPointerDownForPickMenu,
+        true
+      );
+      closePickMenu();
       pickSession?.cancel();
       pickSession = null;
       syncPickBtn(false);
-      hintSession?.cancel();
-      hintSession = null;
-      syncHintBtn(false);
+      stopHintSession();
+      stopSelectorSession();
     },
   };
 }

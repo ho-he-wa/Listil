@@ -1,0 +1,441 @@
+import { ListFilter } from "@/contexts/filtering/application/ApplyFilter";
+import {
+  cellRanges,
+  clearHintPreview,
+  showHintPreview,
+} from "./criterionHintPreview";
+import { HINT_KEYWORD_PLACEHOLDER } from "./criterionHintPick";
+import { unescapeRegexLiteral } from "./selectionToPatternInput";
+
+const PICK_ACTIVE_CLASS = "listil-criterion-selector-pick-active";
+const LISTIL_CHROME_SELECTOR = ".listil-root, [data-name='listil-modal']";
+
+export type SelectorExtract =
+  | { kind: "text" }
+  | { kind: "value" }
+  | { kind: "attr"; name: string };
+
+export type ResolvedSelectorPick = {
+  /** 項目ルート配下で使う CSS セレクタ（糖衣時は未使用） */
+  selector: string;
+  extract: SelectorExtract;
+  /** true なら *@ [attr] 糖衣 */
+  useAttrSugar: boolean;
+};
+
+/**
+ * クリック要素から *@ 用のセレクタ／extract を推定する。
+ * 項目内で繰り返し使えそうな data-*・name・安定クラスを優先する。
+ */
+export function resolveSelectorPickFromTarget(
+  target: EventTarget | null,
+  itemRoot: HTMLElement
+): ResolvedSelectorPick | null {
+  if (!(target instanceof Element)) {
+    return null;
+  }
+  if (!itemRoot.contains(target) && itemRoot !== target) {
+    return null;
+  }
+
+  let el: Element | null = target;
+  while (el && el !== itemRoot.parentElement) {
+    const resolved = resolveFromElement(el, itemRoot);
+    if (resolved) {
+      return resolved;
+    }
+    if (el === itemRoot) {
+      break;
+    }
+    el = el.parentElement;
+  }
+  return null;
+}
+
+function resolveFromElement(
+  el: Element,
+  itemRoot: HTMLElement
+): ResolvedSelectorPick | null {
+  if (!(el instanceof HTMLElement)) {
+    return null;
+  }
+
+  // フォーム: name があれば value 抽出
+  if (
+    el instanceof HTMLInputElement ||
+    el instanceof HTMLSelectElement ||
+    el instanceof HTMLTextAreaElement
+  ) {
+    const name = el.getAttribute("name");
+    if (name) {
+      const tag = el.tagName.toLowerCase();
+      return {
+        selector: `${tag}[name=${cssString(name)}]`,
+        extract: { kind: "value" },
+        useAttrSugar: false,
+      };
+    }
+  }
+
+  // data-*（Listil / フレームワークっぽいものを除く）
+  for (const attr of Array.from(el.attributes)) {
+    if (!attr.name.startsWith("data-")) {
+      continue;
+    }
+    if (!isUsableDataAttr(attr.name)) {
+      continue;
+    }
+    return {
+      selector: `[${attr.name}]`,
+      extract: { kind: "attr", name: attr.name },
+      useAttrSugar: true,
+    };
+  }
+
+  // 安定そうな class + タグ（項目内で複数当たるときは親の位置で絞る）
+  const classes = Array.from(el.classList).filter(isStableClassName);
+  if (classes.length > 0) {
+    const tag = el.tagName.toLowerCase();
+    const classSel = classes
+      .slice(0, 2)
+      .map((c) => `.${cssEscape(c)}`)
+      .join("");
+    const base = `${tag}${classSel}`;
+    const selector = narrowSelectorInItem(itemRoot, el, base);
+    if (selector) {
+      return {
+        selector,
+        extract: { kind: "text" },
+        useAttrSugar: false,
+      };
+    }
+  }
+
+  // 最後の手段: タグのみ（項目内で一意、または位置で絞れるとき）
+  if (el !== itemRoot) {
+    const tag = el.tagName.toLowerCase();
+    if (["span", "p", "a", "time", "strong", "em", "b", "i"].includes(tag)) {
+      const selector = narrowSelectorInItem(itemRoot, el, tag);
+      if (selector) {
+        return {
+          selector,
+          extract: { kind: "text" },
+          useAttrSugar: false,
+        };
+      }
+    }
+  }
+
+  return null;
+}
+
+function isUsableDataAttr(name: string): boolean {
+  if (name.startsWith("data-listil")) {
+    return false;
+  }
+  if (name === "data-pseudotype" || name === "data-list-setting-id") {
+    return false;
+  }
+  // Vue/React 系の内部属性
+  if (/^data-v-/.test(name) || name === "data-reactid") {
+    return false;
+  }
+  return true;
+}
+
+function isStableClassName(name: string): boolean {
+  if (!name || name.startsWith("listil-")) {
+    return false;
+  }
+  if (name.length < 3 || name.length > 48) {
+    return false;
+  }
+  // CSS Modules / emotion っぽいハッシュ（数字を含み区切りが多い）
+  if (/^[A-Za-z][\w-]*\d{4,}[\w-]*$/.test(name)) {
+    return false;
+  }
+  if (/^css-/i.test(name) || /^sc-/i.test(name) || /^jsx-/i.test(name)) {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * 項目内で base が一意ならそのまま。複数ヒットなら親方向に :nth-child を足して絞る。
+ * 例: span.field-val → div.field:nth-child(2) > span.field-val
+ */
+function narrowSelectorInItem(
+  itemRoot: HTMLElement,
+  el: HTMLElement,
+  base: string
+): string | null {
+  let matches: Element[];
+  try {
+    if (!el.matches(base)) {
+      return null;
+    }
+    matches = Array.from(itemRoot.querySelectorAll(base));
+  } catch {
+    return null;
+  }
+  if (!matches.includes(el)) {
+    return null;
+  }
+  if (matches.length === 1) {
+    return base;
+  }
+
+  const parts: string[] = [];
+  let current: HTMLElement | null = el;
+  while (current && current !== itemRoot) {
+    const parentEl: HTMLElement | null = current.parentElement;
+    if (!parentEl) {
+      return null;
+    }
+    const simple = simpleElementSelector(current);
+    const index = Array.from(parentEl.children).indexOf(current) + 1;
+    if (index < 1) {
+      return null;
+    }
+    const sameKind = Array.from(parentEl.children).filter(
+      (child): child is HTMLElement =>
+        child instanceof HTMLElement && child.matches(simple)
+    );
+    parts.unshift(
+      sameKind.length > 1 ? `${simple}:nth-child(${index})` : simple
+    );
+    if (parentEl === itemRoot) {
+      break;
+    }
+    current = parentEl;
+  }
+
+  const path = parts.join(" > ");
+  try {
+    const hit = Array.from(itemRoot.querySelectorAll(path));
+    if (hit.length === 1 && hit[0] === el) {
+      return path;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function simpleElementSelector(el: HTMLElement): string {
+  const tag = el.tagName.toLowerCase();
+  const classes = Array.from(el.classList)
+    .filter(isStableClassName)
+    .slice(0, 2)
+    .map((c) => `.${cssEscape(c)}`);
+  return `${tag}${classes.join("")}`;
+}
+
+function cssEscape(value: string): string {
+  if (typeof CSS !== "undefined" && typeof CSS.escape === "function") {
+    return CSS.escape(value);
+  }
+  return value.replace(/[^a-zA-Z0-9_-]/g, "\\$&");
+}
+
+function cssString(value: string): string {
+  return `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+}
+
+/**
+ * 解決結果とキーワードから *@ 条件文字列を作る。
+ */
+export function buildSelectorCriterion(
+  resolved: ResolvedSelectorPick,
+  keyword: string,
+  options: { useRegex?: boolean } = {}
+): string {
+  const plain = options.useRegex ? unescapeRegexLiteral(keyword) : keyword;
+  const trimmedKeyword = plain.trim();
+  const value =
+    trimmedKeyword === "" || trimmedKeyword.charAt(0) === "*"
+      ? HINT_KEYWORD_PLACEHOLDER
+      : trimmedKeyword;
+
+  if (resolved.useAttrSugar && resolved.extract.kind === "attr") {
+    return `*@[${resolved.extract.name}] *= ${value}`;
+  }
+  if (resolved.extract.kind === "value") {
+    return `*@${resolved.selector} value *= ${value}`;
+  }
+  if (resolved.extract.kind === "attr") {
+    return `*@${resolved.selector} attr(${resolved.extract.name}) *= ${value}`;
+  }
+  return `*@${resolved.selector} text *= ${value}`;
+}
+
+function findContainingItem(
+  target: Element,
+  targetList: HTMLElement
+): HTMLElement | null {
+  const items = ListFilter.findListItems(targetList);
+  for (const item of items) {
+    if (item === target || item.contains(target)) {
+      return item;
+    }
+  }
+  return null;
+}
+
+function previewElementsForSelector(
+  targetList: HTMLElement,
+  selector: string
+): HTMLElement[] {
+  const out: HTMLElement[] = [];
+  for (const item of ListFilter.findListItems(targetList)) {
+    try {
+      if (item.matches(selector)) {
+        out.push(item);
+      }
+      for (const el of Array.from(item.querySelectorAll(selector))) {
+        if (el instanceof HTMLElement) {
+          out.push(el);
+        }
+      }
+    } catch {
+      // 不正セレクタは無視
+    }
+  }
+  return out;
+}
+
+export type CriterionSelectorPickSession = {
+  cancel: () => void;
+};
+
+type ActivePick = {
+  cancel: () => void;
+};
+
+let active: ActivePick | null = null;
+
+function eventTouchesListilChrome(target: EventTarget | null): boolean {
+  return (
+    target instanceof Element &&
+    Boolean(target.closest(LISTIL_CHROME_SELECTOR))
+  );
+}
+
+/**
+ * *@ セレクタピック: 次にクリックした要素から *@ 条件を組み立てる。
+ * *~ ヒントピックとは別モード。Esc で解除。
+ */
+export function startCriterionSelectorPick(options: {
+  onPicked: (criterion: string) => void;
+  onCancel?: () => void;
+  targetList?: HTMLElement;
+  /** 右辺に使うキーワード（空なら仮値） */
+  keyword: string;
+  useRegex?: boolean;
+}): CriterionSelectorPickSession {
+  active?.cancel();
+
+  const targetList = options.targetList;
+  let armed = false;
+  let finished = false;
+
+  const cleanup = () => {
+    if (finished) {
+      return;
+    }
+    finished = true;
+    document.documentElement.classList.remove(PICK_ACTIVE_CLASS);
+    clearHintPreview();
+    document.removeEventListener("mousemove", onMouseMove, true);
+    document.removeEventListener("mouseup", onMouseUp, true);
+    document.removeEventListener("keydown", onKeyDown, true);
+    if (active?.cancel === cancel) {
+      active = null;
+    }
+  };
+
+  const cancel = () => {
+    cleanup();
+    options.onCancel?.();
+  };
+
+  const onMouseMove = (e: MouseEvent) => {
+    if (!armed || finished || !targetList) {
+      return;
+    }
+    if (eventTouchesListilChrome(e.target)) {
+      clearHintPreview();
+      return;
+    }
+    if (!(e.target instanceof Element) || !targetList.contains(e.target)) {
+      clearHintPreview();
+      return;
+    }
+    const item = findContainingItem(e.target, targetList);
+    if (!item) {
+      clearHintPreview();
+      return;
+    }
+    const resolved = resolveSelectorPickFromTarget(e.target, item);
+    if (!resolved) {
+      clearHintPreview();
+      return;
+    }
+    const selector =
+      resolved.useAttrSugar && resolved.extract.kind === "attr"
+        ? `[${resolved.extract.name}]`
+        : resolved.selector;
+    showHintPreview(cellRanges(previewElementsForSelector(targetList, selector)));
+  };
+
+  const onMouseUp = (e: MouseEvent) => {
+    if (!armed || finished || !targetList) {
+      return;
+    }
+    if (eventTouchesListilChrome(e.target)) {
+      return;
+    }
+    if (!(e.target instanceof Element) || !targetList.contains(e.target)) {
+      return;
+    }
+    const item = findContainingItem(e.target, targetList);
+    if (!item) {
+      return;
+    }
+    const resolved = resolveSelectorPickFromTarget(e.target, item);
+    if (!resolved) {
+      return;
+    }
+    cleanup();
+    options.onPicked(
+      buildSelectorCriterion(resolved, options.keyword, {
+        useRegex: options.useRegex,
+      })
+    );
+  };
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key !== "Escape") {
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    cancel();
+  };
+
+  document.documentElement.classList.add(PICK_ACTIVE_CLASS);
+  document.addEventListener("mousemove", onMouseMove, true);
+  document.addEventListener("mouseup", onMouseUp, true);
+  document.addEventListener("keydown", onKeyDown, true);
+  window.setTimeout(() => {
+    armed = true;
+  }, 0);
+
+  const session = { cancel };
+  active = { cancel };
+  return session;
+}
+
+export function cancelCriterionSelectorPick(): void {
+  active?.cancel();
+}

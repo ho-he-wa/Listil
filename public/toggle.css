@@ -262,17 +262,27 @@ html.listil-selection-pick-active {
   cursor: text;
 }
 
-/* *~ ヒント: 押すと次に語をクリックして列・項目のヒントを作る */
-.listil-root button.listil-criterion-hint-pick {
-  display: inline-block;
+/* *~ / *@ ピックのスプリット（主=*~、▾=*@） */
+.listil-root .listil-criterion-pick-split,
+[data-name="listil-modal"] .listil-criterion-pick-split {
+  display: inline-flex;
+  flex: 0 0 auto;
   margin: 5px 0;
+  vertical-align: middle;
+}
+
+.listil-root button.listil-criterion-hint-pick,
+[data-name="listil-modal"] button.listil-criterion-hint-pick {
+  display: inline-block;
+  margin: 0;
   padding: 0;
   flex: 0 0 28px;
   width: 28px;
   min-width: 28px;
   height: 28px;
   border: 1px solid #999;
-  border-radius: 4px;
+  border-right: none;
+  border-radius: 4px 0 0 4px;
   background-color: #f3f3f3;
   /* 十字（✛ と同じ）＋ 右上の小さな *：語を拾って *~ ヒントを作る */
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath stroke='%23222' stroke-width='1.4' stroke-linecap='round' d='M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3'/%3E%3Ccircle cx='8' cy='8' r='2.2' stroke='%23222' stroke-width='1.4'/%3E%3Cpath stroke='%23222' stroke-width='1.2' stroke-linecap='round' d='M13.5 0.8v3.4M11.8 1.8l3.4 1.6M15.2 1.8l-3.4 1.6'/%3E%3C/svg%3E");
@@ -282,24 +292,105 @@ html.listil-selection-pick-active {
   cursor: pointer;
 }
 
-.listil-root button.listil-criterion-hint-pick:hover {
+.listil-root button.listil-criterion-pick-menu-toggle,
+[data-name="listil-modal"] button.listil-criterion-pick-menu-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  flex: 0 0 16px;
+  width: 16px;
+  min-width: 16px;
+  height: 28px;
+  border: 1px solid #999;
+  border-radius: 0 4px 4px 0;
+  background-color: #f3f3f3;
+  color: #333;
+  font-size: 10px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.listil-root .listil-criterion-pick-split,
+[data-name="listil-modal"] .listil-criterion-pick-split {
+  position: relative;
+}
+
+.listil-criterion-pick-menu {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  min-width: 9.5em;
+  padding: 4px;
+  border: 1px solid #999;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+}
+
+.listil-criterion-pick-menu[hidden] {
+  display: none;
+}
+
+.listil-criterion-pick-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  color: #222;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.listil-criterion-pick-menu-item:hover {
+  background: #eef5fc;
+}
+
+.listil-criterion-pick-menu-item code {
+  font-size: 11px;
+  color: #456;
+}
+
+.listil-root button.listil-criterion-hint-pick:hover,
+.listil-root button.listil-criterion-pick-menu-toggle:hover,
+[data-name="listil-modal"] button.listil-criterion-hint-pick:hover,
+[data-name="listil-modal"] button.listil-criterion-pick-menu-toggle:hover {
   background-color: #e6e6e6;
 }
 
-/* キーワードが空のあいだは非活性 */
-.listil-root button.listil-criterion-hint-pick:disabled {
+/* 特殊検索中は非活性 */
+.listil-root button.listil-criterion-hint-pick:disabled,
+.listil-root button.listil-criterion-pick-menu-toggle:disabled,
+[data-name="listil-modal"] button.listil-criterion-hint-pick:disabled,
+[data-name="listil-modal"] button.listil-criterion-pick-menu-toggle:disabled {
   opacity: 0.35;
   cursor: not-allowed;
   background-color: #f3f3f3;
 }
 
 .listil-root button.listil-criterion-hint-pick.is-active,
-.listil-root button.listil-criterion-hint-pick[aria-pressed="true"] {
+.listil-root button.listil-criterion-hint-pick[aria-pressed="true"],
+.listil-root button.listil-criterion-pick-menu-toggle.is-active,
+.listil-root button.listil-criterion-pick-menu-toggle[aria-expanded="true"],
+[data-name="listil-modal"] button.listil-criterion-hint-pick.is-active,
+[data-name="listil-modal"] button.listil-criterion-hint-pick[aria-pressed="true"],
+[data-name="listil-modal"] button.listil-criterion-pick-menu-toggle.is-active,
+[data-name="listil-modal"] button.listil-criterion-pick-menu-toggle[aria-expanded="true"] {
   background-color: #d7ebff;
   border-color: #4a90d9;
 }
 
-html.listil-criterion-hint-pick-active {
+html.listil-criterion-hint-pick-active,
+html.listil-criterion-selector-pick-active {
   cursor: pointer;
 }
 
