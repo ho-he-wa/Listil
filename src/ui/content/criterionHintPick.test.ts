@@ -9,9 +9,9 @@ import {
 import { parsePatternInput } from "./parsePatternInput";
 
 describe("canStartHintPick", () => {
-  it("is false for empty or blank keyword", () => {
-    expect(canStartHintPick("")).toBe(false);
-    expect(canStartHintPick("   ")).toBe(false);
+  it("is true for empty or blank keyword（仮値で開始できる）", () => {
+    expect(canStartHintPick("")).toBe(true);
+    expect(canStartHintPick("   ")).toBe(true);
   });
 
   it("is false when the field already holds a *-criterion", () => {
@@ -37,13 +37,15 @@ describe("buildHintCriterion", () => {
     );
   });
 
-  it("leaves the value empty when keyword is empty", () => {
-    expect(buildHintCriterion("Distance", "")).toBe("*~Distance *=");
+  it("uses {keyword} when the keyword is empty", () => {
+    expect(buildHintCriterion("Distance", "")).toBe(
+      "*~Distance *= {keyword}"
+    );
   });
 
-  it("ignores an existing *-criterion as keyword", () => {
+  it("uses {keyword} when the field already holds a *-criterion", () => {
     expect(buildHintCriterion("Distance", "*~Price <= 3")).toBe(
-      "*~Distance *="
+      "*~Distance *= {keyword}"
     );
   });
 

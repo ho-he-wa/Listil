@@ -170,7 +170,7 @@ export function bindFilterEditorControls(
     hintPick.setAttribute("aria-pressed", active ? "true" : "false");
     hintPick.classList.toggle("is-active", active);
   };
-  // 入力欄の内容に応じた表示: 特殊検索中は .* を無効化、キーワードが空なら *~ を非活性
+  // 入力欄の内容に応じた表示: 特殊検索中は .* と *~ を無効化（空欄でも *~ は仮値で開始可）
   const useRegexTitle = useRegexBtn.title;
   const syncInputDependents = () => {
     const special = isSpecialQueryInput(input.value);

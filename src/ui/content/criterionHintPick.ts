@@ -15,10 +15,13 @@ import { unescapeRegexLiteral } from "./selectionToPatternInput";
 const PICK_ACTIVE_CLASS = "listil-criterion-hint-pick-active";
 const LISTIL_CHROME_SELECTOR = ".listil-root, [data-name='listil-modal']";
 
+/** キーワード未入力時に右辺へ入れる仮の値。利用者があとで置き換える */
+export const HINT_KEYWORD_PLACEHOLDER = "{keyword}";
+
 /**
  * `*~` のヒント指定用: 入力欄のキーワードを値にして `*~<ヒント> *= <キーワード>` を作る。
  * 演算子は部分一致（通常のキーワード検索と同じ発想）。数値比較したいときは利用者が `<=` などへ直す。
- * キーワードが空、または `*` 始まり（既存の特殊検索）のときは値を空にする。
+ * キーワードが空、または `*` 始まり（既存の特殊検索）のときは仮値 `{keyword}` を入れる。
  */
 export function buildHintCriterion(
   hint: string,
@@ -30,17 +33,17 @@ export function buildHintCriterion(
   const trimmedKeyword = plain.trim();
   const value =
     trimmedKeyword === "" || trimmedKeyword.charAt(0) === "*"
-      ? ""
+      ? HINT_KEYWORD_PLACEHOLDER
       : trimmedKeyword;
-  return `*~${hint} *= ${value}`.trimEnd();
+  return `*~${hint} *= ${value}`;
 }
 
 /**
- * `*~` ヒントを作れるか。キーワードが空、または `*` 始まりなら非活性。
+ * `*~` ヒントを作れるか。既に特殊検索（`*` 始まり）なら非活性。空欄は仮値で開始できる。
  */
 export function canStartHintPick(keyword: string): boolean {
   const trimmed = keyword.trim();
-  return trimmed !== "" && trimmed.charAt(0) !== "*";
+  return trimmed === "" || trimmed.charAt(0) !== "*";
 }
 
 export type TableColumnMatch = {
