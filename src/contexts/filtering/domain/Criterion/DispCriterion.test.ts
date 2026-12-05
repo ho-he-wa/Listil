@@ -335,4 +335,31 @@ describe("DispCriterion の現行挙動（特性テスト）", () => {
       expect(found?.id).toBe("price-td");
     });
   });
+
+  describe("日付比較（*~ 欄型・結合テキスト）", () => {
+    const fieldItem = (date: string) => {
+      const li = document.createElement("li");
+      li.innerHTML = `
+        <div class="field"><span class="field-label">公開日</span><span class="field-val">${date}</span></div>
+        <div class="field"><span class="field-label">名称</span><span class="field-val">X</span></div>`;
+      return li;
+    };
+
+    it("欄の値要素だけで暦日比較する", () => {
+      const c = factory.create("*~公開日 <= 2024-06-01");
+      expect(c.findIn(fieldItem("2024-01-15"))?.textContent).toBe("2024-01-15");
+      expect(c.findIn(fieldItem("2024-06-01"))?.textContent).toBe("2024-06-01");
+      expect(c.findIn(fieldItem("2024年4月1日"))?.textContent).toBe(
+        "2024年4月1日"
+      );
+      expect(c.findIn(fieldItem("2024-07-15"))).toBeUndefined();
+    });
+
+    it("ヒントと日付が同一テキストでも年だけの数値比較に落とさない", () => {
+      const root = document.createElement("div");
+      root.innerHTML = `<div>公開日 2024-07-15</div>`;
+      const c = factory.create("*~公開日 <= 2024-06-01");
+      expect(c.findIn(root)).toBeUndefined();
+    });
+  });
 });
