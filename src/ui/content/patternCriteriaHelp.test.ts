@@ -21,6 +21,7 @@ describe("patternCriteriaHelpHtml", () => {
     expect(html).toContain("foo|bar");
     expect(html).toContain("*@span.distance");
     expect(html).toContain("*~Distance");
+    expect(html).toContain("table column");
     expect(html).toContain("Dates/times");
     expect(html).toContain("2024-01-15");
     expect(html).toContain("between (lo, hi)");

@@ -70,7 +70,7 @@ describe("startCriterionHintPick", () => {
     document.body.dispatchEvent(
       new MouseEvent("mouseup", { bubbles: true, clientX: 1, clientY: 1 })
     );
-    expect(onPicked).toHaveBeenCalledWith("Distance");
+    expect(onPicked).toHaveBeenCalledWith({ kind: "word", text: "Distance" });
     expect(
       document.documentElement.classList.contains(
         "listil-criterion-hint-pick-active"
@@ -131,7 +131,7 @@ describe("startCriterionHintPick", () => {
     expect(onPicked).not.toHaveBeenCalled();
   });
 
-  it("picks the th text when clicking a td in the table", () => {
+  it("picks table column payload when clicking a td", () => {
     vi.useFakeTimers();
     const table = document.createElement("table");
     table.innerHTML = `
@@ -155,7 +155,13 @@ describe("startCriterionHintPick", () => {
     targetTd.dispatchEvent(
       new MouseEvent("mouseup", { bubbles: true, clientX: 10, clientY: 10 })
     );
-    expect(onPicked).toHaveBeenCalledWith("Distance");
+    expect(onPicked).toHaveBeenCalledTimes(1);
+    const result = onPicked.mock.calls[0][0];
+    expect(result.kind).toBe("tableColumn");
+    expect(result.headerText).toBe("Distance");
+    expect(result.valueCells).toHaveLength(2);
+    expect(result.clientX).toBe(10);
+    expect(result.clientY).toBe(10);
     table.remove();
   });
 });

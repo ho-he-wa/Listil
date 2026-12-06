@@ -13,6 +13,11 @@ import {
   type CriterionHintPickSession,
 } from "./criterionHintPick";
 import {
+  collectUniqueColumnValues,
+  openHintValueMenu,
+  type HintValueMenuSession,
+} from "./criterionHintValueMenu";
+import {
   cancelCriterionSelectorPick,
   startCriterionSelectorPick,
   type CriterionSelectorPickSession,
@@ -191,6 +196,7 @@ export function bindFilterEditorControls(
     '[name="listil-criterion-pick-selector"]'
   );
   let hintSession: CriterionHintPickSession | null = null;
+  let hintValueMenu: HintValueMenuSession | null = null;
   let selectorSession: CriterionSelectorPickSession | null = null;
   let pickMenuOpen = false;
   const syncHintBtn = (active: boolean) => {
@@ -220,9 +226,18 @@ export function bindFilterEditorControls(
     }
   };
   const closePickMenu = () => setPickMenuOpen(false);
+  const stopHintValueMenu = () => {
+    if (!hintValueMenu) {
+      return;
+    }
+    const menu = hintValueMenu;
+    hintValueMenu = null;
+    menu.dispose();
+  };
   const stopHintSession = () => {
     cancelCriterionHintPick();
     hintSession = null;
+    stopHintValueMenu();
     syncHintBtn(false);
   };
   const stopSelectorSession = () => {
@@ -230,9 +245,20 @@ export function bindFilterEditorControls(
     selectorSession = null;
     syncSelectorActive(false);
   };
+  const commitHintCriterion = (hint: string, keyword: string) => {
+    if (!input.isConnected) {
+      return;
+    }
+    input.value = buildHintCriterion(hint, keyword, {
+      useRegex: getSetting().useRegex,
+    });
+    syncInputDependents();
+    commitPatternInput();
+    input.focus();
+  };
   const beginHintPick = () => {
     closePickMenu();
-    if (hintSession) {
+    if (hintSession || hintValueMenu) {
       stopHintSession();
       return;
     }
@@ -243,18 +269,34 @@ export function bindFilterEditorControls(
     syncHintBtn(true);
     hintSession = startCriterionHintPick({
       targetList,
-      onPicked: (word) => {
+      onPicked: (result) => {
         hintSession = null;
         syncHintBtn(false);
         if (!input.isConnected) {
           return;
         }
-        input.value = buildHintCriterion(word, input.value, {
-          useRegex: getSetting().useRegex,
+        if (result.kind === "word") {
+          commitHintCriterion(result.text, input.value);
+          return;
+        }
+        const unique = collectUniqueColumnValues(result.valueCells);
+        if (unique.values.length === 0 || unique.overCap) {
+          commitHintCriterion(result.headerText, input.value);
+          return;
+        }
+        hintValueMenu = openHintValueMenu({
+          values: unique.values,
+          clientX: result.clientX,
+          clientY: result.clientY,
+          onSelect: (value) => {
+            hintValueMenu = null;
+            commitHintCriterion(result.headerText, value);
+          },
+          onCancel: () => {
+            hintValueMenu = null;
+            commitHintCriterion(result.headerText, input.value);
+          },
         });
-        syncInputDependents();
-        commitPatternInput();
-        input.focus();
       },
       onCancel: () => {
         hintSession = null;

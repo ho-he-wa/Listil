@@ -116,6 +116,17 @@ export type CriterionHintPickSession = {
   cancel: () => void;
 };
 
+/** 非テーブル: 語だけ。テーブル列: 見出し＋値セル（呼び出し側で値メニュー） */
+export type HintPickResult =
+  | { kind: "word"; text: string }
+  | {
+      kind: "tableColumn";
+      headerText: string;
+      valueCells: HTMLElement[];
+      clientX: number;
+      clientY: number;
+    };
+
 type ActivePick = {
   cancel: () => void;
 };
@@ -130,11 +141,11 @@ function eventTouchesListilChrome(target: EventTarget | null): boolean {
 }
 
 /**
- * `*~` ヒントピック: 次にクリックした語（テーブルなら列見出し、非テーブルなら語）を onPicked に渡す。
+ * `*~` ヒントピック: 次にクリックした語／テーブル列を onPicked に渡す。
  * 通常の ✛ ピック（範囲選択）とは別のモード。Esc で解除。同時に有効なのは1つ。
  */
 export function startCriterionHintPick(options: {
-  onPicked: (word: string) => void;
+  onPicked: (result: HintPickResult) => void;
   onCancel?: () => void;
   /** クリック位置からヒント文字列を得る（既定は要素の文字列） */
   resolveHint?: (clientX: number, clientY: number) => string | null;
@@ -226,7 +237,13 @@ export function startCriterionHintPick(options: {
     const tableCol = resolveTableColumnFromTarget(e.target, targetList);
     if (tableCol) {
       cleanup();
-      options.onPicked(tableCol.headerText);
+      options.onPicked({
+        kind: "tableColumn",
+        headerText: tableCol.headerText,
+        valueCells: tableCol.valueCells,
+        clientX: e.clientX,
+        clientY: e.clientY,
+      });
       return;
     }
     const word = resolveHint(e.clientX, e.clientY);
@@ -234,7 +251,7 @@ export function startCriterionHintPick(options: {
       return;
     }
     cleanup();
-    options.onPicked(word.trim());
+    options.onPicked({ kind: "word", text: word.trim() });
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
