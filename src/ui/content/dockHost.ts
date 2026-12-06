@@ -40,19 +40,22 @@ export function removeDockHostIfEmpty(): void {
   }
 }
 
-/** 初回ドラッグ時: 現在の見た目位置を left/top に固定し、right/bottom を外す */
+/**
+ * 初回ドラッグ時: 現在の見た目位置を right/bottom に固定し、left/top を外す。
+ * 開閉で右下コーナーが動かないようにする。
+ */
 export function beginDockHostDragPosition(host: HTMLElement = ensureDockHost()): void {
-  if (host.style.left && host.style.top && host.style.right === "auto") {
+  if (host.style.right && host.style.bottom && host.style.left === "auto") {
     return;
   }
   const rect = host.getBoundingClientRect();
-  host.style.left = `${rect.left}px`;
-  host.style.top = `${rect.top}px`;
-  host.style.right = "auto";
-  host.style.bottom = "auto";
+  host.style.right = `${window.innerWidth - rect.right}px`;
+  host.style.bottom = `${window.innerHeight - rect.bottom}px`;
+  host.style.left = "auto";
+  host.style.top = "auto";
 }
 
-/** CSS 既定の右下に戻す（展開→畳み戻し用。設定には保存しない） */
+/** CSS 既定の右下に戻す（設定には保存しない） */
 export function resetDockHostPosition(
   host: HTMLElement | null = document.getElementById(DOCK_HOST_ID)
 ): void {

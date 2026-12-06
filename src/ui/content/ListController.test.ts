@@ -463,23 +463,25 @@ describe("ListControllerRegistry", () => {
     expect(registry.isDockUiHidden()).toBe(false);
   });
 
-  it("展開→畳みでドック位置を右下デフォルトに戻す", async () => {
+  it("展開↔畳みでもドラッグ位置（right/bottom）を維持する", async () => {
     main.innerHTML = `<ul>${makeLis(10)}</ul>`;
     await registry.reconcile(session);
     const host = document.getElementById("listil-dock-host")!;
-    host.style.left = "80px";
-    host.style.top = "90px";
-    host.style.right = "auto";
-    host.style.bottom = "auto";
+    host.style.right = "80px";
+    host.style.bottom = "90px";
+    host.style.left = "auto";
+    host.style.top = "auto";
     expect(registry.isControlsExpanded()).toBe(false);
     registry.toggleControlsExpanded();
     expect(registry.isControlsExpanded()).toBe(true);
-    expect(host.style.left).toBe("80px");
+    expect(host.style.right).toBe("80px");
+    expect(host.style.bottom).toBe("90px");
     registry.toggleControlsExpanded();
     expect(registry.isControlsExpanded()).toBe(false);
-    expect(host.style.left).toBe("");
-    expect(host.style.top).toBe("");
+    expect(host.style.right).toBe("80px");
+    expect(host.style.bottom).toBe("90px");
   });
+
 
   it("dispose で root 削除と効果クリア", async () => {
     main.innerHTML = `<ul>${makeLis(10)}</ul>`;

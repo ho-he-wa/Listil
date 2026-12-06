@@ -8,8 +8,8 @@ import {
 let disposeDockDrag: (() => void) | undefined;
 
 /**
- * 畳みドック（コントローラ非表示）だけホストを掴んで動かす。
- * 展開中・Hide 中・Details 中は shouldStart で拒否する。
+ * ドックホストを掴んで動かす（畳み／展開どちらも可）。
+ * フィルタ入力などは data-dandd-ignore。Hide 中・Details 中は shouldStart で拒否。
  */
 export function ensureDockHostDrag(canDrag: () => boolean): void {
   const host = ensureDockHost();
@@ -18,6 +18,7 @@ export function ensureDockHostDrag(canDrag: () => boolean): void {
   }
   host.dataset.listilDockDragBound = "1";
   const dnd = dragAndDrop(host, {
+    anchor: "right-bottom",
     shouldStart: (e) => e.button === 0 && canDrag(),
     onDragStart: () => {
       beginDockHostDragPosition(host);

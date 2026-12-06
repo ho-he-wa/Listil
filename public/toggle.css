@@ -84,14 +84,15 @@
 .listil-dock-host {
   position: fixed;
   right: 12px;
-  bottom: 12px;
+  /* 少し上げてページ下端 UI と被りにくくする */
+  bottom: 28px;
   z-index: 100000;
   display: flex;
   flex-direction: column-reverse;
   align-items: flex-end;
   gap: 8px;
   max-width: min(520px, calc(100vw - 24px));
-  max-height: calc(100vh - 24px);
+  max-height: calc(100vh - 40px);
   overflow: auto;
   pointer-events: none;
 }
@@ -101,12 +102,19 @@
   display: none !important;
 }
 
-/* 畳み時: ラベル帯を掴んで移動（ボタン／展開中コントロールは data-dandd-ignore） */
+/* ラベル帯を掴んで移動（ボタン／フィルタ操作は data-dandd-ignore） */
 .listil-dock-host.listil-dock-host--draggable .listil-dock-label {
   cursor: grab;
 }
 
+.listil-dock-host.listil-dock-host--draggable .listil-toggle-button-div {
+  cursor: grab;
+}
+
 .listil-root.listil-dock {
+  /* トグル行を下（右下基準の開閉）に置き、コントロールは上へ伸びる */
+  display: flex;
+  flex-direction: column-reverse;
   pointer-events: auto;
   max-width: 100%;
   padding: 6px 8px;
@@ -116,8 +124,14 @@
   border: 2px solid rgba(0, 0, 0, 0.5);
 }
 
+/* author の display:flex が [hidden] に勝つため（非アクティブドック用） */
+.listil-root.listil-dock[hidden] {
+  display: none !important;
+}
+
 .listil-dock .listil-toggle-button-div {
   align-items: center;
+  justify-content: flex-end;
   flex-wrap: wrap;
   gap: 4px;
 }
@@ -133,7 +147,7 @@
   font-size: 11px;
   font-weight: 600;
   color: #333;
-  margin-right: 4px;
+  margin-right: auto;
   padding: 1px 4px;
   border-radius: 3px;
 }
@@ -157,7 +171,8 @@
 }
 
 .listil-dock .listil-controls {
-  margin: 10px 0 0;
+  /* column-reverse なのでトグルとの隙間は下マージン */
+  margin: 0 0 10px;
   max-height: min(40vh, 320px);
   overflow: auto;
 }

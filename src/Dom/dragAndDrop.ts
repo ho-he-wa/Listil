@@ -1,8 +1,13 @@
 export type DragAndDropOptions = {
-  /** false ならドラッグ開始しない（ボタン・展開中のゲート用） */
+  /** false ならドラッグ開始しない（状態ゲート用） */
   shouldStart?: (e: MouseEvent) => boolean;
   /** ignore 判定のあと、位置計算の前 */
   onDragStart?: (e: MouseEvent) => void;
+  /**
+   * 位置の持ち方。right-bottom は開閉で右下を固定したいドック向け。
+   * 省略時は left-top。
+   */
+  anchor?: "left-top" | "right-bottom";
 };
 
 /**
@@ -17,6 +22,7 @@ export function dragAndDrop(
   let offsetX = 0;
   let offsetY = 0;
   let applied = false;
+  const anchor = options.anchor ?? "left-top";
 
   const onMouseDown = (e: MouseEvent) => {
     // ドラッグ・アンド・ドロップ抑制要素配下であれば何もしない
@@ -40,14 +46,24 @@ export function dragAndDrop(
 
     // NOTE : getBoundingClientRect() ... offsetLeft参照の代わり。スタイルやレイアウトの影響を受けにくく、より正確な位置を取得できる
     const rect = dAndDElement.getBoundingClientRect();
-    offsetX = e.clientX - rect.left;
-    offsetY = e.clientY - rect.top;
+    if (anchor === "right-bottom") {
+      offsetX = rect.right - e.clientX;
+      offsetY = rect.bottom - e.clientY;
+    } else {
+      offsetX = e.clientX - rect.left;
+      offsetY = e.clientY - rect.top;
+    }
   };
 
   const onMouseMove = (e: MouseEvent) => {
     if (!isDragging) return;
-    dAndDElement.style.left = `${e.clientX - offsetX}px`;
-    dAndDElement.style.top = `${e.clientY - offsetY}px`;
+    if (anchor === "right-bottom") {
+      dAndDElement.style.right = `${window.innerWidth - e.clientX - offsetX}px`;
+      dAndDElement.style.bottom = `${window.innerHeight - e.clientY - offsetY}px`;
+    } else {
+      dAndDElement.style.left = `${e.clientX - offsetX}px`;
+      dAndDElement.style.top = `${e.clientY - offsetY}px`;
+    }
   };
 
   const onMouseUp = () => {

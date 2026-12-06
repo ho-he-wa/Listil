@@ -184,12 +184,8 @@ export class ListControllerRegistry {
 
   toggleControlsExpanded(): boolean {
     this.controlsExpanded = !this.controlsExpanded;
-    // 展開→畳みに戻したら右下デフォルト（ドラッグ位置は持ち越さない）
-    if (!this.controlsExpanded) {
-      resetDockHostPosition();
-    }
     this.syncControlsExpanded();
-    this.syncDockCollapsedDragClass();
+    this.syncDockDragClass();
     return this.controlsExpanded;
   }
 
@@ -199,28 +195,20 @@ export class ListControllerRegistry {
       this.controlsExpanded,
       this.advancedSessionActive
     );
-    this.syncDockCollapsedDragClass();
+    this.syncDockDragClass();
   }
 
-  /** 畳み時だけ掴める見た目（cursor） */
-  private syncDockCollapsedDragClass(): void {
+  /** 畳み／展開どちらでも掴める見た目（cursor）。Details・Hide 中は外す */
+  private syncDockDragClass(): void {
     const host = document.getElementById("listil-dock-host");
     if (!host) {
       return;
     }
-    const draggable =
-      !this.controlsExpanded &&
-      !this.advancedSessionActive &&
-      !isDockHostUiHidden();
-    host.classList.toggle("listil-dock-host--draggable", draggable);
+    host.classList.toggle("listil-dock-host--draggable", this.canDragDock());
   }
 
-  private canDragCollapsedDock(): boolean {
-    return (
-      !this.controlsExpanded &&
-      !this.advancedSessionActive &&
-      !isDockHostUiHidden()
-    );
+  private canDragDock(): boolean {
+    return !this.advancedSessionActive && !isDockHostUiHidden();
   }
 
   /** Advanced 編集中はホバー切替を止め、ドック全体を隠す */
@@ -247,14 +235,14 @@ export class ListControllerRegistry {
    */
   hideDockUi(): void {
     applyDockHostUiHidden(true);
-    this.syncDockCollapsedDragClass();
+    this.syncDockDragClass();
   }
 
   /** Popup などからドック UI を再表示する */
   showDockUi(): void {
     applyDockHostUiHidden(false);
     this.syncDockVisibility();
-    this.syncDockCollapsedDragClass();
+    this.syncDockDragClass();
   }
 
   /** テスト用 */
@@ -524,8 +512,8 @@ export class ListControllerRegistry {
     });
 
     ensureDockHost().appendChild(rootDiv);
-    ensureDockHostDrag(() => this.canDragCollapsedDock());
-    this.syncDockCollapsedDragClass();
+    ensureDockHostDrag(() => this.canDragDock());
+    this.syncDockDragClass();
     this.byId.set(list.id, controller);
     rootDiv.addEventListener("pointerenter", () => {
       flashListFocus(list);

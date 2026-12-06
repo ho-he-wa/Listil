@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   beginDockHostDragPosition,
   ensureDockHost,
@@ -12,9 +12,12 @@ describe("dockHost position", () => {
   afterEach(() => {
     document.body.replaceChildren();
     resetDockHostPosition();
+    vi.unstubAllGlobals();
   });
 
-  it("beginDockHostDragPosition は left/top を付け right/bottom を auto にする", () => {
+  it("beginDockHostDragPosition は right/bottom を付け left/top を auto にする", () => {
+    vi.stubGlobal("innerWidth", 1000);
+    vi.stubGlobal("innerHeight", 800);
     const host = ensureDockHost();
     host.getBoundingClientRect = () =>
       ({
@@ -29,18 +32,18 @@ describe("dockHost position", () => {
         toJSON: () => ({}),
       }) as DOMRect;
     beginDockHostDragPosition(host);
-    expect(host.style.left).toBe("40px");
-    expect(host.style.top).toBe("50px");
-    expect(host.style.right).toBe("auto");
-    expect(host.style.bottom).toBe("auto");
+    expect(host.style.right).toBe("860px");
+    expect(host.style.bottom).toBe("710px");
+    expect(host.style.left).toBe("auto");
+    expect(host.style.top).toBe("auto");
   });
 
   it("resetDockHostPosition はインライン位置を消す", () => {
     const host = ensureDockHost();
-    host.style.left = "10px";
-    host.style.top = "20px";
-    host.style.right = "auto";
-    host.style.bottom = "auto";
+    host.style.right = "10px";
+    host.style.bottom = "20px";
+    host.style.left = "auto";
+    host.style.top = "auto";
     resetDockHostPosition(host);
     expect(host.style.left).toBe("");
     expect(host.style.top).toBe("");

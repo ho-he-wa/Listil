@@ -56,5 +56,43 @@ describe("dragAndDrop", () => {
     expect(onDragStart).not.toHaveBeenCalled();
     dnd.dispose();
   });
+
+  it("anchor: right-bottom では right/bottom を更新する", () => {
+    vi.stubGlobal("innerWidth", 1000);
+    vi.stubGlobal("innerHeight", 800);
+    const el = document.createElement("div");
+    document.body.appendChild(el);
+    el.getBoundingClientRect = () =>
+      ({
+        left: 800,
+        top: 700,
+        right: 900,
+        bottom: 760,
+        width: 100,
+        height: 60,
+        x: 800,
+        y: 700,
+        toJSON: () => ({}),
+      }) as DOMRect;
+    const dnd = dragAndDrop(el, { anchor: "right-bottom" });
+    dnd.apply();
+    el.dispatchEvent(
+      new MouseEvent("mousedown", {
+        bubbles: true,
+        button: 0,
+        clientX: 850,
+        clientY: 730,
+      })
+    );
+    document.dispatchEvent(
+      new MouseEvent("mousemove", { clientX: 820, clientY: 710 })
+    );
+    // offset: right-clientX=50, bottom-clientY=30 → right=1000-820-50=130, bottom=800-710-30=60
+    expect(el.style.right).toBe("130px");
+    expect(el.style.bottom).toBe("60px");
+    dnd.dispose();
+    vi.unstubAllGlobals();
+  });
 });
+
 
