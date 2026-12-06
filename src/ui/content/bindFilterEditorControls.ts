@@ -23,6 +23,16 @@ import {
   type SelectionPickSession,
 } from "./selectionPickMode";
 import * as selectionToPatternInput from "./selectionToPatternInput";
+import {
+  MARKER_TITLE_SUPPORTED,
+  MARKER_TITLE_UNSUPPORTED,
+  supportsCssHighlightApi,
+} from "./cssHighlightSupport";
+import {
+  USE_REGEX_ARIA_LABEL,
+  USE_REGEX_TITLE,
+  USE_REGEX_TITLE_SPECIAL,
+} from "./useRegexButtonCopy";
 
 const globalSettingManager = new GlobalSettingManager();
 
@@ -58,6 +68,10 @@ export function bindFilterEditorControls(
   const syncUseRegexBtn = (useRegex: boolean) => {
     useRegexBtn.setAttribute("aria-pressed", useRegex ? "true" : "false");
     useRegexBtn.classList.toggle("is-active", useRegex);
+    if (!useRegexBtn.disabled) {
+      useRegexBtn.title = USE_REGEX_TITLE;
+      useRegexBtn.setAttribute("aria-label", USE_REGEX_ARIA_LABEL);
+    }
   };
   syncUseRegexBtn(setting.useRegex);
 
@@ -281,13 +295,16 @@ export function bindFilterEditorControls(
     });
   };
   // 特殊検索中は .* のみ無効（*~ / *@ ピックは上書きで常時可）
-  const useRegexTitle = useRegexBtn.title;
   const syncInputDependents = () => {
     const special = isSpecialQueryInput(input.value);
     useRegexBtn.disabled = special;
-    useRegexBtn.title = special
-      ? "Regex is ignored in special queries (*~ / *@)"
-      : useRegexTitle;
+    if (special) {
+      useRegexBtn.title = USE_REGEX_TITLE_SPECIAL;
+      useRegexBtn.setAttribute("aria-label", USE_REGEX_TITLE_SPECIAL);
+    } else {
+      useRegexBtn.title = USE_REGEX_TITLE;
+      useRegexBtn.setAttribute("aria-label", USE_REGEX_ARIA_LABEL);
+    }
   };
   syncInputDependents();
   input.addEventListener("input", () => syncInputDependents());
@@ -346,10 +363,28 @@ export function bindFilterEditorControls(
   const markerBox = root.querySelector<HTMLInputElement>(
     'input[name="marker"]'
   )!;
+  const markerLabel = markerBox.closest("label");
+  const markerHighlightOk = supportsCssHighlightApi();
+  const syncMarkerAvailability = (nextMarker: boolean) => {
+    markerBox.disabled = !markerHighlightOk;
+    if (markerLabel instanceof HTMLElement) {
+      markerLabel.title = markerHighlightOk
+        ? MARKER_TITLE_SUPPORTED
+        : MARKER_TITLE_UNSUPPORTED;
+    }
+    // 非対応時は操作不能なので、見た目もオフに固定（保存値は触らない）
+    markerBox.checked = markerHighlightOk ? nextMarker : false;
+  };
   initCheckbox(markerBox, setting.marker, (checked) => {
+    if (!markerHighlightOk) {
+      markerBox.checked = false;
+      return;
+    }
     getSetting().marker = checked;
     onChange();
   });
+  // initCheckbox のあとで無効化／見た目を上書き
+  syncMarkerAvailability(setting.marker);
 
   const highlightBox = root.querySelector<HTMLInputElement>(
     'input[name="highlight"]'
@@ -391,7 +426,7 @@ export function bindFilterEditorControls(
       input.style.borderColor = "";
       errorMessage.style.display = "none";
       syncInvertBtn(next.invertMatch ?? false);
-      markerBox.checked = next.marker;
+      syncMarkerAvailability(next.marker);
       highlightBox.checked = next.highlight;
       grayOutBox.checked = next.grayOut;
       narrowBox.checked = next.narrow;

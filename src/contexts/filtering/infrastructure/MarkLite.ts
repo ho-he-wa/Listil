@@ -45,6 +45,9 @@ export class MarkLite implements MarkInterface {
   }
 
   markRegExp(regExp: RegExp, option: { className?: string } = {}) {
+    if (!MarkLite.isHighlightApiSupported()) {
+      return;
+    }
     const className = option.className ?? "default";
     if (this.crossNode) {
       this.markRegExpCrossNode(regExp, className);

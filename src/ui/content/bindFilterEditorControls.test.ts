@@ -1,17 +1,33 @@
 /**
  * @vitest-environment jsdom
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   defaultSetting,
   type FilterSettingInterface,
 } from "@/contexts/list-settings/domain/FilterSetting";
 import { bindFilterEditorControls } from "./bindFilterEditorControls";
 import { filterControlsTemplate } from "./filterControlsTemplate";
+import {
+  MARKER_TITLE_SUPPORTED,
+  MARKER_TITLE_UNSUPPORTED,
+} from "./cssHighlightSupport";
+import {
+  USE_REGEX_TITLE,
+  USE_REGEX_TITLE_SPECIAL,
+} from "./useRegexButtonCopy";
 
 describe("bindFilterEditorControls", () => {
   beforeEach(() => {
     document.body.innerHTML = "";
+    // jsdom 既定には Highlight API が無いので、通常ケースは対応環境として差し込む
+    Reflect.set(globalThis, "CSS", { highlights: new Map() });
+    Reflect.set(globalThis, "Highlight", class {});
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(globalThis, "CSS");
+    Reflect.deleteProperty(globalThis, "Highlight");
   });
 
   function setup(initial?: Partial<FilterSettingInterface>) {
@@ -96,13 +112,44 @@ describe("bindFilterEditorControls", () => {
       pattern: "a.b",
       useRegex: false,
     });
+    expect(useRegexBtn.title).toBe(USE_REGEX_TITLE);
     useRegexBtn.click();
 
     expect(setting.useRegex).toBe(true);
     expect(useRegexBtn.getAttribute("aria-pressed")).toBe("true");
+    expect(useRegexBtn.title).toBe(USE_REGEX_TITLE);
     expect(setting.regex?.source).toBe("a.b");
     expect(input.value).toBe("a.b");
     expect(onChange).toHaveBeenCalledTimes(1);
+    controls.dispose();
+  });
+
+  it("特殊検索入力中は useRegex を無効化し専用 title にする", () => {
+    const { input, useRegexBtn, controls } = setup();
+    input.value = "*~価格 <= 100";
+    input.dispatchEvent(new Event("input"));
+    expect(useRegexBtn.disabled).toBe(true);
+    expect(useRegexBtn.title).toBe(USE_REGEX_TITLE_SPECIAL);
+    controls.dispose();
+  });
+
+  it("Marker は Highlight API 対応時に有効", () => {
+    const { markerCheckbox, controls } = setup({ marker: true });
+    const label = markerCheckbox.closest("label");
+    expect(markerCheckbox.disabled).toBe(false);
+    expect(markerCheckbox.checked).toBe(true);
+    expect(label?.title).toBe(MARKER_TITLE_SUPPORTED);
+    controls.dispose();
+  });
+
+  it("Marker は Highlight API が無ければ無効化する", () => {
+    Reflect.deleteProperty(globalThis, "CSS");
+    Reflect.deleteProperty(globalThis, "Highlight");
+    const { markerCheckbox, controls } = setup({ marker: true });
+    const label = markerCheckbox.closest("label");
+    expect(markerCheckbox.disabled).toBe(true);
+    expect(markerCheckbox.checked).toBe(false);
+    expect(label?.title).toBe(MARKER_TITLE_UNSUPPORTED);
     controls.dispose();
   });
 

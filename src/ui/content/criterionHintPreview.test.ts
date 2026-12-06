@@ -112,16 +112,16 @@ describe("criterionHintPreview", () => {
       <span>Distance 1.0km</span>
     `;
     const field = document.querySelector<HTMLElement>(".field")!;
-    const dt = document.querySelector("dt")!;
-    const dd = document.querySelector("dd")!;
-    const span = document.querySelector("span:not([class])")!;
+    const dt = document.querySelector<HTMLElement>("dt")!;
+    const dd = document.querySelector<HTMLElement>("dd")!;
+    const span = document.querySelector<HTMLElement>("span:not([class])")!;
     const parts = partitionHintPreviewElements([field, dt, dd, span]);
     expect(parts.labels).toEqual([
-      field.querySelector(".field-label"),
+      field.querySelector<HTMLElement>(".field-label"),
       dt,
     ]);
     expect(parts.values).toEqual([
-      field.querySelector(".field-val"),
+      field.querySelector<HTMLElement>(".field-val"),
       dd,
       span,
     ]);
