@@ -4,7 +4,11 @@ import {
   clearHintPreview,
   showHintPreview,
 } from "./criterionHintPreview";
-import { HINT_KEYWORD_PLACEHOLDER } from "./criterionHintPick";
+import {
+  HINT_KEYWORD_PLACEHOLDER,
+  type HintValueOperator,
+} from "./criterionHintPick";
+import { HINT_VALUE_MENU_CAP } from "./criterionHintValueMenu";
 import { unescapeRegexLiteral } from "./selectionToPatternInput";
 
 const PICK_ACTIVE_CLASS = "listil-criterion-selector-pick-active";
@@ -242,8 +246,24 @@ function cssString(value: string): string {
   return `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
 }
 
+/** *@ 条件の左辺（セレクタ＋ extract／糖衣） */
+export function selectorCriterionLeftHand(
+  resolved: ResolvedSelectorPick
+): string {
+  if (resolved.useAttrSugar && resolved.extract.kind === "attr") {
+    return `*@[${resolved.extract.name}]`;
+  }
+  if (resolved.extract.kind === "value") {
+    return `*@${resolved.selector} value`;
+  }
+  if (resolved.extract.kind === "attr") {
+    return `*@${resolved.selector} attr(${resolved.extract.name})`;
+  }
+  return `*@${resolved.selector} text`;
+}
+
 /**
- * 解決結果とキーワードから *@ 条件文字列を作る。
+ * 解決結果とキーワードから *@ 条件文字列を作る（スキャフォールド用、演算子は *=）。
  */
 export function buildSelectorCriterion(
   resolved: ResolvedSelectorPick,
@@ -256,18 +276,97 @@ export function buildSelectorCriterion(
     trimmedKeyword === "" || trimmedKeyword.charAt(0) === "*"
       ? HINT_KEYWORD_PLACEHOLDER
       : trimmedKeyword;
-
-  if (resolved.useAttrSugar && resolved.extract.kind === "attr") {
-    return `*@[${resolved.extract.name}] *= ${value}`;
-  }
-  if (resolved.extract.kind === "value") {
-    return `*@${resolved.selector} value *= ${value}`;
-  }
-  if (resolved.extract.kind === "attr") {
-    return `*@${resolved.selector} attr(${resolved.extract.name}) *= ${value}`;
-  }
-  return `*@${resolved.selector} text *= ${value}`;
+  return `${selectorCriterionLeftHand(resolved)} *= ${value}`;
 }
+
+/**
+ * 値メニュー確定用。演算子はトグル結果をそのまま使う。
+ */
+export function buildSelectorValuesCriterion(
+  resolved: ResolvedSelectorPick,
+  values: string[],
+  options: { useRegex?: boolean; operator?: HintValueOperator } = {}
+): string {
+  const operator: HintValueOperator = options.operator ?? "in";
+  const normalized = values
+    .map((v) => (options.useRegex ? unescapeRegexLiteral(v) : v).trim())
+    .filter((v) => v.length > 0);
+  if (normalized.length === 0) {
+    return buildSelectorCriterion(resolved, "", options);
+  }
+  const left = selectorCriterionLeftHand(resolved);
+  if (operator === "in") {
+    return `${left} in (${normalized.join(", ")})`;
+  }
+  return `${left} ${operator} ${normalized[0]}`;
+}
+
+export type SelectorExtractedValues = {
+  values: string[];
+  overCap: boolean;
+};
+
+/**
+ * 全項目のセレクタ一致要素から extract 値をユニーク収集する。
+ * overCap のときは values は空。
+ */
+export function collectSelectorExtractedValues(
+  targetList: HTMLElement,
+  resolved: ResolvedSelectorPick,
+  cap: number = HINT_VALUE_MENU_CAP
+): SelectorExtractedValues {
+  const selector =
+    resolved.useAttrSugar && resolved.extract.kind === "attr"
+      ? `[${resolved.extract.name}]`
+      : resolved.selector;
+  const seen = new Set<string>();
+  for (const el of previewElementsForSelector(targetList, selector)) {
+    const text = extractSelectorValue(el, resolved.extract)?.trim() ?? "";
+    if (text !== "") {
+      seen.add(text);
+    }
+  }
+  if (seen.size === 0) {
+    return { values: [], overCap: false };
+  }
+  if (seen.size > cap) {
+    return { values: [], overCap: true };
+  }
+  return {
+    values: [...seen].sort((a, b) => a.localeCompare(b)),
+    overCap: false,
+  };
+}
+
+function extractSelectorValue(
+  el: HTMLElement,
+  extract: SelectorExtract
+): string | undefined {
+  switch (extract.kind) {
+    case "text":
+      return el.textContent ?? "";
+    case "value": {
+      if (
+        el instanceof HTMLInputElement ||
+        el instanceof HTMLSelectElement ||
+        el instanceof HTMLTextAreaElement
+      ) {
+        return el.value;
+      }
+      return el.getAttribute("value") ?? undefined;
+    }
+    case "attr":
+      return el.getAttribute(extract.name) ?? undefined;
+  }
+}
+
+export type SelectorPickResult = {
+  resolved: ResolvedSelectorPick;
+  values: string[];
+  overCap: boolean;
+  clientX: number;
+  clientY: number;
+};
 
 function findContainingItem(
   target: Element,
@@ -322,16 +421,13 @@ function eventTouchesListilChrome(target: EventTarget | null): boolean {
 }
 
 /**
- * *@ セレクタピック: 次にクリックした要素から *@ 条件を組み立てる。
+ * *@ セレクタピック: 次にクリックした要素から解決結果＋抽出値を onPicked に渡す。
  * *~ ヒントピックとは別モード。Esc で解除。
  */
 export function startCriterionSelectorPick(options: {
-  onPicked: (criterion: string) => void;
+  onPicked: (result: SelectorPickResult) => void;
   onCancel?: () => void;
   targetList?: HTMLElement;
-  /** 右辺に使うキーワード（空なら仮値） */
-  keyword: string;
-  useRegex?: boolean;
 }): CriterionSelectorPickSession {
   active?.cancel();
 
@@ -406,12 +502,15 @@ export function startCriterionSelectorPick(options: {
     if (!resolved) {
       return;
     }
+    const collected = collectSelectorExtractedValues(targetList, resolved);
     cleanup();
-    options.onPicked(
-      buildSelectorCriterion(resolved, options.keyword, {
-        useRegex: options.useRegex,
-      })
-    );
+    options.onPicked({
+      resolved,
+      values: collected.values,
+      overCap: collected.overCap,
+      clientX: e.clientX,
+      clientY: e.clientY,
+    });
   };
 
   const onKeyDown = (e: KeyboardEvent) => {

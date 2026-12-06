@@ -20,9 +20,12 @@ import {
   type HintValueMenuSession,
 } from "./criterionHintValueMenu";
 import {
+  buildSelectorCriterion,
+  buildSelectorValuesCriterion,
   cancelCriterionSelectorPick,
   startCriterionSelectorPick,
   type CriterionSelectorPickSession,
+  type ResolvedSelectorPick,
 } from "./criterionSelectorPick";
 import {
   cancelSelectionPickMode,
@@ -322,10 +325,38 @@ export function bindFilterEditorControls(
       },
     });
   };
+  const commitSelectorScaffold = (resolved: ResolvedSelectorPick) => {
+    if (!input.isConnected) {
+      return;
+    }
+    input.value = buildSelectorCriterion(resolved, input.value, {
+      useRegex: getSetting().useRegex,
+    });
+    syncInputDependents();
+    commitPatternInput();
+    input.focus();
+  };
+  const commitSelectorValues = (
+    resolved: ResolvedSelectorPick,
+    values: string[],
+    operator: HintValueOperator
+  ) => {
+    if (!input.isConnected) {
+      return;
+    }
+    input.value = buildSelectorValuesCriterion(resolved, values, {
+      useRegex: getSetting().useRegex,
+      operator,
+    });
+    syncInputDependents();
+    commitPatternInput();
+    input.focus();
+  };
   const beginSelectorPick = () => {
     closePickMenu();
-    if (selectorSession) {
+    if (selectorSession || hintValueMenu) {
       stopSelectorSession();
+      stopHintValueMenu();
       return;
     }
     cancelSelectionPickMode();
@@ -335,18 +366,29 @@ export function bindFilterEditorControls(
     syncSelectorActive(true);
     selectorSession = startCriterionSelectorPick({
       targetList,
-      keyword: input.value,
-      useRegex: getSetting().useRegex,
-      onPicked: (criterion) => {
+      onPicked: (result) => {
         selectorSession = null;
         syncSelectorActive(false);
         if (!input.isConnected) {
           return;
         }
-        input.value = criterion;
-        syncInputDependents();
-        commitPatternInput();
-        input.focus();
+        if (result.values.length === 0 || result.overCap) {
+          commitSelectorScaffold(result.resolved);
+          return;
+        }
+        hintValueMenu = openHintValueMenu({
+          values: result.values,
+          clientX: result.clientX,
+          clientY: result.clientY,
+          onConfirm: (values, operator) => {
+            hintValueMenu = null;
+            commitSelectorValues(result.resolved, values, operator);
+          },
+          onCancel: () => {
+            hintValueMenu = null;
+            commitSelectorScaffold(result.resolved);
+          },
+        });
       },
       onCancel: () => {
         selectorSession = null;

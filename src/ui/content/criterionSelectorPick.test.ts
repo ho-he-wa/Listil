@@ -1,10 +1,14 @@
 /**
  * @vitest-environment jsdom
  */
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildSelectorCriterion,
+  buildSelectorValuesCriterion,
+  collectSelectorExtractedValues,
   resolveSelectorPickFromTarget,
+  startCriterionSelectorPick,
+  cancelCriterionSelectorPick,
 } from "./criterionSelectorPick";
 import { parsePatternInput } from "./parsePatternInput";
 
@@ -134,5 +138,116 @@ describe("buildSelectorCriterion", () => {
     );
     expect(built).toBe('*@input[name="len"] value *= 1.5km');
     expect(parsePatternInput(built).ok).toBe(true);
+  });
+});
+
+describe("buildSelectorValuesCriterion", () => {
+  const textResolved = {
+    selector: "span.distance",
+    extract: { kind: "text" as const },
+    useAttrSugar: false,
+  };
+
+  it("デフォルト in で複数値", () => {
+    const built = buildSelectorValuesCriterion(textResolved, [
+      "2.0km",
+      "1.5km",
+    ]);
+    expect(built).toBe("*@span.distance text in (2.0km, 1.5km)");
+    expect(parsePatternInput(built).ok).toBe(true);
+  });
+
+  it("*= / > は先頭1件", () => {
+    expect(
+      buildSelectorValuesCriterion(textResolved, ["2.0km", "3.0km"], {
+        operator: "*=",
+      })
+    ).toBe("*@span.distance text *= 2.0km");
+    expect(
+      buildSelectorValuesCriterion(textResolved, ["2.0km"], { operator: ">" })
+    ).toBe("*@span.distance text > 2.0km");
+  });
+
+  it("糖衣 attr の in", () => {
+    const built = buildSelectorValuesCriterion(
+      {
+        selector: "[data-kind]",
+        extract: { kind: "attr", name: "data-kind" },
+        useAttrSugar: true,
+      },
+      ["food", "drink"]
+    );
+    expect(built).toBe("*@[data-kind] in (food, drink)");
+    expect(parsePatternInput(built).ok).toBe(true);
+  });
+});
+
+describe("collectSelectorExtractedValues", () => {
+  it("text 抽出のユニーク値を辞書順で返す", () => {
+    const list = document.createElement("ul");
+    list.innerHTML = `
+      <li><span class="distance">2.0km</span></li>
+      <li><span class="distance">1.5km</span></li>
+      <li><span class="distance">2.0km</span></li>
+    `;
+    document.body.appendChild(list);
+    const got = collectSelectorExtractedValues(list, {
+      selector: "span.distance",
+      extract: { kind: "text" },
+      useAttrSugar: false,
+    });
+    expect(got.overCap).toBe(false);
+    expect(got.values).toEqual(["1.5km", "2.0km"]);
+    list.remove();
+  });
+
+  it("attr 糖衣の値を集める", () => {
+    const list = document.createElement("ul");
+    list.innerHTML = `
+      <li><span data-kind="food">A</span></li>
+      <li><span data-kind="drink">B</span></li>
+    `;
+    document.body.appendChild(list);
+    const got = collectSelectorExtractedValues(list, {
+      selector: "[data-kind]",
+      extract: { kind: "attr", name: "data-kind" },
+      useAttrSugar: true,
+    });
+    expect(got.values).toEqual(["drink", "food"]);
+    list.remove();
+  });
+});
+
+describe("startCriterionSelectorPick", () => {
+  afterEach(() => {
+    cancelCriterionSelectorPick();
+    document.body.replaceChildren();
+    vi.useRealTimers();
+  });
+
+  it("ピック結果に resolved と values を載せる", () => {
+    vi.useFakeTimers();
+    const list = document.createElement("ul");
+    list.innerHTML = `
+      <li><span class="distance">2.0km</span></li>
+      <li><span class="distance">1.5km</span></li>
+    `;
+    document.body.appendChild(list);
+    const onPicked = vi.fn();
+    startCriterionSelectorPick({
+      targetList: list,
+      onPicked,
+    });
+    vi.runAllTimers();
+    list.querySelector("span")!.dispatchEvent(
+      new MouseEvent("mouseup", { bubbles: true, clientX: 8, clientY: 9 })
+    );
+    expect(onPicked).toHaveBeenCalledTimes(1);
+    const result = onPicked.mock.calls[0][0];
+    expect(result.resolved.selector).toBe("span.distance");
+    expect(result.values).toEqual(["1.5km", "2.0km"]);
+    expect(result.overCap).toBe(false);
+    expect(result.clientX).toBe(8);
+    expect(result.clientY).toBe(9);
   });
 });
