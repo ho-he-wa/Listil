@@ -45,7 +45,7 @@ export function listilModalSettingEditor() {
               <button type="button" name="listil-use-regex"
                 form="not-exists"
                 class="listil-use-regex"
-                title="Use regular expression"
+                title="Use regular expression (e.g. foo|bar, a.*b)"
                 aria-label="Use regular expression"
                 aria-pressed="false">.*</button>
               <button type="button" name="listil-invert-match"
