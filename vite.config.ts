@@ -19,6 +19,11 @@ export default defineConfig({
     },
     sourcemap: true,
   },
+  /** 本番 minify 時に debugger と debug 系 console を落とす（Logger.debug も DEV 外では不出） */
+  esbuild: {
+    drop: ["debugger"],
+    pure: ["console.debug", "console.time", "console.timeLog", "console.timeEnd"],
+  },
   resolve: {
     alias: {
       "@": resolve(__dirname, "./src"),
