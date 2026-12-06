@@ -85,7 +85,7 @@ CDP は既定で `http://127.0.0.1:9222` です。E2E ヘルパは `e2e/lib/cdp.
 
 ## 特殊検索（開発メモ）
 
-条件欄が `*` で始まるとき、特殊検索です。形と意味は [reference.md](./reference.md)、具体例は拡張 UI の Advanced `?` を参照してください。
+条件欄が `*` で始まるとき、特殊検索です。形と意味は [reference.md](./reference.md)、具体例は拡張 UI の Details `?` を参照してください。
 
 日付・時刻の確認用フィクスチャは `e2e/fixtures/temporal-check.html` です。
 

@@ -12,7 +12,7 @@ export function filterControlsTemplate(): HTMLElement {
                 form="not-exists"
                 placeholder="Enter search criteria..."
                 class="listil-regex-input"
-                title="Plain-text keyword by default; turn on .* for regex. Special methods: Advanced ?">
+                title="Plain-text keyword by default; turn on .* for regex. Special methods: Details ?">
               <button type="button" name="listil-selection-pick"
                 form="not-exists"
                 class="listil-selection-pick"
@@ -104,7 +104,7 @@ export function filterControlsTemplate(): HTMLElement {
           <button type="button" name="listil-advanced-button"
             form="not-exists"
             title="Edit multiple filters and marker colors">
-            Advanced
+            Details
           </button>
           <div class="listil-save-group">
             <button type="button" name="listil-save-button"

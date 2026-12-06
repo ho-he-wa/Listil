@@ -5,7 +5,7 @@ export function listilModal() {
       <div data-name="listil-modal" class="listil-modal listil-root">
         <div data-name="listil-modal-content" class="listil-modal-content">
           <div class="listil-modal-header">
-            <h3 class="listil-modal-title">Advanced Filter Settings</h3>
+            <h3 class="listil-modal-title">Filter settings</h3>
             <button type="button" name="close-corner"
               class="listil-modal-close-corner"
               data-dandd-ignore="on"

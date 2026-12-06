@@ -24,7 +24,7 @@ function basicHelpPanelBody(): string {
   return /*html*/ `<div class="listil-pattern-help-panel-title">Search tips</div>
         <div>Type a word to search as plain text.</div>
         <div>Turn on <code>.*</code> for patterns like <code>apple|orange</code> (OR) or <code>foo.*bar</code> (wildcard).</div>
-        <div>For other special search methods, see <code>?</code> in Advanced.</div>`;
+        <div>For other special search methods, see <code>?</code> in Details.</div>`;
 }
 
 function advancedHelpPanelBody(): string {
