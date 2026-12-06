@@ -352,41 +352,20 @@ html.listil-selection-pick-active {
   background: #eef5fc;
 }
 
-/* テーブル列ヒント後の値選択（body 直下 fixed） */
-.listil-criterion-hint-value-menu {
+/* テーブル列ヒント後の値選択（ネイティブ select listbox、body 直下 fixed） */
+select.listil-criterion-hint-value-menu {
   position: fixed;
   z-index: 100002;
-  display: flex;
-  flex-direction: column;
   min-width: 8em;
   max-width: min(280px, calc(100vw - 24px));
-  max-height: min(240px, calc(100vh - 24px));
-  overflow: auto;
-  padding: 4px;
+  margin: 0;
+  padding: 2px;
   border: 1px solid #999;
   border-radius: 4px;
   background: #fff;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
-}
-
-.listil-criterion-hint-value-menu-item {
-  display: block;
-  margin: 0;
-  padding: 6px 8px;
-  border: none;
-  border-radius: 3px;
-  background: transparent;
   color: #222;
   font-size: 12px;
-  text-align: left;
-  cursor: pointer;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.listil-criterion-hint-value-menu-item:hover {
-  background: #eef5fc;
 }
 
 .listil-criterion-pick-menu-item code {

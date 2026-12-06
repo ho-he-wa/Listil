@@ -50,7 +50,7 @@ describe("openHintValueMenu", () => {
     vi.useRealTimers();
   });
 
-  it("選択で onSelect、メニューを外す", () => {
+  it("select の change で onSelect、メニューを外す", () => {
     const onSelect = vi.fn();
     const onCancel = vi.fn();
     openHintValueMenu({
@@ -60,15 +60,18 @@ describe("openHintValueMenu", () => {
       onSelect,
       onCancel,
     });
-    const menu = document.querySelector(".listil-criterion-hint-value-menu");
-    expect(menu).toBeTruthy();
-    const items = menu!.querySelectorAll("button");
-    expect(items).toHaveLength(2);
-    items[0].dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    const select = document.querySelector(
+      "select.listil-criterion-hint-value-menu"
+    ) as HTMLSelectElement;
+    expect(select).toBeTruthy();
+    expect(select.options).toHaveLength(2);
+    expect(select.size).toBeGreaterThan(1);
+    select.selectedIndex = 0;
+    select.dispatchEvent(new Event("change", { bubbles: true }));
     expect(onSelect).toHaveBeenCalledWith("2.0km");
     expect(onCancel).not.toHaveBeenCalled();
     expect(
-      document.querySelector(".listil-criterion-hint-value-menu")
+      document.querySelector("select.listil-criterion-hint-value-menu")
     ).toBeNull();
   });
 
@@ -103,7 +106,7 @@ describe("openHintValueMenu", () => {
     expect(onSelect).not.toHaveBeenCalled();
     expect(onCancel).not.toHaveBeenCalled();
     expect(
-      document.querySelector(".listil-criterion-hint-value-menu")
+      document.querySelector("select.listil-criterion-hint-value-menu")
     ).toBeNull();
   });
 });

@@ -1,8 +1,10 @@
 /** 値メニューに出すユニーク値の上限。超過時はメニューを出さずスキャフォールドする */
 export const HINT_VALUE_MENU_CAP = 30;
 
+/** listbox として見せる行数の上限（多い分はネイティブスクロール） */
+export const HINT_VALUE_SELECT_VISIBLE_ROWS = 10;
+
 const MENU_CLASS = "listil-criterion-hint-value-menu";
-const ITEM_CLASS = "listil-criterion-hint-value-menu-item";
 
 export type UniqueColumnValues = {
   values: string[];
@@ -42,7 +44,8 @@ export type HintValueMenuSession = {
 };
 
 /**
- * ポインタ付近に値選択メニューを出す。選択 / Esc / 外側クリックで閉じる。
+ * ポインタ付近にネイティブ `<select>`（listbox）を出す。
+ * 選択 / Esc / 外側クリックで閉じる。複数選択は未対応（将来 `multiple` + `in`）。
  */
 export function openHintValueMenu(options: {
   values: string[];
@@ -53,28 +56,35 @@ export function openHintValueMenu(options: {
 }): HintValueMenuSession {
   let closed = false;
 
-  const menu = document.createElement("div");
-  menu.className = MENU_CLASS;
-  menu.setAttribute("role", "menu");
-  menu.setAttribute("data-dandd-ignore", "on");
+  const select = document.createElement("select");
+  select.className = MENU_CLASS;
+  select.setAttribute("data-dandd-ignore", "on");
+  select.setAttribute("aria-label", "Column values");
+  select.size = Math.min(
+    Math.max(options.values.length, 2),
+    HINT_VALUE_SELECT_VISIBLE_ROWS
+  );
 
   for (const value of options.values) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = ITEM_CLASS;
-    btn.setAttribute("role", "menuitem");
-    btn.textContent = value;
-    btn.title = value;
-    btn.addEventListener("click", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      finish(() => options.onSelect(value));
-    });
-    menu.appendChild(btn);
+    const opt = document.createElement("option");
+    opt.value = value;
+    opt.textContent = value;
+    select.appendChild(opt);
   }
+  // 開いた直後は未選択（change で確定するため）
+  select.selectedIndex = -1;
 
-  document.body.appendChild(menu);
-  placeMenu(menu, options.clientX, options.clientY);
+  select.addEventListener("change", () => {
+    const value = select.value;
+    if (value === "") {
+      return;
+    }
+    finish(() => options.onSelect(value));
+  });
+
+  document.body.appendChild(select);
+  placeMenu(select, options.clientX, options.clientY);
+  select.focus();
 
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key !== "Escape") {
@@ -89,7 +99,7 @@ export function openHintValueMenu(options: {
     if (!(e.target instanceof Node)) {
       return;
     }
-    if (menu.contains(e.target)) {
+    if (select.contains(e.target) || e.target === select) {
       return;
     }
     finish(() => options.onCancel());
@@ -109,7 +119,7 @@ export function openHintValueMenu(options: {
     window.clearTimeout(bindOutside);
     document.removeEventListener("pointerdown", onPointerDown, true);
     document.removeEventListener("keydown", onKeyDown, true);
-    menu.remove();
+    select.remove();
     action?.();
   };
 
