@@ -352,7 +352,8 @@ html.listil-selection-pick-active {
   background: #eef5fc;
 }
 
-/* テーブル列ヒント後の値選択（select multiple + OK、body 直下 fixed） */
+/* テーブル列ヒント後の値選択（select multiple + OK、body 直下 fixed）
+   枠はドック本体と同じ太さ・色 */
 .listil-criterion-hint-value-menu {
   position: fixed;
   z-index: 100002;
@@ -362,19 +363,19 @@ html.listil-selection-pick-active {
   min-width: 8em;
   max-width: min(280px, calc(100vw - 24px));
   margin: 0;
-  padding: 4px;
-  border: 1px solid #999;
-  border-radius: 4px;
-  background: #fff;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+  padding: 6px 8px;
+  border: 2px solid rgba(0, 0, 0, 0.5);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.28);
 }
 
 .listil-criterion-hint-value-menu select {
   margin: 0;
   min-width: 100%;
   max-width: 100%;
-  border: 1px solid #bbb;
-  border-radius: 3px;
+  border: 1px solid #999;
+  border-radius: 4px;
   color: #222;
   font-size: 12px;
   background: #fff;
@@ -388,9 +389,9 @@ html.listil-selection-pick-active {
 .listil-criterion-hint-value-menu-ok {
   margin: 0;
   padding: 3px 10px;
-  border: 1px solid #888;
-  border-radius: 3px;
-  background: #f5f5f5;
+  border: 1px solid #999;
+  border-radius: 4px;
+  background: #f3f3f3;
   color: #222;
   font-size: 12px;
   cursor: pointer;
