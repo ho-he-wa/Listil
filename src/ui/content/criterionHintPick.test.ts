@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildHintCriterion,
+  buildHintValuesCriterion,
   cancelCriterionHintPick,
   resolveTableColumnFromTarget,
   startCriterionHintPick,
@@ -34,6 +35,20 @@ describe("buildHintCriterion", () => {
 
   it("produces a criterion the parser accepts when a keyword is given", () => {
     const built = buildHintCriterion("Distance", "2.0km");
+    expect(parsePatternInput(built).ok).toBe(true);
+  });
+});
+
+describe("buildHintValuesCriterion", () => {
+  it("1件は *=", () => {
+    expect(buildHintValuesCriterion("Distance", ["2.0km"])).toBe(
+      "*~Distance *= 2.0km"
+    );
+  });
+
+  it("複数は in (...)", () => {
+    const built = buildHintValuesCriterion("Distance", ["2.0km", "1.5km"]);
+    expect(built).toBe("*~Distance in (2.0km, 1.5km)");
     expect(parsePatternInput(built).ok).toBe(true);
   });
 });

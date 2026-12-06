@@ -5,6 +5,8 @@ export const HINT_VALUE_MENU_CAP = 30;
 export const HINT_VALUE_SELECT_VISIBLE_ROWS = 10;
 
 const MENU_CLASS = "listil-criterion-hint-value-menu";
+const ACTIONS_CLASS = "listil-criterion-hint-value-menu-actions";
+const OK_CLASS = "listil-criterion-hint-value-menu-ok";
 
 export type UniqueColumnValues = {
   values: string[];
@@ -44,21 +46,24 @@ export type HintValueMenuSession = {
 };
 
 /**
- * ポインタ付近にネイティブ `<select>`（listbox）を出す。
- * 選択 / Esc / 外側クリックで閉じる。複数選択は未対応（将来 `multiple` + `in`）。
+ * ポインタ付近に `<select multiple>` + OK を出す。
+ * OK で確定、Esc / 外側クリックでキャンセル。未選択の OK は無効。
  */
 export function openHintValueMenu(options: {
   values: string[];
   clientX: number;
   clientY: number;
-  onSelect: (value: string) => void;
+  onConfirm: (values: string[]) => void;
   onCancel: () => void;
 }): HintValueMenuSession {
   let closed = false;
 
+  const panel = document.createElement("div");
+  panel.className = MENU_CLASS;
+  panel.setAttribute("data-dandd-ignore", "on");
+
   const select = document.createElement("select");
-  select.className = MENU_CLASS;
-  select.setAttribute("data-dandd-ignore", "on");
+  select.multiple = true;
   select.setAttribute("aria-label", "Column values");
   select.size = Math.min(
     Math.max(options.values.length, 2),
@@ -71,41 +76,68 @@ export function openHintValueMenu(options: {
     opt.textContent = value;
     select.appendChild(opt);
   }
-  // 開いた直後は未選択（change で確定するため）
-  select.selectedIndex = -1;
 
-  select.addEventListener("change", () => {
-    const value = select.value;
-    if (value === "") {
-      return;
-    }
-    finish(() => options.onSelect(value));
-  });
+  const actions = document.createElement("div");
+  actions.className = ACTIONS_CLASS;
+  const okBtn = document.createElement("button");
+  okBtn.type = "button";
+  okBtn.className = OK_CLASS;
+  okBtn.textContent = "OK";
+  okBtn.disabled = true;
+  actions.appendChild(okBtn);
 
-  document.body.appendChild(select);
-  placeMenu(select, options.clientX, options.clientY);
+  panel.appendChild(select);
+  panel.appendChild(actions);
+  document.body.appendChild(panel);
+  placeMenu(panel, options.clientX, options.clientY);
   select.focus();
 
-  const onKeyDown = (e: KeyboardEvent) => {
-    if (e.key !== "Escape") {
+  const selectedValues = (): string[] =>
+    [...select.selectedOptions].map((o) => o.value);
+
+  const syncOk = () => {
+    okBtn.disabled = selectedValues().length === 0;
+  };
+  select.addEventListener("change", syncOk);
+
+  const confirm = () => {
+    const values = selectedValues();
+    if (values.length === 0) {
       return;
     }
+    finish(() => options.onConfirm(values));
+  };
+
+  okBtn.addEventListener("click", (e) => {
     e.preventDefault();
     e.stopPropagation();
-    finish(() => options.onCancel());
+    confirm();
+  });
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      finish(() => options.onCancel());
+      return;
+    }
+    if (e.key === "Enter" && !okBtn.disabled) {
+      e.preventDefault();
+      e.stopPropagation();
+      confirm();
+    }
   };
 
   const onPointerDown = (e: PointerEvent) => {
     if (!(e.target instanceof Node)) {
       return;
     }
-    if (select.contains(e.target) || e.target === select) {
+    if (panel.contains(e.target)) {
       return;
     }
     finish(() => options.onCancel());
   };
 
-  // 開いた直後のクリックで閉じないよう次フレームから外側検知
   const bindOutside = window.setTimeout(() => {
     document.addEventListener("pointerdown", onPointerDown, true);
   }, 0);
@@ -119,7 +151,7 @@ export function openHintValueMenu(options: {
     window.clearTimeout(bindOutside);
     document.removeEventListener("pointerdown", onPointerDown, true);
     document.removeEventListener("keydown", onKeyDown, true);
-    select.remove();
+    panel.remove();
     action?.();
   };
 

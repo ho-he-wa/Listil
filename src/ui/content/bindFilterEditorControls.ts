@@ -8,6 +8,7 @@ import {
 } from "./parsePatternInput";
 import {
   buildHintCriterion,
+  buildHintValuesCriterion,
   cancelCriterionHintPick,
   startCriterionHintPick,
   type CriterionHintPickSession,
@@ -256,6 +257,17 @@ export function bindFilterEditorControls(
     commitPatternInput();
     input.focus();
   };
+  const commitHintValues = (hint: string, values: string[]) => {
+    if (!input.isConnected) {
+      return;
+    }
+    input.value = buildHintValuesCriterion(hint, values, {
+      useRegex: getSetting().useRegex,
+    });
+    syncInputDependents();
+    commitPatternInput();
+    input.focus();
+  };
   const beginHintPick = () => {
     closePickMenu();
     if (hintSession || hintValueMenu) {
@@ -288,9 +300,9 @@ export function bindFilterEditorControls(
           values: unique.values,
           clientX: result.clientX,
           clientY: result.clientY,
-          onSelect: (value) => {
+          onConfirm: (values) => {
             hintValueMenu = null;
-            commitHintCriterion(result.headerText, value);
+            commitHintValues(result.headerText, values);
           },
           onCancel: () => {
             hintValueMenu = null;

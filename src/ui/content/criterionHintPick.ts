@@ -39,6 +39,27 @@ export function buildHintCriterion(
   return `*~${hint} *= ${value}`;
 }
 
+/**
+ * 値メニュー確定用。1件は `*=`、2件以上は `in (…)`。
+ * `in` の rhs はカンマ分割のため、候補に `,` を含む値は複数選択時は使えない（1件なら `*=` 可）。
+ */
+export function buildHintValuesCriterion(
+  hint: string,
+  values: string[],
+  options: { useRegex?: boolean } = {}
+): string {
+  const normalized = values
+    .map((v) => (options.useRegex ? unescapeRegexLiteral(v) : v).trim())
+    .filter((v) => v.length > 0);
+  if (normalized.length === 0) {
+    return buildHintCriterion(hint, "", options);
+  }
+  if (normalized.length === 1) {
+    return buildHintCriterion(hint, normalized[0], options);
+  }
+  return `*~${hint} in (${normalized.join(", ")})`;
+}
+
 export type TableColumnMatch = {
   headerText: string;
   /** 先頭が見出しセル、以降が値セル */

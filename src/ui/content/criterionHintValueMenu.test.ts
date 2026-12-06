@@ -50,63 +50,69 @@ describe("openHintValueMenu", () => {
     vi.useRealTimers();
   });
 
-  it("select の change で onSelect、メニューを外す", () => {
-    const onSelect = vi.fn();
+  it("OK で選んだ値を onConfirm（multiple 対応）", () => {
+    const onConfirm = vi.fn();
     const onCancel = vi.fn();
     openHintValueMenu({
-      values: ["2.0km", "1.5km"],
+      values: ["2.0km", "1.5km", "3.0km"],
       clientX: 40,
       clientY: 50,
-      onSelect,
+      onConfirm,
       onCancel,
     });
-    const select = document.querySelector(
-      "select.listil-criterion-hint-value-menu"
-    ) as HTMLSelectElement;
-    expect(select).toBeTruthy();
-    expect(select.options).toHaveLength(2);
-    expect(select.size).toBeGreaterThan(1);
-    select.selectedIndex = 0;
+    const panel = document.querySelector(".listil-criterion-hint-value-menu");
+    const select = panel!.querySelector("select") as HTMLSelectElement;
+    const ok = panel!.querySelector(
+      ".listil-criterion-hint-value-menu-ok"
+    ) as HTMLButtonElement;
+    expect(select.multiple).toBe(true);
+    expect(ok.disabled).toBe(true);
+
+    select.options[0].selected = true;
+    select.options[2].selected = true;
     select.dispatchEvent(new Event("change", { bubbles: true }));
-    expect(onSelect).toHaveBeenCalledWith("2.0km");
+    expect(ok.disabled).toBe(false);
+
+    ok.click();
+    expect(onConfirm).toHaveBeenCalledWith(["2.0km", "3.0km"]);
     expect(onCancel).not.toHaveBeenCalled();
     expect(
-      document.querySelector("select.listil-criterion-hint-value-menu")
+      document.querySelector(".listil-criterion-hint-value-menu")
     ).toBeNull();
   });
 
   it("Escape で onCancel", () => {
-    const onSelect = vi.fn();
+    const onConfirm = vi.fn();
     const onCancel = vi.fn();
     openHintValueMenu({
       values: ["A"],
       clientX: 10,
       clientY: 10,
-      onSelect,
+      onConfirm,
       onCancel,
     });
     document.dispatchEvent(
       new KeyboardEvent("keydown", { key: "Escape", bubbles: true })
     );
     expect(onCancel).toHaveBeenCalledTimes(1);
-    expect(onSelect).not.toHaveBeenCalled();
+    expect(onConfirm).not.toHaveBeenCalled();
   });
 
   it("dispose はコールバックなしで外す", () => {
-    const onSelect = vi.fn();
+    const onConfirm = vi.fn();
     const onCancel = vi.fn();
     const session = openHintValueMenu({
       values: ["A"],
       clientX: 10,
       clientY: 10,
-      onSelect,
+      onConfirm,
       onCancel,
     });
     session.dispose();
-    expect(onSelect).not.toHaveBeenCalled();
+    expect(onConfirm).not.toHaveBeenCalled();
     expect(onCancel).not.toHaveBeenCalled();
     expect(
-      document.querySelector("select.listil-criterion-hint-value-menu")
+      document.querySelector(".listil-criterion-hint-value-menu")
     ).toBeNull();
   });
 });
