@@ -93,7 +93,7 @@ export function openHintValueMenu(options: {
   select.focus();
 
   const selectedValues = (): string[] =>
-    [...select.selectedOptions].map((o) => o.value);
+    Array.from(select.selectedOptions).map((o) => o.value);
 
   const syncOk = () => {
     okBtn.disabled = selectedValues().length === 0;
