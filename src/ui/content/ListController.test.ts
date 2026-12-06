@@ -4,7 +4,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/Dom/dragAndDrop", () => ({
-  dragAndDrop: () => ({ apply: vi.fn(), dispose: vi.fn() }),
+  dragAndDrop: (_el: unknown, _opts?: unknown) => ({
+    apply: vi.fn(),
+    dispose: vi.fn(),
+  }),
 }));
 
 vi.mock("@/Dom/colorSelect", () => ({
@@ -442,6 +445,40 @@ describe("ListControllerRegistry", () => {
 
     expect(first.classList.contains("listil-highlight-item")).toBe(false);
     expect(first.classList.contains("listil-grayout")).toBe(true);
+  });
+
+  it("Hide でドックホストを隠し、showDockUi で戻す（非保存）", async () => {
+    main.innerHTML = `<ul>${makeLis(10)}</ul>`;
+    await registry.reconcile(session);
+    const host = document.getElementById("listil-dock-host")!;
+    const hideBtn = document.querySelector<HTMLButtonElement>(
+      '[name="listil-hide-dock"]'
+    )!;
+    expect(hideBtn.title).toMatch(/popup/i);
+    hideBtn.click();
+    expect(host.hidden).toBe(true);
+    expect(registry.isDockUiHidden()).toBe(true);
+    registry.showDockUi();
+    expect(host.hidden).toBe(false);
+    expect(registry.isDockUiHidden()).toBe(false);
+  });
+
+  it("展開→畳みでドック位置を右下デフォルトに戻す", async () => {
+    main.innerHTML = `<ul>${makeLis(10)}</ul>`;
+    await registry.reconcile(session);
+    const host = document.getElementById("listil-dock-host")!;
+    host.style.left = "80px";
+    host.style.top = "90px";
+    host.style.right = "auto";
+    host.style.bottom = "auto";
+    expect(registry.isControlsExpanded()).toBe(false);
+    registry.toggleControlsExpanded();
+    expect(registry.isControlsExpanded()).toBe(true);
+    expect(host.style.left).toBe("80px");
+    registry.toggleControlsExpanded();
+    expect(registry.isControlsExpanded()).toBe(false);
+    expect(host.style.left).toBe("");
+    expect(host.style.top).toBe("");
   });
 
   it("dispose で root 削除と効果クリア", async () => {

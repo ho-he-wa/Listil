@@ -55,6 +55,9 @@ class ThisDocument {
   catalogBtn() {
     return document.getElementById("catalog-settings-btn") as HTMLButtonElement;
   }
+  showDockBtn() {
+    return document.getElementById("show-dock-btn") as HTMLButtonElement;
+  }
   matchedPatternTemplate() {
     return document.getElementById(
       "matched-pattern-template"
@@ -213,6 +216,17 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
     thisDocument.catalogBtn().addEventListener("click", () => {
       chrome.tabs.create({ url: chrome.runtime.getURL("catalog.html") });
+    });
+    thisDocument.showDockBtn().addEventListener("click", async () => {
+      const chromeTab = await ChromeTab.asyncCurrentTab();
+      chromeTab.sendData(
+        "show_dock_ui",
+        {},
+        undefined,
+        (_response, lastError) => {
+          console.error("送信失敗:", lastError.message);
+        }
+      );
     });
   } catch (error) {
     console.error(error);

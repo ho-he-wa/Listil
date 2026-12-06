@@ -42,4 +42,19 @@ describe("dragAndDrop", () => {
 
     addSpy.mockRestore();
   });
+
+  it("shouldStart が false なら onDragStart も動かない", () => {
+    const el = document.createElement("div");
+    document.body.appendChild(el);
+    const onDragStart = vi.fn();
+    const dnd = dragAndDrop(el, {
+      shouldStart: () => false,
+      onDragStart,
+    });
+    dnd.apply();
+    el.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, button: 0 }));
+    expect(onDragStart).not.toHaveBeenCalled();
+    dnd.dispose();
+  });
 });
+

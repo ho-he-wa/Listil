@@ -4,14 +4,31 @@ const LABEL_FLASH_CLASS = "listil-dock-label-flash";
 let labelFlashTimer: number | undefined;
 let listFocusTimer: number | undefined;
 
+/** セッション中のみ。設定には保存しない。ホスト再生成時も同じ hidden を付ける */
+let dockHostUiHidden = false;
+
+export function applyDockHostUiHidden(hidden: boolean): void {
+  dockHostUiHidden = hidden;
+  const host = document.getElementById(DOCK_HOST_ID);
+  if (host) {
+    host.hidden = hidden;
+  }
+}
+
+export function isDockHostUiHidden(): boolean {
+  return dockHostUiHidden;
+}
+
 export function ensureDockHost(): HTMLElement {
   let host = document.getElementById(DOCK_HOST_ID);
   if (host) {
+    host.hidden = dockHostUiHidden;
     return host;
   }
   host = document.createElement("div");
   host.id = DOCK_HOST_ID;
   host.className = "listil-dock-host";
+  host.hidden = dockHostUiHidden;
   (document.body ?? document.documentElement).appendChild(host);
   return host;
 }
@@ -21,6 +38,31 @@ export function removeDockHostIfEmpty(): void {
   if (host && host.childElementCount === 0) {
     host.remove();
   }
+}
+
+/** 初回ドラッグ時: 現在の見た目位置を left/top に固定し、right/bottom を外す */
+export function beginDockHostDragPosition(host: HTMLElement = ensureDockHost()): void {
+  if (host.style.left && host.style.top && host.style.right === "auto") {
+    return;
+  }
+  const rect = host.getBoundingClientRect();
+  host.style.left = `${rect.left}px`;
+  host.style.top = `${rect.top}px`;
+  host.style.right = "auto";
+  host.style.bottom = "auto";
+}
+
+/** CSS 既定の右下に戻す（展開→畳み戻し用。設定には保存しない） */
+export function resetDockHostPosition(
+  host: HTMLElement | null = document.getElementById(DOCK_HOST_ID)
+): void {
+  if (!host) {
+    return;
+  }
+  host.style.left = "";
+  host.style.top = "";
+  host.style.right = "";
+  host.style.bottom = "";
 }
 
 /** ドックのリスト名を短く光らせて、対象切替を気づきやすくする */

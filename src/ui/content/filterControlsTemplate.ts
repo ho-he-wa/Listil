@@ -4,7 +4,7 @@ import { patternCriteriaHelpHtml } from "./patternCriteriaHelp";
 /** リスト上フィルタの基本コントロール HTML */
 export function filterControlsTemplate(): HTMLElement {
   return createElementByHtml(/*html*/ `
-      <div class="listil-controls">
+      <div class="listil-controls" data-dandd-ignore="on">
         <fieldset class="listil-fieldset">
           <div class="listil-top-row">
             <div class="listil-pattern-group">

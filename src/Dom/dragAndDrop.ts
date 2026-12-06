@@ -1,8 +1,18 @@
+export type DragAndDropOptions = {
+  /** false ならドラッグ開始しない（ボタン・展開中のゲート用） */
+  shouldStart?: (e: MouseEvent) => boolean;
+  /** ignore 判定のあと、位置計算の前 */
+  onDragStart?: (e: MouseEvent) => void;
+};
+
 /**
  * ドラッグ・アンド・ドロップ
  * @param dAndDElement ドラッグ・アンド・ドロップの対象
  */
-export function dragAndDrop(dAndDElement: HTMLElement) {
+export function dragAndDrop(
+  dAndDElement: HTMLElement,
+  options: DragAndDropOptions = {}
+) {
   let isDragging = false;
   let offsetX = 0;
   let offsetY = 0;
@@ -19,6 +29,11 @@ export function dragAndDrop(dAndDElement: HTMLElement) {
     ) {
       return;
     }
+    if (options.shouldStart && !options.shouldStart(e)) {
+      return;
+    }
+
+    options.onDragStart?.(e);
 
     isDragging = true;
     dAndDElement.style.cursor = "grabbing";

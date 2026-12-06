@@ -15,7 +15,14 @@ import {
   syncDockControlsExpanded,
   syncDockVisibility,
 } from "./dockDisplayController";
-import { ensureDockHost, flashListFocus } from "./dockHost";
+import { disposeDockHostDrag, ensureDockHostDrag } from "./dockDrag";
+import {
+  applyDockHostUiHidden,
+  ensureDockHost,
+  flashListFocus,
+  isDockHostUiHidden,
+  resetDockHostPosition,
+} from "./dockHost";
 import {
   isMoveTowardPoint,
   type Point,
@@ -164,6 +171,8 @@ export class ListControllerRegistry {
       this.activeId = undefined;
       this.controlsExpanded = false;
       this.advancedSessionActive = false;
+      applyDockHostUiHidden(false);
+      disposeDockHostDrag();
       MarkLite.clearAllListilHighlights();
     });
   }
@@ -175,7 +184,12 @@ export class ListControllerRegistry {
 
   toggleControlsExpanded(): boolean {
     this.controlsExpanded = !this.controlsExpanded;
+    // 展開→畳みに戻したら右下デフォルト（ドラッグ位置は持ち越さない）
+    if (!this.controlsExpanded) {
+      resetDockHostPosition();
+    }
     this.syncControlsExpanded();
+    this.syncDockCollapsedDragClass();
     return this.controlsExpanded;
   }
 
@@ -184,6 +198,28 @@ export class ListControllerRegistry {
       this.byId.values(),
       this.controlsExpanded,
       this.advancedSessionActive
+    );
+    this.syncDockCollapsedDragClass();
+  }
+
+  /** 畳み時だけ掴める見た目（cursor） */
+  private syncDockCollapsedDragClass(): void {
+    const host = document.getElementById("listil-dock-host");
+    if (!host) {
+      return;
+    }
+    const draggable =
+      !this.controlsExpanded &&
+      !this.advancedSessionActive &&
+      !isDockHostUiHidden();
+    host.classList.toggle("listil-dock-host--draggable", draggable);
+  }
+
+  private canDragCollapsedDock(): boolean {
+    return (
+      !this.controlsExpanded &&
+      !this.advancedSessionActive &&
+      !isDockHostUiHidden()
     );
   }
 
@@ -196,6 +232,7 @@ export class ListControllerRegistry {
 
   endAdvancedSession(): void {
     this.advancedSessionActive = false;
+    resetDockHostPosition();
     this.syncDockVisibility();
     this.syncControlsExpanded();
   }
@@ -203,6 +240,26 @@ export class ListControllerRegistry {
   /** テスト用 */
   isAdvancedSessionActive(): boolean {
     return this.advancedSessionActive;
+  }
+
+  /**
+   * ドック UI だけ隠す（フィルタは維持。設定には保存せず、リロードで戻る）。
+   */
+  hideDockUi(): void {
+    applyDockHostUiHidden(true);
+    this.syncDockCollapsedDragClass();
+  }
+
+  /** Popup などからドック UI を再表示する */
+  showDockUi(): void {
+    applyDockHostUiHidden(false);
+    this.syncDockVisibility();
+    this.syncDockCollapsedDragClass();
+  }
+
+  /** テスト用 */
+  isDockUiHidden(): boolean {
+    return isDockHostUiHidden();
   }
 
   disposeDisconnected(): void {
@@ -366,6 +423,9 @@ export class ListControllerRegistry {
     if (this.activeId === id) {
       this.activeId = undefined;
     }
+    if (this.byId.size === 0) {
+      disposeDockHostDrag();
+    }
   }
 
   /** 接続中の番号は固定し、未使用の最小番号（1始まり）を割り当てる */
@@ -454,7 +514,18 @@ export class ListControllerRegistry {
       this.toggleControlsExpanded();
     });
 
+    const hideDockBtn = rootDiv.querySelector<HTMLButtonElement>(
+      '[name="listil-hide-dock"]'
+    );
+    hideDockBtn?.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      this.hideDockUi();
+    });
+
     ensureDockHost().appendChild(rootDiv);
+    ensureDockHostDrag(() => this.canDragCollapsedDock());
+    this.syncDockCollapsedDragClass();
     this.byId.set(list.id, controller);
     rootDiv.addEventListener("pointerenter", () => {
       flashListFocus(list);

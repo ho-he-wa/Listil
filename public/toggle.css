@@ -96,6 +96,16 @@
   pointer-events: none;
 }
 
+/* author の display:flex が [hidden] の UA 規則に勝つため明示する */
+.listil-dock-host[hidden] {
+  display: none !important;
+}
+
+/* 畳み時: ラベル帯を掴んで移動（ボタン／展開中コントロールは data-dandd-ignore） */
+.listil-dock-host.listil-dock-host--draggable .listil-dock-label {
+  cursor: grab;
+}
+
 .listil-root.listil-dock {
   pointer-events: auto;
   max-width: 100%;
@@ -197,6 +207,23 @@ button.listil-toggle-button {
 
 .listil-root button.listil-controls-toggle.is-expanded {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath stroke='%23222' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round' d='M13 13H7M13 13V7M13 13L3 3'/%3E%3C/svg%3E");
+}
+
+.listil-root button.listil-dock-hide {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 2px 6px;
+  font-size: 11px;
+  line-height: 1.2;
+  border: 1.5px solid rgba(0, 0, 0, 0.35);
+  border-radius: 6px;
+  background: transparent;
+  color: #333;
+  cursor: pointer;
+}
+
+.listil-root button.listil-dock-hide:hover {
+  background-color: rgba(0, 0, 0, 0.06);
 }
 
 .listil-root input.listil-regex-input {
