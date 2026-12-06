@@ -45,6 +45,7 @@ export class AdvancedSettingsModal {
   private targetList?: HTMLElement;
   private disposeDrag: (() => void) | null = null;
   private disposeOutsideClick: (() => void) | null = null;
+  private disposeWheel: (() => void) | null = null;
   private helpBindings: PatternCriteriaHelpBinding[] = [];
   private editorBindings: FilterEditorControls[] = [];
 
@@ -66,6 +67,7 @@ export class AdvancedSettingsModal {
     this.targetList = targetList;
     this.modal = this.createModal();
     this.attachDrag();
+    this.attachWheelContainment();
   }
 
   /** 設定変更を反映し、ドック側の未保存表示も更新する */
@@ -120,12 +122,36 @@ export class AdvancedSettingsModal {
     this.disposeDrag = () => dnd.dispose();
   }
 
+  /** パネル上のホイールをパネル内に閉じ、背後ページへ伝播させない */
+  private attachWheelContainment(): void {
+    this.disposeWheel?.();
+    const content = this.modal.querySelector<HTMLElement>(
+      '[data-name="listil-modal-content"]'
+    );
+    const body = this.modal.querySelector<HTMLElement>(
+      '[data-name="listil-modal-body"]'
+    );
+    if (!content || !body) {
+      this.disposeWheel = null;
+      return;
+    }
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      body.scrollTop += e.deltaY;
+    };
+    content.addEventListener("wheel", onWheel, { passive: false });
+    this.disposeWheel = () => {
+      content.removeEventListener("wheel", onWheel);
+    };
+  }
+
   private remount(): void {
     this.disposeUiBindings();
     const newModal = this.createModal();
     this.modal.replaceWith(newModal);
     this.modal = newModal;
     this.attachDrag();
+    this.attachWheelContainment();
   }
 
   private disposeUiBindings(): void {
@@ -133,6 +159,8 @@ export class AdvancedSettingsModal {
     this.disposeDrag = null;
     this.disposeOutsideClick?.();
     this.disposeOutsideClick = null;
+    this.disposeWheel?.();
+    this.disposeWheel = null;
     for (const help of this.helpBindings) {
       help.dispose();
     }
@@ -391,6 +419,7 @@ export class AdvancedSettingsModal {
       this.modal.remove();
       this.modal = this.createModal();
       this.attachDrag();
+      this.attachWheelContainment();
       this.open();
     });
 
