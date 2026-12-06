@@ -50,7 +50,7 @@ describe("openHintValueMenu", () => {
     vi.useRealTimers();
   });
 
-  it("OK で選んだ値を onConfirm（multiple 対応）", () => {
+  it("デフォルト in で multiple、OK で値と演算子を渡す", () => {
     const onConfirm = vi.fn();
     const onCancel = vi.fn();
     openHintValueMenu({
@@ -74,11 +74,43 @@ describe("openHintValueMenu", () => {
     expect(ok.disabled).toBe(false);
 
     ok.click();
-    expect(onConfirm).toHaveBeenCalledWith(["2.0km", "3.0km"]);
+    expect(onConfirm).toHaveBeenCalledWith(["2.0km", "3.0km"], "in");
     expect(onCancel).not.toHaveBeenCalled();
     expect(
       document.querySelector(".listil-criterion-hint-value-menu")
     ).toBeNull();
+  });
+
+  it("= に切ると single になり、複数選択は先頭1件に落とす", () => {
+    const onConfirm = vi.fn();
+    openHintValueMenu({
+      values: ["2.0km", "1.5km", "3.0km"],
+      clientX: 40,
+      clientY: 50,
+      onConfirm,
+      onCancel: vi.fn(),
+    });
+    const panel = document.querySelector(".listil-criterion-hint-value-menu")!;
+    const select = panel.querySelector("select") as HTMLSelectElement;
+    select.options[0].selected = true;
+    select.options[2].selected = true;
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+
+    const eqBtn = Array.from(
+      panel.querySelectorAll(".listil-criterion-hint-value-menu-op")
+    ).find((el) => el.textContent === "=") as HTMLButtonElement;
+    eqBtn.click();
+
+    expect(select.multiple).toBe(false);
+    expect(Array.from(select.selectedOptions).map((o) => o.value)).toEqual([
+      "2.0km",
+    ]);
+
+    const ok = panel.querySelector(
+      ".listil-criterion-hint-value-menu-ok"
+    ) as HTMLButtonElement;
+    ok.click();
+    expect(onConfirm).toHaveBeenCalledWith(["2.0km"], "=");
   });
 
   it("Escape で onCancel", () => {

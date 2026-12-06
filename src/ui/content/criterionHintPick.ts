@@ -39,25 +39,29 @@ export function buildHintCriterion(
   return `*~${hint} *= ${value}`;
 }
 
+/** 値メニューで選べる演算子（デフォルトは `in`） */
+export type HintValueOperator = "in" | "=" | "*=" | ">" | "<";
+
 /**
- * 値メニュー確定用。1件は `*=`、2件以上は `in (…)`。
- * `in` の rhs はカンマ分割のため、候補に `,` を含む値は複数選択時は使えない（1件なら `*=` 可）。
+ * 値メニュー確定用。演算子は呼び出し側のトグル結果をそのまま使う。
+ * `in` の rhs はカンマ分割のため、候補に `,` を含む値は `in` では使えない（`=` / `*=` なら可）。
  */
 export function buildHintValuesCriterion(
   hint: string,
   values: string[],
-  options: { useRegex?: boolean } = {}
+  options: { useRegex?: boolean; operator?: HintValueOperator } = {}
 ): string {
+  const operator: HintValueOperator = options.operator ?? "in";
   const normalized = values
     .map((v) => (options.useRegex ? unescapeRegexLiteral(v) : v).trim())
     .filter((v) => v.length > 0);
   if (normalized.length === 0) {
     return buildHintCriterion(hint, "", options);
   }
-  if (normalized.length === 1) {
-    return buildHintCriterion(hint, normalized[0], options);
+  if (operator === "in") {
+    return `*~${hint} in (${normalized.join(", ")})`;
   }
-  return `*~${hint} in (${normalized.join(", ")})`;
+  return `*~${hint} ${operator} ${normalized[0]}`;
 }
 
 export type TableColumnMatch = {

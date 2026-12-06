@@ -40,9 +40,9 @@ describe("buildHintCriterion", () => {
 });
 
 describe("buildHintValuesCriterion", () => {
-  it("1件は *=", () => {
+  it("デフォルト演算子 in で1件でも in (...)", () => {
     expect(buildHintValuesCriterion("Distance", ["2.0km"])).toBe(
-      "*~Distance *= 2.0km"
+      "*~Distance in (2.0km)"
     );
   });
 
@@ -50,6 +50,23 @@ describe("buildHintValuesCriterion", () => {
     const built = buildHintValuesCriterion("Distance", ["2.0km", "1.5km"]);
     expect(built).toBe("*~Distance in (2.0km, 1.5km)");
     expect(parsePatternInput(built).ok).toBe(true);
+  });
+
+  it("*= / = / > / < は先頭1件だけ使う", () => {
+    expect(
+      buildHintValuesCriterion("Distance", ["2.0km", "3.0km"], {
+        operator: "*=",
+      })
+    ).toBe("*~Distance *= 2.0km");
+    expect(
+      buildHintValuesCriterion("Distance", ["2.0km"], { operator: "=" })
+    ).toBe("*~Distance = 2.0km");
+    expect(
+      buildHintValuesCriterion("Distance", ["2.0km"], { operator: ">" })
+    ).toBe("*~Distance > 2.0km");
+    expect(
+      buildHintValuesCriterion("Distance", ["1.0km"], { operator: "<" })
+    ).toBe("*~Distance < 1.0km");
   });
 });
 

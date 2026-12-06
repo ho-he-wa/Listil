@@ -12,6 +12,7 @@ import {
   cancelCriterionHintPick,
   startCriterionHintPick,
   type CriterionHintPickSession,
+  type HintValueOperator,
 } from "./criterionHintPick";
 import {
   collectUniqueColumnValues,
@@ -257,12 +258,17 @@ export function bindFilterEditorControls(
     commitPatternInput();
     input.focus();
   };
-  const commitHintValues = (hint: string, values: string[]) => {
+  const commitHintValues = (
+    hint: string,
+    values: string[],
+    operator: HintValueOperator
+  ) => {
     if (!input.isConnected) {
       return;
     }
     input.value = buildHintValuesCriterion(hint, values, {
       useRegex: getSetting().useRegex,
+      operator,
     });
     syncInputDependents();
     commitPatternInput();
@@ -300,9 +306,9 @@ export function bindFilterEditorControls(
           values: unique.values,
           clientX: result.clientX,
           clientY: result.clientY,
-          onConfirm: (values) => {
+          onConfirm: (values, operator) => {
             hintValueMenu = null;
-            commitHintValues(result.headerText, values);
+            commitHintValues(result.headerText, values, operator);
           },
           onCancel: () => {
             hintValueMenu = null;

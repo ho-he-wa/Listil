@@ -1,10 +1,23 @@
+import type { HintValueOperator } from "./criterionHintPick";
+
 /** 値メニューに出すユニーク値の上限。超過時はメニューを出さずスキャフォールドする */
 export const HINT_VALUE_MENU_CAP = 30;
 
 /** listbox として見せる行数の上限（多い分はネイティブスクロール） */
 export const HINT_VALUE_SELECT_VISIBLE_ROWS = 10;
 
+/** トグルに並べる演算子（左がデフォルト） */
+export const HINT_VALUE_OPERATORS: readonly HintValueOperator[] = [
+  "in",
+  "=",
+  "*=",
+  ">",
+  "<",
+];
+
 const MENU_CLASS = "listil-criterion-hint-value-menu";
+const OPS_CLASS = "listil-criterion-hint-value-menu-ops";
+const OP_CLASS = "listil-criterion-hint-value-menu-op";
 const ACTIONS_CLASS = "listil-criterion-hint-value-menu-actions";
 const OK_CLASS = "listil-criterion-hint-value-menu-ok";
 
@@ -46,21 +59,48 @@ export type HintValueMenuSession = {
 };
 
 /**
- * ポインタ付近に `<select multiple>` + OK を出す。
+ * ポインタ付近に演算子トグル + `<select>` + OK を出す。
+ * デフォルト演算子は `in`（複数可）。`=` / `*=` / `>` / `<` は1件のみ。
  * OK で確定、Esc / 外側クリックでキャンセル。未選択の OK は無効。
  */
 export function openHintValueMenu(options: {
   values: string[];
   clientX: number;
   clientY: number;
-  onConfirm: (values: string[]) => void;
+  onConfirm: (values: string[], operator: HintValueOperator) => void;
   onCancel: () => void;
 }): HintValueMenuSession {
   let closed = false;
+  let operator: HintValueOperator = "in";
 
   const panel = document.createElement("div");
   panel.className = MENU_CLASS;
   panel.setAttribute("data-dandd-ignore", "on");
+
+  const ops = document.createElement("div");
+  ops.className = OPS_CLASS;
+  ops.setAttribute("role", "radiogroup");
+  ops.setAttribute("aria-label", "Operator");
+
+  const opButtons = new Map<HintValueOperator, HTMLButtonElement>();
+  for (const op of HINT_VALUE_OPERATORS) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = OP_CLASS;
+    btn.textContent = op;
+    btn.setAttribute("role", "radio");
+    btn.setAttribute("aria-checked", op === operator ? "true" : "false");
+    if (op === operator) {
+      btn.classList.add("is-active");
+    }
+    btn.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setOperator(op);
+    });
+    opButtons.set(op, btn);
+    ops.appendChild(btn);
+  }
 
   const select = document.createElement("select");
   select.multiple = true;
@@ -86,6 +126,7 @@ export function openHintValueMenu(options: {
   okBtn.disabled = true;
   actions.appendChild(okBtn);
 
+  panel.appendChild(ops);
   panel.appendChild(select);
   panel.appendChild(actions);
   document.body.appendChild(panel);
@@ -98,14 +139,54 @@ export function openHintValueMenu(options: {
   const syncOk = () => {
     okBtn.disabled = selectedValues().length === 0;
   };
-  select.addEventListener("change", syncOk);
+
+  const allowMultiple = () => operator === "in";
+
+  const keepFirstSelectionOnly = () => {
+    const selected = Array.from(select.selectedOptions);
+    if (selected.length <= 1) {
+      return;
+    }
+    for (let i = 1; i < selected.length; i++) {
+      selected[i].selected = false;
+    }
+  };
+
+  const setOperator = (next: HintValueOperator) => {
+    operator = next;
+    for (const [op, btn] of opButtons) {
+      const active = op === operator;
+      btn.setAttribute("aria-checked", active ? "true" : "false");
+      btn.classList.toggle("is-active", active);
+    }
+    const multi = allowMultiple();
+    // multiple を外す前に絞る（外した瞬間 UA が末尾1件だけ残すことがある）
+    if (!multi) {
+      keepFirstSelectionOnly();
+    }
+    select.multiple = multi;
+    // multiple 切替で size が効かなくなる UA があるため再設定
+    select.size = Math.min(
+      Math.max(options.values.length, 2),
+      HINT_VALUE_SELECT_VISIBLE_ROWS
+    );
+    syncOk();
+  };
+
+  select.addEventListener("change", () => {
+    if (!allowMultiple()) {
+      keepFirstSelectionOnly();
+    }
+    syncOk();
+  });
 
   const confirm = () => {
     const values = selectedValues();
     if (values.length === 0) {
       return;
     }
-    finish(() => options.onConfirm(values));
+    const confirmed = allowMultiple() ? values : values.slice(0, 1);
+    finish(() => options.onConfirm(confirmed, operator));
   };
 
   okBtn.addEventListener("click", (e) => {
