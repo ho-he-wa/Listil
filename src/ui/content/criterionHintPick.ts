@@ -8,7 +8,8 @@ import { hintTextAtPoint as defaultResolveHint } from "./expandWordAtPoint";
 import {
   cellRanges,
   clearHintPreview,
-  showHintPreview,
+  partitionHintPreviewElements,
+  showHintPreviewParts,
 } from "./criterionHintPreview";
 import { unescapeRegexLiteral } from "./selectionToPatternInput";
 
@@ -40,7 +41,10 @@ export function buildHintCriterion(
 
 export type TableColumnMatch = {
   headerText: string;
+  /** 先頭が見出しセル、以降が値セル */
   cells: HTMLElement[];
+  headerCell: HTMLElement;
+  valueCells: HTMLElement[];
 };
 
 /**
@@ -90,17 +94,22 @@ export function resolveTableColumnFromTarget(
     return null;
   }
 
-  const cells: HTMLElement[] = [headerCell];
+  const valueCells: HTMLElement[] = [];
   for (const row of Array.from(table.querySelectorAll("tr"))) {
     if (row === headerRow) {
       continue;
     }
     const rowCell = getDirectCells(row)[colIndex];
     if (rowCell instanceof HTMLElement) {
-      cells.push(rowCell);
+      valueCells.push(rowCell);
     }
   }
-  return { headerText, cells };
+  return {
+    headerText,
+    cells: [headerCell, ...valueCells],
+    headerCell,
+    valueCells,
+  };
 }
 
 export type CriterionHintPickSession = {
@@ -173,7 +182,10 @@ export function startCriterionHintPick(options: {
     const tableCol = resolveTableColumnFromTarget(e.target, targetList);
     if (tableCol) {
       lastPreviewHint = null;
-      showHintPreview(cellRanges(tableCol.cells));
+      showHintPreviewParts(
+        cellRanges([tableCol.headerCell]),
+        cellRanges(tableCol.valueCells)
+      );
       return;
     }
     if (
@@ -200,7 +212,8 @@ export function startCriterionHintPick(options: {
     const elements = items.flatMap((item) =>
       criterion.findHintPreviewElements(item)
     );
-    showHintPreview(cellRanges(elements));
+    const { labels, values } = partitionHintPreviewElements(elements);
+    showHintPreviewParts(cellRanges(labels), cellRanges(values));
   };
 
   const onMouseUp = (e: MouseEvent) => {
