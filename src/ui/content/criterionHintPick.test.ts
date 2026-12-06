@@ -3,6 +3,7 @@ import {
   buildHintCriterion,
   buildHintValuesCriterion,
   cancelCriterionHintPick,
+  collectHintFieldValueElements,
   resolveTableColumnFromTarget,
   startCriterionHintPick,
 } from "./criterionHintPick";
@@ -163,6 +164,64 @@ describe("startCriterionHintPick", () => {
     expect(onPicked).not.toHaveBeenCalled();
   });
 
+  it("picks fieldValues when card label/value are split", () => {
+    vi.useFakeTimers();
+    const list = document.createElement("ul");
+    // 項目内に同型の欄が複数あるとき findFieldRow が欄を認識する
+    list.innerHTML = `
+      <li>
+        <div class="field"><span class="field-label">Name</span><span class="field-val">A</span></div>
+        <div class="field"><span class="field-label">Distance</span><span class="field-val">2.0km</span></div>
+      </li>
+      <li>
+        <div class="field"><span class="field-label">Name</span><span class="field-val">B</span></div>
+        <div class="field"><span class="field-label">Distance</span><span class="field-val">1.5km</span></div>
+      </li>
+    `;
+    document.body.appendChild(list);
+    const onPicked = vi.fn();
+    startCriterionHintPick({
+      onPicked,
+      targetList: list,
+      resolveHint: () => "Distance",
+    });
+    vi.runAllTimers();
+
+    const label = list.querySelectorAll(".field-label")[1]!;
+    label.dispatchEvent(
+      new MouseEvent("mouseup", { bubbles: true, clientX: 12, clientY: 18 })
+    );
+    expect(onPicked).toHaveBeenCalledTimes(1);
+    const result = onPicked.mock.calls[0][0];
+    expect(result.kind).toBe("fieldValues");
+    expect(result.headerText).toBe("Distance");
+    expect(result.valueCells).toHaveLength(2);
+    expect(result.valueCells.map((el: HTMLElement) => el.textContent)).toEqual([
+      "2.0km",
+      "1.5km",
+    ]);
+    list.remove();
+  });
+
+  it("picks word when field label/value cannot be split", () => {
+    vi.useFakeTimers();
+    const list = document.createElement("ul");
+    list.innerHTML = `<li><span>Distance 2.0km</span></li>`;
+    document.body.appendChild(list);
+    const onPicked = vi.fn();
+    startCriterionHintPick({
+      onPicked,
+      targetList: list,
+      resolveHint: () => "Distance",
+    });
+    vi.runAllTimers();
+    list.querySelector("span")!.dispatchEvent(
+      new MouseEvent("mouseup", { bubbles: true, clientX: 1, clientY: 1 })
+    );
+    expect(onPicked).toHaveBeenCalledWith({ kind: "word", text: "Distance" });
+    list.remove();
+  });
+
   it("picks table column payload when clicking a td", () => {
     vi.useFakeTimers();
     const table = document.createElement("table");
@@ -195,6 +254,34 @@ describe("startCriterionHintPick", () => {
     expect(result.clientX).toBe(10);
     expect(result.clientY).toBe(10);
     table.remove();
+  });
+});
+
+describe("collectHintFieldValueElements", () => {
+  it("field-label/field-val から値要素を集める", () => {
+    const list = document.createElement("ul");
+    list.innerHTML = `
+      <li>
+        <div class="field"><span class="field-label">職種</span><span class="field-val">事務</span></div>
+        <div class="field"><span class="field-label">賃金</span><span class="field-val">1,150円</span></div>
+      </li>
+      <li>
+        <div class="field"><span class="field-label">職種</span><span class="field-val">営業</span></div>
+        <div class="field"><span class="field-label">賃金</span><span class="field-val">2,000円</span></div>
+      </li>
+    `;
+    document.body.appendChild(list);
+    const values = collectHintFieldValueElements("賃金", list);
+    expect(values.map((el) => el.textContent)).toEqual(["1,150円", "2,000円"]);
+    list.remove();
+  });
+
+  it("分離できないときは空", () => {
+    const list = document.createElement("ul");
+    list.innerHTML = `<li><span>賃金 1,150円</span></li>`;
+    document.body.appendChild(list);
+    expect(collectHintFieldValueElements("賃金", list)).toEqual([]);
+    list.remove();
   });
 });
 

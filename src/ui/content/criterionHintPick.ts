@@ -141,7 +141,11 @@ export type CriterionHintPickSession = {
   cancel: () => void;
 };
 
-/** 非テーブル: 語だけ。テーブル列: 見出し＋値セル（呼び出し側で値メニュー） */
+/**
+ * ヒントピック結果。
+ * - word: 値候補なし（スキャフォールド）
+ * - tableColumn / fieldValues: 値メニュー用（見出し＋値要素）
+ */
 export type HintPickResult =
   | { kind: "word"; text: string }
   | {
@@ -150,7 +154,38 @@ export type HintPickResult =
       valueCells: HTMLElement[];
       clientX: number;
       clientY: number;
+    }
+  | {
+      kind: "fieldValues";
+      headerText: string;
+      valueCells: HTMLElement[];
+      clientX: number;
+      clientY: number;
     };
+
+/**
+ * カード／dl など、ヒントに対応する値要素を全項目から集める。
+ * ラベルと値が分離できないときは空（呼び出し側はスキャフォールド）。
+ */
+export function collectHintFieldValueElements(
+  hint: string,
+  targetList: HTMLElement
+): HTMLElement[] {
+  const trimmed = hint.trim();
+  if (trimmed === "") {
+    return [];
+  }
+  const criterion = DispCriterion.fromAtom(trimmed, "*=", "");
+  const items = ListFilter.findListItems(targetList);
+  const elements = items.flatMap((item) =>
+    criterion.findHintPreviewElements(item)
+  );
+  const { labels, values } = partitionHintPreviewElements(elements);
+  if (labels.length === 0 || values.length === 0) {
+    return [];
+  }
+  return values;
+}
 
 type ActivePick = {
   cancel: () => void;
@@ -166,7 +201,7 @@ function eventTouchesListilChrome(target: EventTarget | null): boolean {
 }
 
 /**
- * `*~` ヒントピック: 次にクリックした語／テーブル列を onPicked に渡す。
+ * `*~` ヒントピック: 次にクリックした語／テーブル列／カード欄を onPicked に渡す。
  * 通常の ✛ ピック（範囲選択）とは別のモード。Esc で解除。同時に有効なのは1つ。
  */
 export function startCriterionHintPick(options: {
@@ -275,8 +310,26 @@ export function startCriterionHintPick(options: {
     if (word == null || word.trim() === "") {
       return;
     }
+    const hint = word.trim();
     cleanup();
-    options.onPicked({ kind: "word", text: word.trim() });
+    if (
+      targetList &&
+      e.target instanceof Node &&
+      targetList.contains(e.target)
+    ) {
+      const valueCells = collectHintFieldValueElements(hint, targetList);
+      if (valueCells.length > 0) {
+        options.onPicked({
+          kind: "fieldValues",
+          headerText: hint,
+          valueCells,
+          clientX: e.clientX,
+          clientY: e.clientY,
+        });
+        return;
+      }
+    }
+    options.onPicked({ kind: "word", text: hint });
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
