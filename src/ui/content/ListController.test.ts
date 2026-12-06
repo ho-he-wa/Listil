@@ -447,22 +447,6 @@ describe("ListControllerRegistry", () => {
     expect(first.classList.contains("listil-grayout")).toBe(true);
   });
 
-  it("Hide でドックホストを隠し、showDockUi で戻す（非保存）", async () => {
-    main.innerHTML = `<ul>${makeLis(10)}</ul>`;
-    await registry.reconcile(session);
-    const host = document.getElementById("listil-dock-host")!;
-    const hideBtn = document.querySelector<HTMLButtonElement>(
-      '[name="listil-hide-dock"]'
-    )!;
-    expect(hideBtn.title).toMatch(/popup/i);
-    hideBtn.click();
-    expect(host.hidden).toBe(true);
-    expect(registry.isDockUiHidden()).toBe(true);
-    registry.showDockUi();
-    expect(host.hidden).toBe(false);
-    expect(registry.isDockUiHidden()).toBe(false);
-  });
-
   it("展開↔畳みでもドラッグ位置（right/bottom）を維持する", async () => {
     main.innerHTML = `<ul>${makeLis(10)}</ul>`;
     await registry.reconcile(session);

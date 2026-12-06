@@ -54,15 +54,11 @@ if (document.readyState === "loading") {
 }
 
 chrome.runtime.onMessage.addListener(
-  (
-    message: { type: string; data?: PageSetting | Record<string, never> },
-    sender,
-    sendResponse
-  ) => {
+  (message: { type: string; data: PageSetting }, sender, sendResponse) => {
     // NOTE: 非同期で応答する場合、リスナー内で return true; が必要
     switch (message.type) {
       case "enabled_changed":
-        if (message.data && "enabled" in message.data && message.data.enabled) {
+        if (message.data.enabled) {
           void (async () => {
             await initialize();
             sendResponse({ success: true, data: {} });
@@ -86,10 +82,6 @@ chrome.runtime.onMessage.addListener(
           sendResponse({ success: true, data: {} });
         })();
         return true;
-      case "show_dock_ui":
-        listControllerRegistry.showDockUi();
-        sendResponse({ success: true, data: {} });
-        break;
     }
   }
 );

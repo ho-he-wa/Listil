@@ -4,31 +4,14 @@ const LABEL_FLASH_CLASS = "listil-dock-label-flash";
 let labelFlashTimer: number | undefined;
 let listFocusTimer: number | undefined;
 
-/** セッション中のみ。設定には保存しない。ホスト再生成時も同じ hidden を付ける */
-let dockHostUiHidden = false;
-
-export function applyDockHostUiHidden(hidden: boolean): void {
-  dockHostUiHidden = hidden;
-  const host = document.getElementById(DOCK_HOST_ID);
-  if (host) {
-    host.hidden = hidden;
-  }
-}
-
-export function isDockHostUiHidden(): boolean {
-  return dockHostUiHidden;
-}
-
 export function ensureDockHost(): HTMLElement {
   let host = document.getElementById(DOCK_HOST_ID);
   if (host) {
-    host.hidden = dockHostUiHidden;
     return host;
   }
   host = document.createElement("div");
   host.id = DOCK_HOST_ID;
   host.className = "listil-dock-host";
-  host.hidden = dockHostUiHidden;
   (document.body ?? document.documentElement).appendChild(host);
   return host;
 }

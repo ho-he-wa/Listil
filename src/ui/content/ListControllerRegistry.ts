@@ -17,10 +17,8 @@ import {
 } from "./dockDisplayController";
 import { disposeDockHostDrag, ensureDockHostDrag } from "./dockDrag";
 import {
-  applyDockHostUiHidden,
   ensureDockHost,
   flashListFocus,
-  isDockHostUiHidden,
   resetDockHostPosition,
 } from "./dockHost";
 import {
@@ -171,7 +169,6 @@ export class ListControllerRegistry {
       this.activeId = undefined;
       this.controlsExpanded = false;
       this.advancedSessionActive = false;
-      applyDockHostUiHidden(false);
       disposeDockHostDrag();
       MarkLite.clearAllListilHighlights();
     });
@@ -198,7 +195,7 @@ export class ListControllerRegistry {
     this.syncDockDragClass();
   }
 
-  /** 畳み／展開どちらでも掴める見た目（cursor）。Details・Hide 中は外す */
+  /** 畳み／展開どちらでも掴める見た目（cursor）。Details 中は外す */
   private syncDockDragClass(): void {
     const host = document.getElementById("listil-dock-host");
     if (!host) {
@@ -208,7 +205,7 @@ export class ListControllerRegistry {
   }
 
   private canDragDock(): boolean {
-    return !this.advancedSessionActive && !isDockHostUiHidden();
+    return !this.advancedSessionActive;
   }
 
   /** Advanced 編集中はホバー切替を止め、ドック全体を隠す */
@@ -228,26 +225,6 @@ export class ListControllerRegistry {
   /** テスト用 */
   isAdvancedSessionActive(): boolean {
     return this.advancedSessionActive;
-  }
-
-  /**
-   * ドック UI だけ隠す（フィルタは維持。設定には保存せず、リロードで戻る）。
-   */
-  hideDockUi(): void {
-    applyDockHostUiHidden(true);
-    this.syncDockDragClass();
-  }
-
-  /** Popup などからドック UI を再表示する */
-  showDockUi(): void {
-    applyDockHostUiHidden(false);
-    this.syncDockVisibility();
-    this.syncDockDragClass();
-  }
-
-  /** テスト用 */
-  isDockUiHidden(): boolean {
-    return isDockHostUiHidden();
   }
 
   disposeDisconnected(): void {
@@ -500,15 +477,6 @@ export class ListControllerRegistry {
       e.preventDefault();
       e.stopImmediatePropagation();
       this.toggleControlsExpanded();
-    });
-
-    const hideDockBtn = rootDiv.querySelector<HTMLButtonElement>(
-      '[name="listil-hide-dock"]'
-    );
-    hideDockBtn?.addEventListener("click", (e) => {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      this.hideDockUi();
     });
 
     ensureDockHost().appendChild(rootDiv);
