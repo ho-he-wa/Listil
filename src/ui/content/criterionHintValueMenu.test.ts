@@ -8,6 +8,7 @@ import {
   createUniqueValueCollector,
   hintValueNoticeMessage,
   openHintValueMenu,
+  parseHintValueOtherInput,
 } from "./criterionHintValueMenu";
 
 function cell(text: string): HTMLElement {
@@ -80,10 +81,32 @@ describe("hintValueNoticeMessage", () => {
   it("status ごとの文言", () => {
     expect(hintValueNoticeMessage("ok")).toBeNull();
     expect(hintValueNoticeMessage("empty")).toContain("取り出せなかった");
+    expect(hintValueNoticeMessage("empty")).toContain("Other");
     expect(hintValueNoticeMessage("overCap")).toContain(
       `先頭${HINT_VALUE_MENU_CAP}件`
     );
     expect(hintValueNoticeMessage("timedOut")).toContain("時間がかかった");
+    expect(hintValueNoticeMessage("timedOut")).toContain("Other");
+  });
+});
+
+describe("parseHintValueOtherInput", () => {
+  it("空は空配列", () => {
+    expect(parseHintValueOtherInput("  ", true)).toEqual([]);
+    expect(parseHintValueOtherInput("", false)).toEqual([]);
+  });
+
+  it("単一演算子は trim した1件", () => {
+    expect(parseHintValueOtherInput(" 2.5km ", false)).toEqual(["2.5km"]);
+    expect(parseHintValueOtherInput("a, b", false)).toEqual(["a, b"]);
+  });
+
+  it("in はカンマ区切り", () => {
+    expect(parseHintValueOtherInput("a, b , ,c", true)).toEqual([
+      "a",
+      "b",
+      "c",
+    ]);
   });
 });
 
@@ -219,5 +242,60 @@ describe("openHintValueMenu", () => {
     expect(
       document.querySelector(".listil-criterion-hint-value-menu")
     ).toBeNull();
+  });
+
+  it("Other 入力があれば一覧より優先する", () => {
+    const onConfirm = vi.fn();
+    openHintValueMenu({
+      values: ["2.0km", "1.5km"],
+      clientX: 10,
+      clientY: 10,
+      onConfirm,
+      onCancel: vi.fn(),
+    });
+    const panel = document.querySelector(".listil-criterion-hint-value-menu")!;
+    const select = panel.querySelector("select") as HTMLSelectElement;
+    const other = panel.querySelector(
+      ".listil-criterion-hint-value-menu-other-input"
+    ) as HTMLInputElement;
+    const ok = panel.querySelector(
+      ".listil-criterion-hint-value-menu-ok"
+    ) as HTMLButtonElement;
+    select.options[0].selected = true;
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    other.value = "2.5km";
+    other.dispatchEvent(new Event("input", { bubbles: true }));
+    const gtBtn = Array.from(
+      panel.querySelectorAll(".listil-criterion-hint-value-menu-op")
+    ).find((el) => el.textContent === ">") as HTMLButtonElement;
+    gtBtn.click();
+    ok.click();
+    expect(onConfirm).toHaveBeenCalledWith(["2.5km"], ">");
+  });
+
+  it("一覧なしでも Other だけで確定できる", () => {
+    const onConfirm = vi.fn();
+    openHintValueMenu({
+      values: [],
+      clientX: 10,
+      clientY: 10,
+      notice: "値を取り出せなかった",
+      onConfirm,
+      onCancel: vi.fn(),
+    });
+    const panel = document.querySelector(".listil-criterion-hint-value-menu")!;
+    expect(panel.querySelector("select")).toBeNull();
+    const other = panel.querySelector(
+      ".listil-criterion-hint-value-menu-other-input"
+    ) as HTMLInputElement;
+    const ok = panel.querySelector(
+      ".listil-criterion-hint-value-menu-ok"
+    ) as HTMLButtonElement;
+    expect(ok.disabled).toBe(true);
+    other.value = "a, b";
+    other.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(ok.disabled).toBe(false);
+    ok.click();
+    expect(onConfirm).toHaveBeenCalledWith(["a", "b"], "in");
   });
 });

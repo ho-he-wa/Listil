@@ -99,13 +99,6 @@ export function bindFilterEditorControls(
     hintValueNotice.textContent = "";
     hintValueNotice.style.display = "none";
   };
-  const showHintValueNoticeInline = (message: string) => {
-    if (!hintValueNotice) {
-      return;
-    }
-    hintValueNotice.textContent = message;
-    hintValueNotice.style.display = "block";
-  };
 
   const commitPatternInput = () => {
     syncInputDependents();
@@ -319,14 +312,6 @@ export function bindFilterEditorControls(
           return;
         }
         const { status, values } = result.collected;
-        if (status === "empty" || status === "timedOut" || values.length === 0) {
-          commitHintCriterion(result.headerText, input.value);
-          const notice = hintValueNoticeMessage(status);
-          if (notice) {
-            showHintValueNoticeInline(notice);
-          }
-          return;
-        }
         clearHintValueNotice();
         hintValueMenu = openHintValueMenu({
           values,
@@ -398,14 +383,6 @@ export function bindFilterEditorControls(
           return;
         }
         const { status, values } = result.collected;
-        if (status === "empty" || status === "timedOut" || values.length === 0) {
-          commitSelectorScaffold(result.resolved);
-          const notice = hintValueNoticeMessage(status);
-          if (notice) {
-            showHintValueNoticeInline(notice);
-          }
-          return;
-        }
         clearHintValueNotice();
         hintValueMenu = openHintValueMenu({
           values,

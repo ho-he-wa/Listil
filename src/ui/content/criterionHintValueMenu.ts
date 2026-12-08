@@ -1,6 +1,6 @@
 import type { HintValueOperator } from "./criterionHintPick";
 
-/** 値メニューに出すユニーク値の上限。超過時はメニューを出さずスキャフォールドする */
+/** 値メニューに出すユニーク値の上限。超過時は先頭まで残して注意を出す */
 export const HINT_VALUE_MENU_CAP = 30;
 
 /** listbox として見せる行数の上限（多い分はネイティブスクロール） */
@@ -27,6 +27,8 @@ const MENU_CLASS = "listil-criterion-hint-value-menu";
 const OPS_CLASS = "listil-criterion-hint-value-menu-ops";
 const OP_CLASS = "listil-criterion-hint-value-menu-op";
 const MENU_NOTICE_CLASS = "listil-criterion-hint-value-menu-notice";
+const OTHER_CLASS = "listil-criterion-hint-value-menu-other";
+const OTHER_INPUT_CLASS = "listil-criterion-hint-value-menu-other-input";
 const ACTIONS_CLASS = "listil-criterion-hint-value-menu-actions";
 const OK_CLASS = "listil-criterion-hint-value-menu-ok";
 
@@ -37,9 +39,30 @@ export const HINT_VALUE_COLLECT_BUDGET_MS = 100;
  * 候補抽出の結果。
  * - ok: values にユニーク値
  * - overCap: 上限までの values を残し、走査は打ち切り（メニューは出して下に注意）
- * - empty / timedOut: values 空。呼び出し側はスキャフォールドへ
+ * - empty / timedOut: values 空。呼び出し側は一覧なし＋ Other 自由入力のメニューへ
  */
 export type HintValueCollectStatus = "ok" | "empty" | "overCap" | "timedOut";
+
+/**
+ * Other 欄の文字列を確定値にする。
+ * `in` はカンマ区切りで複数。空なら空配列。
+ */
+export function parseHintValueOtherInput(
+  raw: string,
+  allowMultiple: boolean
+): string[] {
+  const trimmed = raw.trim();
+  if (trimmed === "") {
+    return [];
+  }
+  if (!allowMultiple) {
+    return [trimmed];
+  }
+  return trimmed
+    .split(",")
+    .map((part) => part.trim())
+    .filter((part) => part !== "");
+}
 
 export type UniqueColumnValues = {
   values: string[];
@@ -130,11 +153,11 @@ export function hintValueNoticeMessage(
     case "ok":
       return null;
     case "empty":
-      return "値を取り出せなかったため、一覧は出しません。条件欄で値を入力してください。";
+      return "値を取り出せなかったため、一覧は出しません。Other に入力できます。";
     case "overCap":
       return `候補が${HINT_VALUE_MENU_CAP}件を超えるため、先頭${HINT_VALUE_MENU_CAP}件のみ表示しています。`;
     case "timedOut":
-      return "候補の抽出に時間がかかったため、一覧は出しません。条件欄で値を入力してください。";
+      return "候補の抽出に時間がかかったため、一覧は出しません。Other に入力できます。";
   }
 }
 
@@ -146,9 +169,10 @@ export type HintValueMenuSession = {
 };
 
 /**
- * ポインタ付近に演算子トグル + `<select>` + OK を出す。
+ * ポインタ付近に演算子トグル + （任意）`<select>` + Other 自由入力 + OK を出す。
  * デフォルト演算子は `in`（複数可）。`=` / `*=` / `>` / `<` は1件のみ。
- * OK で確定、Esc / 外側クリックでキャンセル。未選択の OK は無効。
+ * Other に文字があれば一覧選択より優先（`in` はカンマ区切り）。
+ * OK で確定、Esc / 外側クリックでキャンセル。値なしの OK は無効。
  */
 export function openHintValueMenu(options: {
   values: string[];
@@ -161,6 +185,7 @@ export function openHintValueMenu(options: {
 }): HintValueMenuSession {
   let closed = false;
   let operator: HintValueOperator = "in";
+  const hasList = options.values.length > 0;
 
   const panel = document.createElement("div");
   panel.className = MENU_CLASS;
@@ -196,20 +221,31 @@ export function openHintValueMenu(options: {
     ops.appendChild(btn);
   }
 
-  const select = document.createElement("select");
-  select.multiple = true;
-  select.setAttribute("aria-label", "Column values");
-  select.size = Math.min(
-    Math.max(options.values.length, 2),
-    HINT_VALUE_SELECT_VISIBLE_ROWS
-  );
-
-  for (const value of options.values) {
-    const opt = document.createElement("option");
-    opt.value = value;
-    opt.textContent = value;
-    select.appendChild(opt);
+  let select: HTMLSelectElement | null = null;
+  if (hasList) {
+    select = document.createElement("select");
+    select.multiple = true;
+    select.setAttribute("aria-label", "Column values");
+    select.size = Math.min(
+      Math.max(options.values.length, 2),
+      HINT_VALUE_SELECT_VISIBLE_ROWS
+    );
+    for (const value of options.values) {
+      const opt = document.createElement("option");
+      opt.value = value;
+      opt.textContent = value;
+      select.appendChild(opt);
+    }
   }
+
+  const otherRow = document.createElement("label");
+  otherRow.className = OTHER_CLASS;
+  const otherInput = document.createElement("input");
+  otherInput.type = "text";
+  otherInput.className = OTHER_INPUT_CLASS;
+  otherInput.setAttribute("aria-label", "Other value");
+  otherInput.placeholder = "Other…";
+  otherRow.append(otherInput);
 
   const actions = document.createElement("div");
   actions.className = ACTIONS_CLASS;
@@ -218,10 +254,12 @@ export function openHintValueMenu(options: {
   okBtn.className = OK_CLASS;
   okBtn.textContent = "OK";
   okBtn.disabled = true;
-  actions.appendChild(okBtn);
+  actions.append(otherRow, okBtn);
 
   panel.appendChild(ops);
-  panel.appendChild(select);
+  if (select) {
+    panel.appendChild(select);
+  }
   if (options.notice) {
     const noticeEl = document.createElement("div");
     noticeEl.className = MENU_NOTICE_CLASS;
@@ -232,18 +270,39 @@ export function openHintValueMenu(options: {
   panel.appendChild(actions);
   document.body.appendChild(panel);
   placeMenu(panel, options.clientX, options.clientY);
-  select.focus();
-
-  const selectedValues = (): string[] =>
-    Array.from(select.selectedOptions).map((o) => o.value);
-
-  const syncOk = () => {
-    okBtn.disabled = selectedValues().length === 0;
-  };
+  if (select) {
+    select.focus();
+  } else {
+    otherInput.focus();
+  }
 
   const allowMultiple = () => operator === "in";
 
+  const selectedFromList = (): string[] =>
+    select
+      ? Array.from(select.selectedOptions).map((o) => o.value)
+      : [];
+
+  const resolvedValues = (): string[] => {
+    const fromOther = parseHintValueOtherInput(
+      otherInput.value,
+      allowMultiple()
+    );
+    if (fromOther.length > 0) {
+      return fromOther;
+    }
+    const fromList = selectedFromList();
+    return allowMultiple() ? fromList : fromList.slice(0, 1);
+  };
+
+  const syncOk = () => {
+    okBtn.disabled = resolvedValues().length === 0;
+  };
+
   const keepFirstSelectionOnly = () => {
+    if (!select) {
+      return;
+    }
     const selected = Array.from(select.selectedOptions);
     if (selected.length <= 1) {
       return;
@@ -260,34 +319,39 @@ export function openHintValueMenu(options: {
       btn.setAttribute("aria-checked", active ? "true" : "false");
       btn.classList.toggle("is-active", active);
     }
-    const multi = allowMultiple();
-    // multiple を外す前に絞る（外した瞬間 UA が末尾1件だけ残すことがある）
-    if (!multi) {
-      keepFirstSelectionOnly();
+    if (select) {
+      const multi = allowMultiple();
+      // multiple を外す前に絞る（外した瞬間 UA が末尾1件だけ残すことがある）
+      if (!multi) {
+        keepFirstSelectionOnly();
+      }
+      select.multiple = multi;
+      // multiple 切替で size が効かなくなる UA があるため再設定
+      select.size = Math.min(
+        Math.max(options.values.length, 2),
+        HINT_VALUE_SELECT_VISIBLE_ROWS
+      );
     }
-    select.multiple = multi;
-    // multiple 切替で size が効かなくなる UA があるため再設定
-    select.size = Math.min(
-      Math.max(options.values.length, 2),
-      HINT_VALUE_SELECT_VISIBLE_ROWS
-    );
     syncOk();
   };
 
-  select.addEventListener("change", () => {
+  select?.addEventListener("change", () => {
     if (!allowMultiple()) {
       keepFirstSelectionOnly();
     }
     syncOk();
   });
 
+  otherInput.addEventListener("input", () => {
+    syncOk();
+  });
+
   const confirm = () => {
-    const values = selectedValues();
+    const values = resolvedValues();
     if (values.length === 0) {
       return;
     }
-    const confirmed = allowMultiple() ? values : values.slice(0, 1);
-    finish(() => options.onConfirm(confirmed, operator));
+    finish(() => options.onConfirm(values, operator));
   };
 
   okBtn.addEventListener("click", (e) => {
