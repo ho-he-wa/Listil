@@ -7,6 +7,10 @@ import {
   defaultSetting,
   type ListSettingInterface,
 } from "@/contexts/list-settings/domain/FilterSetting";
+import {
+  cancelCriterionHintPick,
+  startCriterionHintPick,
+} from "./criterionHintPick";
 import { ListControllerRegistry } from "./ListControllerRegistry";
 
 vi.mock("@/contexts/list-settings/application/CreateStorageKey", () => ({
@@ -54,6 +58,7 @@ describe("ListControllerRegistry", () => {
   });
 
   afterEach(() => {
+    cancelCriterionHintPick();
     registry.disposeAll();
   });
 
@@ -97,6 +102,27 @@ describe("ListControllerRegistry", () => {
     expect(registry.isAdvancedSessionActive()).toBe(false);
     registry.setActive("list-a");
     expect(registry.getActiveId()).toBe("list-a");
+  });
+
+  it("ピック中は setActive / requestHoverActivate によるリスト切替を抑止する", async () => {
+    const main = document.createElement("main");
+    const ul1 = buildList("list-a");
+    const ul2 = buildList("list-b");
+    main.append(ul1, ul2);
+    document.body.appendChild(main);
+
+    await registry.reconcile(createFakeSession());
+    expect(registry.getActiveId()).toBe("list-a");
+
+    startCriterionHintPick({ onPicked: vi.fn(), resolveHint: () => null });
+    registry.setActive("list-b");
+    expect(registry.getActiveId()).toBe("list-a");
+    registry.requestHoverActivate("list-b");
+    expect(registry.getActiveId()).toBe("list-a");
+
+    cancelCriterionHintPick();
+    registry.setActive("list-b");
+    expect(registry.getActiveId()).toBe("list-b");
   });
 
   it("toggleControlsExpanded で展開状態をトグルする", async () => {

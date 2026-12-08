@@ -564,3 +564,7 @@ export function startCriterionSelectorPick(options: {
 export function cancelCriterionSelectorPick(): void {
   active?.cancel();
 }
+
+export function isCriterionSelectorPickActive(): boolean {
+  return active != null;
+}

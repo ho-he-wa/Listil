@@ -388,3 +388,7 @@ export function startCriterionHintPick(options: {
 export function cancelCriterionHintPick(): void {
   active?.cancel();
 }
+
+export function isCriterionHintPickActive(): boolean {
+  return active != null;
+}

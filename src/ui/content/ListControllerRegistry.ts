@@ -25,6 +25,7 @@ import {
   isMoveTowardPoint,
   type Point,
 } from "./hoverTowardDock";
+import { isListilPickSessionActive } from "./listilPickSessionActive";
 import {
   runIgnoringListDomObserver,
   runIgnoringListDomObserverAsync,
@@ -55,7 +56,12 @@ export class ListControllerRegistry {
     const curr = { x: e.clientX, y: e.clientY };
     const prev = this.lastPointer;
     this.lastPointer = curr;
-    if (!prev || !this.pendingHoverId || this.advancedSessionActive) {
+    if (
+      !prev ||
+      !this.pendingHoverId ||
+      this.advancedSessionActive ||
+      isListilPickSessionActive()
+    ) {
       return;
     }
     const dock = this.getVisibleDockCenter();
@@ -238,10 +244,10 @@ export class ListControllerRegistry {
 
   /**
    * ホバーでの対象切替要求。初回（active 未設定）は即時、切替は滞留後。
-   * Advanced 中は無視。外れても active はクリアしない。
+   * Advanced / ピック中は無視。外れても active はクリアしない。
    */
   requestHoverActivate(listId: string): void {
-    if (this.advancedSessionActive) {
+    if (this.advancedSessionActive || isListilPickSessionActive()) {
       return;
     }
     if (!this.byId.has(listId)) {
@@ -333,7 +339,7 @@ export class ListControllerRegistry {
 
   /** ホバー／初回 attach でドック対象を切替える。外れてもクリアしない。 */
   setActive(listId: string): void {
-    if (this.advancedSessionActive) {
+    if (this.advancedSessionActive || isListilPickSessionActive()) {
       return;
     }
     if (!this.byId.has(listId)) {
