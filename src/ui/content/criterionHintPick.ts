@@ -17,6 +17,7 @@ import {
   type UniqueColumnValues,
   type UniqueValueCollector,
 } from "./criterionHintValueMenu";
+import { holdListFocus, releaseListFocus } from "./dockHost";
 import { unescapeRegexLiteral } from "./selectionToPatternInput";
 
 const PICK_ACTIVE_CLASS = "listil-criterion-hint-pick-active";
@@ -249,6 +250,9 @@ export function startCriterionHintPick(options: {
     document.removeEventListener("mousemove", onMouseMove, true);
     document.removeEventListener("mouseup", onMouseUp, true);
     document.removeEventListener("keydown", onKeyDown, true);
+    if (targetList) {
+      releaseListFocus(targetList);
+    }
     if (releaseClickBlock != null) {
       window.clearTimeout(releaseClickBlock);
     }
@@ -371,6 +375,9 @@ export function startCriterionHintPick(options: {
   };
 
   document.documentElement.classList.add(PICK_ACTIVE_CLASS);
+  if (targetList) {
+    holdListFocus(targetList);
+  }
   document.addEventListener("mousemove", onMouseMove, true);
   document.addEventListener("mouseup", onMouseUp, true);
   document.addEventListener("click", onClick, true);

@@ -1,3 +1,4 @@
+import { holdListFocus, releaseListFocus } from "./dockHost";
 import { expandWordAtPoint as defaultExpandWordAtPoint } from "./expandWordAtPoint";
 import { readTrimmedSelection } from "./selectionToPatternInput";
 
@@ -49,6 +50,8 @@ export function startSelectionPickMode(options: {
   onPicked: (text: string) => void;
   onCancel?: () => void;
   armButton?: HTMLElement | null;
+  /** 取り込み先リスト（ピック中の枠強調用） */
+  targetList?: HTMLElement;
   /** 既定 false。true のときだけクリック単語パスを使う */
   enableClickWord?: boolean;
   getSelection?: () => Selection | null;
@@ -63,6 +66,7 @@ export function startSelectionPickMode(options: {
   const expandWord =
     options.expandWordAtPoint ?? defaultExpandWordAtPoint;
   const enableClickWord = options.enableClickWord === true;
+  const targetList = options.targetList;
   let armed = false;
   let finished = false;
   let releaseClickBlock: number | null = null;
@@ -99,6 +103,9 @@ export function startSelectionPickMode(options: {
     document.removeEventListener("mouseup", onMouseUp, true);
     document.removeEventListener("dragstart", onDragStart, true);
     document.removeEventListener("keydown", onKeyDown, true);
+    if (targetList) {
+      releaseListFocus(targetList);
+    }
     if (releaseClickBlock != null) {
       window.clearTimeout(releaseClickBlock);
     }
@@ -160,6 +167,9 @@ export function startSelectionPickMode(options: {
   };
 
   document.documentElement.classList.add(PICK_ACTIVE_CLASS);
+  if (targetList) {
+    holdListFocus(targetList);
+  }
   document.addEventListener("mouseup", onMouseUp, true);
   document.addEventListener("dragstart", onDragStart, true);
   document.addEventListener("click", onClick, true);

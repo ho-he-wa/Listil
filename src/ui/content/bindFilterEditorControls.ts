@@ -177,6 +177,7 @@ export function bindFilterEditorControls(
         }
         pickSession = startSelectionPickMode({
           armButton: selectionPick,
+          targetList,
           enableClickWord: global.pickClickWord === true,
           onPicked: (text) => {
             pickSession = null;

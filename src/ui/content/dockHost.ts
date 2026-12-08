@@ -3,6 +3,8 @@ const DOCK_HOST_ID = "listil-dock-host";
 const LABEL_FLASH_CLASS = "listil-dock-label-flash";
 let labelFlashTimer: number | undefined;
 let listFocusTimer: number | undefined;
+/** ピック中など、タイマーで消さないリスト強調 */
+let listFocusHeld: HTMLElement | null = null;
 
 export function ensureDockHost(): HTMLElement {
   let host = document.getElementById(DOCK_HOST_ID);
@@ -77,15 +79,44 @@ export function flashDockLabel(label: HTMLElement): void {
   });
 }
 
-/** コントローラ操作中に対象リスト本体を短く強調する */
-export function flashListFocus(list: HTMLElement): void {
+function clearListFocusClass(): void {
+  document.querySelectorAll(".listil-list-focus").forEach((el) => {
+    el.classList.remove("listil-list-focus");
+  });
+}
+
+/** ピック中など、解除まで対象リストを強調し続ける */
+export function holdListFocus(list: HTMLElement): void {
   if (listFocusTimer !== undefined) {
     window.clearTimeout(listFocusTimer);
     listFocusTimer = undefined;
   }
-  document.querySelectorAll(".listil-list-focus").forEach((el) => {
-    el.classList.remove("listil-list-focus");
-  });
+  clearListFocusClass();
+  list.classList.add("listil-list-focus");
+  listFocusHeld = list;
+}
+
+/** holdListFocus を外す。list を渡したときはそのリストを持っているときだけ外す */
+export function releaseListFocus(list?: HTMLElement): void {
+  if (list && listFocusHeld !== list) {
+    return;
+  }
+  if (listFocusHeld) {
+    listFocusHeld.classList.remove("listil-list-focus");
+    listFocusHeld = null;
+  }
+}
+
+/** コントローラ操作中に対象リスト本体を短く強調する（hold 中は触らない） */
+export function flashListFocus(list: HTMLElement): void {
+  if (listFocusHeld) {
+    return;
+  }
+  if (listFocusTimer !== undefined) {
+    window.clearTimeout(listFocusTimer);
+    listFocusTimer = undefined;
+  }
+  clearListFocusClass();
   list.classList.add("listil-list-focus");
   listFocusTimer = window.setTimeout(() => {
     list.classList.remove("listil-list-focus");

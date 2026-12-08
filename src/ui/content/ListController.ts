@@ -5,7 +5,7 @@ import {
   type FilterSettingList,
   type ListSettingInterface,
 } from "@/contexts/list-settings/domain/FilterSetting";
-import { removeDockHostIfEmpty } from "./dockHost";
+import { releaseListFocus, removeDockHostIfEmpty } from "./dockHost";
 import { runIgnoringListDomObserver } from "./listDomObserverGuard";
 import { cancelSelectionPickMode } from "./selectionPickMode";
 
@@ -77,6 +77,7 @@ export class ListController {
         list: [defaultSetting],
       }).clear();
       this.list.style.display = this.originalDisplay;
+      releaseListFocus(this.list);
       this.list.classList.remove("listil-list-focus");
       delete this.list.dataset.listilOwned;
       this.rootDiv.remove();
