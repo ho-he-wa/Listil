@@ -8,7 +8,11 @@ import {
   HINT_KEYWORD_PLACEHOLDER,
   type HintValueOperator,
 } from "./criterionHintPick";
-import { HINT_VALUE_MENU_CAP } from "./criterionHintValueMenu";
+import {
+  createUniqueValueCollector,
+  type UniqueColumnValues,
+  type UniqueValueCollector,
+} from "./criterionHintValueMenu";
 import { unescapeRegexLiteral } from "./selectionToPatternInput";
 
 const PICK_ACTIVE_CLASS = "listil-criterion-selector-pick-active";
@@ -301,41 +305,43 @@ export function buildSelectorValuesCriterion(
   return `${left} ${operator} ${normalized[0]}`;
 }
 
-export type SelectorExtractedValues = {
-  values: string[];
-  overCap: boolean;
-};
-
 /**
  * 全項目のセレクタ一致要素から extract 値をユニーク収集する。
- * overCap のときは values は空。
+ * 上限超過・時間切れの時点で走査をやめる。
  */
 export function collectSelectorExtractedValues(
   targetList: HTMLElement,
   resolved: ResolvedSelectorPick,
-  cap: number = HINT_VALUE_MENU_CAP
-): SelectorExtractedValues {
+  collector: UniqueValueCollector = createUniqueValueCollector()
+): UniqueColumnValues {
   const selector =
     resolved.useAttrSugar && resolved.extract.kind === "attr"
       ? `[${resolved.extract.name}]`
       : resolved.selector;
-  const seen = new Set<string>();
-  for (const el of previewElementsForSelector(targetList, selector)) {
-    const text = extractSelectorValue(el, resolved.extract)?.trim() ?? "";
-    if (text !== "") {
-      seen.add(text);
+  for (const item of ListFilter.findListItems(targetList)) {
+    let matched: HTMLElement[];
+    try {
+      matched = [
+        ...(item.matches(selector) ? [item] : []),
+        ...Array.from(item.querySelectorAll<HTMLElement>(selector)),
+      ];
+    } catch {
+      break;
+    }
+    if (matched.length === 0) {
+      if (!collector.withinBudget()) {
+        break;
+      }
+      continue;
+    }
+    const keepGoing = matched.every((el) =>
+      collector.add(extractSelectorValue(el, resolved.extract) ?? "")
+    );
+    if (!keepGoing) {
+      break;
     }
   }
-  if (seen.size === 0) {
-    return { values: [], overCap: false };
-  }
-  if (seen.size > cap) {
-    return { values: [], overCap: true };
-  }
-  return {
-    values: [...seen].sort((a, b) => a.localeCompare(b)),
-    overCap: false,
-  };
+  return collector.result();
 }
 
 function extractSelectorValue(
@@ -362,8 +368,7 @@ function extractSelectorValue(
 
 export type SelectorPickResult = {
   resolved: ResolvedSelectorPick;
-  values: string[];
-  overCap: boolean;
+  collected: UniqueColumnValues;
   clientX: number;
   clientY: number;
 };
@@ -506,8 +511,7 @@ export function startCriterionSelectorPick(options: {
     cleanup();
     options.onPicked({
       resolved,
-      values: collected.values,
-      overCap: collected.overCap,
+      collected,
       clientX: e.clientX,
       clientY: e.clientY,
     });

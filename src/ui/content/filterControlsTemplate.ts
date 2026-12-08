@@ -61,6 +61,9 @@ export function filterControlsTemplate(): HTMLElement {
                 Invalid pattern.
             </span>
           </div>
+          <span data-name="listil-hint-value-notice"
+            class="listil-hint-value-notice" style="display: none;"
+            role="status"></span>
 
           <div class="listil-effects-row">
             <label class="listil-effect-option"

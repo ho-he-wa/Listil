@@ -15,40 +15,127 @@ export const HINT_VALUE_OPERATORS: readonly HintValueOperator[] = [
   "<",
 ];
 
+const HINT_VALUE_OPERATOR_TITLES: Record<HintValueOperator, string> = {
+  in: "いずれかに一致",
+  "=": "一致（数値・日付は値として比較）",
+  "*=": "含む",
+  ">": "より大きい",
+  "<": "より小さい",
+};
+
 const MENU_CLASS = "listil-criterion-hint-value-menu";
 const OPS_CLASS = "listil-criterion-hint-value-menu-ops";
 const OP_CLASS = "listil-criterion-hint-value-menu-op";
+const MENU_NOTICE_CLASS = "listil-criterion-hint-value-menu-notice";
 const ACTIONS_CLASS = "listil-criterion-hint-value-menu-actions";
 const OK_CLASS = "listil-criterion-hint-value-menu-ok";
 
+/** 候補抽出にかける時間の上限。超えたら一覧は出さない（不完全な一覧は見せない） */
+export const HINT_VALUE_COLLECT_BUDGET_MS = 100;
+
+/**
+ * 候補抽出の結果。
+ * - ok: values にユニーク値
+ * - overCap: 上限までの values を残し、走査は打ち切り（メニューは出して下に注意）
+ * - empty / timedOut: values 空。呼び出し側はスキャフォールドへ
+ */
+export type HintValueCollectStatus = "ok" | "empty" | "overCap" | "timedOut";
+
 export type UniqueColumnValues = {
   values: string[];
-  /** ユニーク数が cap を超えた（メニュー非表示用） */
-  overCap: boolean;
+  status: HintValueCollectStatus;
+};
+
+export type UniqueValueCollector = {
+  /** false を返したら走査をやめる（上限超過・時間切れ） */
+  add: (text: string) => boolean;
+  /** 値を足さないループ周回での時間確認。false なら走査をやめる */
+  withinBudget: () => boolean;
+  result: () => UniqueColumnValues;
 };
 
 /**
- * 列の値セルから、空でないユニーク文字列を辞書順で集める。
- * overCap のときは values は空（呼び出し側はスキャフォールドへ）。
+ * 空でないユニーク文字列を集める。上限超過・時間切れで打ち切る。
  */
+export function createUniqueValueCollector(
+  options: { cap?: number; budgetMs?: number; now?: () => number } = {}
+): UniqueValueCollector {
+  const cap = options.cap ?? HINT_VALUE_MENU_CAP;
+  const now = options.now ?? (() => performance.now());
+  const deadline = now() + (options.budgetMs ?? HINT_VALUE_COLLECT_BUDGET_MS);
+  const seen = new Set<string>();
+  let stopped: "overCap" | "timedOut" | null = null;
+
+  const withinBudget = () => {
+    if (stopped) {
+      return false;
+    }
+    if (now() > deadline) {
+      stopped = "timedOut";
+      return false;
+    }
+    return true;
+  };
+
+  return {
+    add: (raw) => {
+      if (stopped) {
+        return false;
+      }
+      const text = raw.trim();
+      if (text !== "" && !seen.has(text)) {
+        if (seen.size >= cap) {
+          stopped = "overCap";
+          return false;
+        }
+        seen.add(text);
+      }
+      return withinBudget();
+    },
+    withinBudget,
+    result: () => {
+      if (stopped === "timedOut") {
+        return { values: [], status: "timedOut" };
+      }
+      if (seen.size === 0) {
+        return { values: [], status: "empty" };
+      }
+      return {
+        values: [...seen].sort((a, b) => a.localeCompare(b)),
+        status: stopped === "overCap" ? "overCap" : "ok",
+      };
+    },
+  };
+}
+
+/** 列の値セルから、空でないユニーク文字列を辞書順で集める */
 export function collectUniqueColumnValues(
   valueCells: HTMLElement[],
   cap: number = HINT_VALUE_MENU_CAP
 ): UniqueColumnValues {
-  const seen = new Set<string>();
+  const collector = createUniqueValueCollector({ cap });
   for (const cell of valueCells) {
-    const text = cell.textContent?.trim() ?? "";
-    if (text !== "") {
-      seen.add(text);
+    if (!collector.add(cell.textContent ?? "")) {
+      break;
     }
   }
-  if (seen.size === 0) {
-    return { values: [], overCap: false };
+  return collector.result();
+}
+
+/** メニュー内（一覧の下）または条件欄向けの注意文（ok なら null） */
+export function hintValueNoticeMessage(
+  status: HintValueCollectStatus
+): string | null {
+  switch (status) {
+    case "ok":
+      return null;
+    case "empty":
+      return "値を取り出せなかったため、一覧は出しません。条件欄で値を入力してください。";
+    case "overCap":
+      return `候補が${HINT_VALUE_MENU_CAP}件を超えるため、先頭${HINT_VALUE_MENU_CAP}件のみ表示しています。`;
+    case "timedOut":
+      return "候補の抽出に時間がかかったため、一覧は出しません。条件欄で値を入力してください。";
   }
-  if (seen.size > cap) {
-    return { values: [], overCap: true };
-  }
-  return { values: [...seen].sort((a, b) => a.localeCompare(b)), overCap: false };
 }
 
 export type HintValueMenuSession = {
@@ -67,6 +154,8 @@ export function openHintValueMenu(options: {
   values: string[];
   clientX: number;
   clientY: number;
+  /** 一覧の下に出す注意（例: 候補過多で先頭のみ） */
+  notice?: string | null;
   onConfirm: (values: string[], operator: HintValueOperator) => void;
   onCancel: () => void;
 }): HintValueMenuSession {
@@ -88,6 +177,7 @@ export function openHintValueMenu(options: {
     btn.type = "button";
     btn.className = OP_CLASS;
     btn.textContent = op;
+    btn.title = HINT_VALUE_OPERATOR_TITLES[op];
     btn.setAttribute("role", "radio");
     btn.setAttribute("aria-checked", op === operator ? "true" : "false");
     if (op === operator) {
@@ -128,6 +218,13 @@ export function openHintValueMenu(options: {
 
   panel.appendChild(ops);
   panel.appendChild(select);
+  if (options.notice) {
+    const noticeEl = document.createElement("div");
+    noticeEl.className = MENU_NOTICE_CLASS;
+    noticeEl.setAttribute("role", "status");
+    noticeEl.textContent = options.notice;
+    panel.appendChild(noticeEl);
+  }
   panel.appendChild(actions);
   document.body.appendChild(panel);
   placeMenu(panel, options.clientX, options.clientY);

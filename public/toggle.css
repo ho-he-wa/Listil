@@ -410,6 +410,17 @@ html.listil-selection-pick-active {
   background: #fff;
 }
 
+/* 長い注意文でもメニュー幅を押し広げない（変更前の一覧幅を維持） */
+.listil-criterion-hint-value-menu-notice {
+  margin: 0;
+  color: #c62828;
+  font-size: 9px;
+  line-height: 1.35;
+  width: 0;
+  min-width: 100%;
+  box-sizing: border-box;
+}
+
 .listil-criterion-hint-value-menu-actions {
   display: flex;
   justify-content: flex-end;
@@ -433,6 +444,15 @@ html.listil-selection-pick-active {
 .listil-criterion-hint-value-menu-ok:disabled {
   opacity: 0.45;
   cursor: default;
+}
+
+/* 値一覧を出せないとき（条件行の下） */
+.listil-root .listil-hint-value-notice {
+  display: block;
+  margin: -4px 0 6px;
+  color: #c62828;
+  font-size: 9px;
+  line-height: 1.35;
 }
 
 .listil-criterion-pick-menu-item code {

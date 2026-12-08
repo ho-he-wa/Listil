@@ -3,7 +3,7 @@ import {
   buildHintCriterion,
   buildHintValuesCriterion,
   cancelCriterionHintPick,
-  collectHintFieldValueElements,
+  collectHintFieldValues,
   resolveTableColumnFromTarget,
   startCriterionHintPick,
 } from "./criterionHintPick";
@@ -195,11 +195,8 @@ describe("startCriterionHintPick", () => {
     const result = onPicked.mock.calls[0][0];
     expect(result.kind).toBe("fieldValues");
     expect(result.headerText).toBe("Distance");
-    expect(result.valueCells).toHaveLength(2);
-    expect(result.valueCells.map((el: HTMLElement) => el.textContent)).toEqual([
-      "2.0km",
-      "1.5km",
-    ]);
+    expect(result.collected.status).toBe("ok");
+    expect(result.collected.values).toEqual(["1.5km", "2.0km"]);
     list.remove();
   });
 
@@ -250,15 +247,16 @@ describe("startCriterionHintPick", () => {
     const result = onPicked.mock.calls[0][0];
     expect(result.kind).toBe("tableColumn");
     expect(result.headerText).toBe("Distance");
-    expect(result.valueCells).toHaveLength(2);
+    expect(result.collected.status).toBe("ok");
+    expect(result.collected.values).toEqual(["1.5km", "2.0km"]);
     expect(result.clientX).toBe(10);
     expect(result.clientY).toBe(10);
     table.remove();
   });
 });
 
-describe("collectHintFieldValueElements", () => {
-  it("field-label/field-val から値要素を集める", () => {
+describe("collectHintFieldValues", () => {
+  it("field-label/field-val から値候補を集める", () => {
     const list = document.createElement("ul");
     list.innerHTML = `
       <li>
@@ -271,16 +269,17 @@ describe("collectHintFieldValueElements", () => {
       </li>
     `;
     document.body.appendChild(list);
-    const values = collectHintFieldValueElements("賃金", list);
-    expect(values.map((el) => el.textContent)).toEqual(["1,150円", "2,000円"]);
+    const got = collectHintFieldValues("賃金", list);
+    expect(got?.status).toBe("ok");
+    expect(got?.values).toEqual(["1,150円", "2,000円"]);
     list.remove();
   });
 
-  it("分離できないときは空", () => {
+  it("分離できないときは null", () => {
     const list = document.createElement("ul");
     list.innerHTML = `<li><span>賃金 1,150円</span></li>`;
     document.body.appendChild(list);
-    expect(collectHintFieldValueElements("賃金", list)).toEqual([]);
+    expect(collectHintFieldValues("賃金", list)).toBeNull();
     list.remove();
   });
 });

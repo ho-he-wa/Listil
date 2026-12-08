@@ -11,6 +11,12 @@ import {
   partitionHintPreviewElements,
   showHintPreviewParts,
 } from "./criterionHintPreview";
+import {
+  collectUniqueColumnValues,
+  createUniqueValueCollector,
+  type UniqueColumnValues,
+  type UniqueValueCollector,
+} from "./criterionHintValueMenu";
 import { unescapeRegexLiteral } from "./selectionToPatternInput";
 
 const PICK_ACTIVE_CLASS = "listil-criterion-hint-pick-active";
@@ -144,47 +150,49 @@ export type CriterionHintPickSession = {
 /**
  * ヒントピック結果。
  * - word: 値候補なし（スキャフォールド）
- * - tableColumn / fieldValues: 値メニュー用（見出し＋値要素）
+ * - tableColumn / fieldValues: 値メニュー用（見出し＋抽出した候補）
  */
 export type HintPickResult =
   | { kind: "word"; text: string }
   | {
-      kind: "tableColumn";
+      kind: "tableColumn" | "fieldValues";
       headerText: string;
-      valueCells: HTMLElement[];
-      clientX: number;
-      clientY: number;
-    }
-  | {
-      kind: "fieldValues";
-      headerText: string;
-      valueCells: HTMLElement[];
+      collected: UniqueColumnValues;
       clientX: number;
       clientY: number;
     };
 
 /**
- * カード／dl など、ヒントに対応する値要素を全項目から集める。
- * ラベルと値が分離できないときは空（呼び出し側はスキャフォールド）。
+ * カード／dl など、ヒントに対応する値の候補を全項目から集める。
+ * ラベルと値が分離できる欄が1つもなければ null（呼び出し側は語として扱う）。
  */
-export function collectHintFieldValueElements(
+export function collectHintFieldValues(
   hint: string,
-  targetList: HTMLElement
-): HTMLElement[] {
+  targetList: HTMLElement,
+  collector: UniqueValueCollector = createUniqueValueCollector()
+): UniqueColumnValues | null {
   const trimmed = hint.trim();
   if (trimmed === "") {
-    return [];
+    return null;
   }
   const criterion = DispCriterion.fromAtom(trimmed, "*=", "");
-  const items = ListFilter.findListItems(targetList);
-  const elements = items.flatMap((item) =>
-    criterion.findHintPreviewElements(item)
-  );
-  const { labels, values } = partitionHintPreviewElements(elements);
-  if (labels.length === 0 || values.length === 0) {
-    return [];
+  let splittable = false;
+  for (const item of ListFilter.findListItems(targetList)) {
+    const { labels, values } = partitionHintPreviewElements(
+      criterion.findHintPreviewElements(item)
+    );
+    if (labels.length === 0 || values.length === 0) {
+      if (!collector.withinBudget()) {
+        break;
+      }
+      continue;
+    }
+    splittable = true;
+    if (!values.every((el) => collector.add(el.textContent ?? ""))) {
+      break;
+    }
   }
-  return values;
+  return splittable ? collector.result() : null;
 }
 
 type ActivePick = {
@@ -300,7 +308,7 @@ export function startCriterionHintPick(options: {
       options.onPicked({
         kind: "tableColumn",
         headerText: tableCol.headerText,
-        valueCells: tableCol.valueCells,
+        collected: collectUniqueColumnValues(tableCol.valueCells),
         clientX: e.clientX,
         clientY: e.clientY,
       });
@@ -317,12 +325,12 @@ export function startCriterionHintPick(options: {
       e.target instanceof Node &&
       targetList.contains(e.target)
     ) {
-      const valueCells = collectHintFieldValueElements(hint, targetList);
-      if (valueCells.length > 0) {
+      const collected = collectHintFieldValues(hint, targetList);
+      if (collected) {
         options.onPicked({
           kind: "fieldValues",
           headerText: hint,
-          valueCells,
+          collected,
           clientX: e.clientX,
           clientY: e.clientY,
         });

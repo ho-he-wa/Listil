@@ -196,7 +196,7 @@ describe("collectSelectorExtractedValues", () => {
       extract: { kind: "text" },
       useAttrSugar: false,
     });
-    expect(got.overCap).toBe(false);
+    expect(got.status).toBe("ok");
     expect(got.values).toEqual(["1.5km", "2.0km"]);
     list.remove();
   });
@@ -213,6 +213,7 @@ describe("collectSelectorExtractedValues", () => {
       extract: { kind: "attr", name: "data-kind" },
       useAttrSugar: true,
     });
+    expect(got.status).toBe("ok");
     expect(got.values).toEqual(["drink", "food"]);
     list.remove();
   });
@@ -225,7 +226,7 @@ describe("startCriterionSelectorPick", () => {
     vi.useRealTimers();
   });
 
-  it("ピック結果に resolved と values を載せる", () => {
+  it("ピック結果に resolved と collected を載せる", () => {
     vi.useFakeTimers();
     const list = document.createElement("ul");
     list.innerHTML = `
@@ -245,8 +246,8 @@ describe("startCriterionSelectorPick", () => {
     expect(onPicked).toHaveBeenCalledTimes(1);
     const result = onPicked.mock.calls[0][0];
     expect(result.resolved.selector).toBe("span.distance");
-    expect(result.values).toEqual(["1.5km", "2.0km"]);
-    expect(result.overCap).toBe(false);
+    expect(result.collected.status).toBe("ok");
+    expect(result.collected.values).toEqual(["1.5km", "2.0km"]);
     expect(result.clientX).toBe(8);
     expect(result.clientY).toBe(9);
   });

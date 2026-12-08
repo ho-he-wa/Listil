@@ -15,7 +15,7 @@ import {
   type HintValueOperator,
 } from "./criterionHintPick";
 import {
-  collectUniqueColumnValues,
+  hintValueNoticeMessage,
   openHintValueMenu,
   type HintValueMenuSession,
 } from "./criterionHintValueMenu";
@@ -89,6 +89,23 @@ export function bindFilterEditorControls(
     '[data-name="listil-pattern-error"]'
   )!;
   errorMessage.style.display = "none";
+  const hintValueNotice = root.querySelector<HTMLSpanElement>(
+    '[data-name="listil-hint-value-notice"]'
+  );
+  const clearHintValueNotice = () => {
+    if (!hintValueNotice) {
+      return;
+    }
+    hintValueNotice.textContent = "";
+    hintValueNotice.style.display = "none";
+  };
+  const showHintValueNoticeInline = (message: string) => {
+    if (!hintValueNotice) {
+      return;
+    }
+    hintValueNotice.textContent = message;
+    hintValueNotice.style.display = "block";
+  };
 
   const commitPatternInput = () => {
     syncInputDependents();
@@ -297,21 +314,29 @@ export function bindFilterEditorControls(
           return;
         }
         if (result.kind === "word") {
+          clearHintValueNotice();
           commitHintCriterion(result.text, input.value);
           return;
         }
-        const unique = collectUniqueColumnValues(result.valueCells);
-        if (unique.values.length === 0 || unique.overCap) {
+        const { status, values } = result.collected;
+        if (status === "empty" || status === "timedOut" || values.length === 0) {
           commitHintCriterion(result.headerText, input.value);
+          const notice = hintValueNoticeMessage(status);
+          if (notice) {
+            showHintValueNoticeInline(notice);
+          }
           return;
         }
+        clearHintValueNotice();
         hintValueMenu = openHintValueMenu({
-          values: unique.values,
+          values,
           clientX: result.clientX,
           clientY: result.clientY,
-          onConfirm: (values, operator) => {
+          notice: hintValueNoticeMessage(status),
+          onConfirm: (picked, operator) => {
             hintValueMenu = null;
-            commitHintValues(result.headerText, values, operator);
+            clearHintValueNotice();
+            commitHintValues(result.headerText, picked, operator);
           },
           onCancel: () => {
             hintValueMenu = null;
@@ -372,17 +397,25 @@ export function bindFilterEditorControls(
         if (!input.isConnected) {
           return;
         }
-        if (result.values.length === 0 || result.overCap) {
+        const { status, values } = result.collected;
+        if (status === "empty" || status === "timedOut" || values.length === 0) {
           commitSelectorScaffold(result.resolved);
+          const notice = hintValueNoticeMessage(status);
+          if (notice) {
+            showHintValueNoticeInline(notice);
+          }
           return;
         }
+        clearHintValueNotice();
         hintValueMenu = openHintValueMenu({
-          values: result.values,
+          values,
           clientX: result.clientX,
           clientY: result.clientY,
-          onConfirm: (values, operator) => {
+          notice: hintValueNoticeMessage(status),
+          onConfirm: (picked, operator) => {
             hintValueMenu = null;
-            commitSelectorValues(result.resolved, values, operator);
+            clearHintValueNotice();
+            commitSelectorValues(result.resolved, picked, operator);
           },
           onCancel: () => {
             hintValueMenu = null;
@@ -409,7 +442,10 @@ export function bindFilterEditorControls(
     }
   };
   syncInputDependents();
-  input.addEventListener("input", () => syncInputDependents());
+  input.addEventListener("input", () => {
+    clearHintValueNotice();
+    syncInputDependents();
+  });
   hintPick?.addEventListener("click", (e) => {
     e.preventDefault();
     e.stopImmediatePropagation();

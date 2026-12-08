@@ -5,6 +5,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   HINT_VALUE_MENU_CAP,
   collectUniqueColumnValues,
+  createUniqueValueCollector,
+  hintValueNoticeMessage,
   openHintValueMenu,
 } from "./criterionHintValueMenu";
 
@@ -23,24 +25,65 @@ describe("collectUniqueColumnValues", () => {
       cell("B"),
       cell("  C  "),
     ]);
-    expect(got.overCap).toBe(false);
+    expect(got.status).toBe("ok");
     expect(got.values).toEqual(["A", "B", "C"]);
   });
 
-  it("cap 超過なら overCap で values 空", () => {
+  it("cap 超過なら overCap で先頭 cap 件を残す", () => {
     const cells = Array.from({ length: HINT_VALUE_MENU_CAP + 1 }, (_, i) =>
-      cell(`v${i}`)
+      cell(`v${String(i).padStart(2, "0")}`)
     );
     const got = collectUniqueColumnValues(cells);
-    expect(got.overCap).toBe(true);
-    expect(got.values).toEqual([]);
+    expect(got.status).toBe("overCap");
+    expect(got.values).toHaveLength(HINT_VALUE_MENU_CAP);
+    expect(got.values[0]).toBe("v00");
   });
 
-  it("0 件なら空・overCap false", () => {
+  it("0 件なら empty", () => {
     expect(collectUniqueColumnValues([cell(""), cell("  ")])).toEqual({
       values: [],
-      overCap: false,
+      status: "empty",
     });
+  });
+});
+
+describe("createUniqueValueCollector", () => {
+  it("ユニーク数が cap を超えた時点で打ち切り、cap 件は残す", () => {
+    const collector = createUniqueValueCollector({
+      cap: 2,
+      budgetMs: 10_000,
+    });
+    expect(collector.add("a")).toBe(true);
+    expect(collector.add("b")).toBe(true);
+    expect(collector.add("c")).toBe(false);
+    expect(collector.result()).toEqual({
+      values: ["a", "b"],
+      status: "overCap",
+    });
+  });
+
+  it("時間上限を超えたら timedOut", () => {
+    let t = 0;
+    const collector = createUniqueValueCollector({
+      cap: 100,
+      budgetMs: 5,
+      now: () => t,
+    });
+    expect(collector.add("a")).toBe(true);
+    t = 10;
+    expect(collector.add("b")).toBe(false);
+    expect(collector.result()).toEqual({ values: [], status: "timedOut" });
+  });
+});
+
+describe("hintValueNoticeMessage", () => {
+  it("status ごとの文言", () => {
+    expect(hintValueNoticeMessage("ok")).toBeNull();
+    expect(hintValueNoticeMessage("empty")).toContain("取り出せなかった");
+    expect(hintValueNoticeMessage("overCap")).toContain(
+      `先頭${HINT_VALUE_MENU_CAP}件`
+    );
+    expect(hintValueNoticeMessage("timedOut")).toContain("時間がかかった");
   });
 });
 
@@ -48,6 +91,21 @@ describe("openHintValueMenu", () => {
   afterEach(() => {
     document.body.replaceChildren();
     vi.useRealTimers();
+  });
+
+  it("notice があれば一覧の下に出す", () => {
+    openHintValueMenu({
+      values: ["A", "B"],
+      clientX: 10,
+      clientY: 10,
+      notice: "候補が多すぎます",
+      onConfirm: vi.fn(),
+      onCancel: vi.fn(),
+    });
+    const notice = document.querySelector(
+      ".listil-criterion-hint-value-menu-notice"
+    );
+    expect(notice?.textContent).toBe("候補が多すぎます");
   });
 
   it("デフォルト in で multiple、OK で値と演算子を渡す", () => {
@@ -67,6 +125,12 @@ describe("openHintValueMenu", () => {
     ) as HTMLButtonElement;
     expect(select.multiple).toBe(true);
     expect(ok.disabled).toBe(true);
+    const titles = Array.from(
+      panel!.querySelectorAll<HTMLButtonElement>(
+        ".listil-criterion-hint-value-menu-op"
+      )
+    ).map((b) => b.title);
+    expect(titles.every((t) => t.length > 0)).toBe(true);
 
     select.options[0].selected = true;
     select.options[2].selected = true;
