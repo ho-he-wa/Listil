@@ -377,6 +377,7 @@ html.listil-selection-pick-active {
 }
 
 .listil-criterion-hint-value-menu-op {
+  position: relative;
   margin: 0;
   padding: 2px 6px;
   border: 1px solid #999;
@@ -391,6 +392,32 @@ html.listil-selection-pick-active {
 
 .listil-criterion-hint-value-menu-op:hover {
   background: #e6e6e6;
+}
+
+/* fixed メニュー上の UA title 代替 */
+.listil-criterion-hint-value-menu-op[data-tooltip]:hover::after,
+.listil-criterion-hint-value-menu-op[data-tooltip]:focus-visible::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 4px);
+  transform: translateX(-50%);
+  z-index: 2;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 16em;
+  padding: 2px 6px;
+  border: 1px solid #999;
+  border-radius: 3px;
+  background: #fff;
+  color: #222;
+  font-size: 11px;
+  font-family: system-ui, sans-serif;
+  font-weight: normal;
+  line-height: 1.3;
+  white-space: normal;
+  pointer-events: none;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
 }
 
 .listil-criterion-hint-value-menu-op.is-active,

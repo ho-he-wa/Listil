@@ -16,11 +16,11 @@ export const HINT_VALUE_OPERATORS: readonly HintValueOperator[] = [
 ];
 
 const HINT_VALUE_OPERATOR_TITLES: Record<HintValueOperator, string> = {
-  in: "いずれかに一致",
-  "=": "一致（数値・日付は値として比較）",
-  "*=": "含む",
-  ">": "より大きい",
-  "<": "より小さい",
+  in: "Match any selected value",
+  "=": "Equals (compares numbers and dates as values)",
+  "*=": "Contains",
+  ">": "Greater than",
+  "<": "Less than",
 };
 
 const MENU_CLASS = "listil-criterion-hint-value-menu";
@@ -177,7 +177,11 @@ export function openHintValueMenu(options: {
     btn.type = "button";
     btn.className = OP_CLASS;
     btn.textContent = op;
-    btn.title = HINT_VALUE_OPERATOR_TITLES[op];
+    const tip = HINT_VALUE_OPERATOR_TITLES[op];
+    // fixed メニュー上では UA の title がほぼ出ないので data-tooltip + CSS で出す
+    btn.setAttribute("title", tip);
+    btn.setAttribute("data-tooltip", tip);
+    btn.setAttribute("aria-label", `${op}: ${tip}`);
     btn.setAttribute("role", "radio");
     btn.setAttribute("aria-checked", op === operator ? "true" : "false");
     if (op === operator) {

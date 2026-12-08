@@ -125,12 +125,21 @@ describe("openHintValueMenu", () => {
     ) as HTMLButtonElement;
     expect(select.multiple).toBe(true);
     expect(ok.disabled).toBe(true);
-    const titles = Array.from(
+    const ops = Array.from(
       panel!.querySelectorAll<HTMLButtonElement>(
         ".listil-criterion-hint-value-menu-op"
       )
-    ).map((b) => b.title);
-    expect(titles.every((t) => t.length > 0)).toBe(true);
+    );
+    expect(ops.map((b) => b.title)).toEqual([
+      "Match any selected value",
+      "Equals (compares numbers and dates as values)",
+      "Contains",
+      "Greater than",
+      "Less than",
+    ]);
+    expect(ops.map((b) => b.getAttribute("data-tooltip"))).toEqual(
+      ops.map((b) => b.title)
+    );
 
     select.options[0].selected = true;
     select.options[2].selected = true;
