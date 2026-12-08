@@ -65,6 +65,30 @@ export function startSelectionPickMode(options: {
   const enableClickWord = options.enableClickWord === true;
   let armed = false;
   let finished = false;
+  let releaseClickBlock: number | null = null;
+
+  // リンクの URL ドラッグを止め、文字列選択できるようにする
+  const onDragStart = (e: DragEvent) => {
+    if (!armed && !finished) {
+      return;
+    }
+    if (eventTouchesListilChrome(e.target)) {
+      return;
+    }
+    e.preventDefault();
+  };
+
+  // mouseup のあとに来る click（選択した <a> の遷移）を抑止する
+  const onClick = (e: MouseEvent) => {
+    if (!armed && !finished) {
+      return;
+    }
+    if (eventTouchesListilChrome(e.target)) {
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+  };
 
   const cleanup = () => {
     if (finished) {
@@ -73,7 +97,15 @@ export function startSelectionPickMode(options: {
     finished = true;
     document.documentElement.classList.remove(PICK_ACTIVE_CLASS);
     document.removeEventListener("mouseup", onMouseUp, true);
+    document.removeEventListener("dragstart", onDragStart, true);
     document.removeEventListener("keydown", onKeyDown, true);
+    if (releaseClickBlock != null) {
+      window.clearTimeout(releaseClickBlock);
+    }
+    releaseClickBlock = window.setTimeout(() => {
+      document.removeEventListener("click", onClick, true);
+      releaseClickBlock = null;
+    }, 0);
     if (active?.cancel === cancel) {
       active = null;
     }
@@ -129,6 +161,8 @@ export function startSelectionPickMode(options: {
 
   document.documentElement.classList.add(PICK_ACTIVE_CLASS);
   document.addEventListener("mouseup", onMouseUp, true);
+  document.addEventListener("dragstart", onDragStart, true);
+  document.addEventListener("click", onClick, true);
   document.addEventListener("keydown", onKeyDown, true);
   // 起動クリックの mouseup では拾わない
   window.setTimeout(() => {

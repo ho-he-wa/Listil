@@ -259,6 +259,14 @@ html.listil-selection-pick-active {
   cursor: text;
 }
 
+/* リンク上でも範囲選択できるよう URL ドラッグを無効化し、I ビームにする */
+html.listil-selection-pick-active a,
+html.listil-selection-pick-active a * {
+  -webkit-user-drag: none;
+  user-select: text;
+  cursor: text !important;
+}
+
 /* *~ / *@ ピックのスプリット（主=*~、▾=*@） */
 .listil-root .listil-criterion-pick-split,
 [data-name="listil-modal"] .listil-criterion-pick-split {

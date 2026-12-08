@@ -139,4 +139,45 @@ describe("startSelectionPickMode", () => {
     expect(onCancel).toHaveBeenCalled();
     expect(isSelectionPickModeActive()).toBe(false);
   });
+
+  it("ピック中はリンクの dragstart を抑止する", () => {
+    vi.useFakeTimers();
+    const link = document.createElement("a");
+    link.href = "https://example.com/";
+    link.textContent = "hello";
+    document.body.appendChild(link);
+    startSelectionPickMode({
+      onPicked: vi.fn(),
+      getSelection: () => null,
+    });
+    vi.advanceTimersByTime(0);
+    const drag = new Event("dragstart", { bubbles: true, cancelable: true });
+    link.dispatchEvent(drag);
+    expect(drag.defaultPrevented).toBe(true);
+    link.remove();
+  });
+
+  it("選択取り込み後の click を抑止してリンク遷移を防ぐ", () => {
+    vi.useFakeTimers();
+    const link = document.createElement("a");
+    link.href = "https://example.com/";
+    link.textContent = "hello";
+    document.body.appendChild(link);
+    const onPicked = vi.fn();
+    const getSelection = vi.fn(() => ({
+      rangeCount: 1,
+      anchorNode: link,
+      toString: () => "hello",
+    })) as unknown as () => Selection | null;
+    startSelectionPickMode({ onPicked, getSelection });
+    vi.advanceTimersByTime(0);
+    link.dispatchEvent(
+      new MouseEvent("mouseup", { bubbles: true, cancelable: true })
+    );
+    expect(onPicked).toHaveBeenCalledWith("hello");
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    link.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
+    link.remove();
+  });
 });
