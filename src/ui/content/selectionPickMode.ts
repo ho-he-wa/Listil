@@ -145,16 +145,23 @@ export function startSelectionPickMode(options: {
       return;
     }
 
-    if (!enableClickWord) {
-      return;
+    if (enableClickWord) {
+      const word = expandWord(e.clientX, e.clientY);
+      if (word != null && word.trim() !== "") {
+        cleanup();
+        options.onPicked(word.trim());
+        return;
+      }
     }
 
-    const word = expandWord(e.clientX, e.clientY);
-    if (word == null || word.trim() === "") {
-      return;
+    // 範囲も語も無いリスト外クリックは解除（リスト内の空クリックは継続）
+    if (
+      targetList &&
+      e.target instanceof Node &&
+      !targetList.contains(e.target)
+    ) {
+      cancel();
     }
-    cleanup();
-    options.onPicked(word.trim());
   };
 
   const onKeyDown = (e: KeyboardEvent) => {

@@ -254,6 +254,30 @@ describe("startCriterionHintPick", () => {
     table.remove();
   });
 
+  it("リスト外クリックはピックを解除する", () => {
+    vi.useFakeTimers();
+    const list = document.createElement("ul");
+    const outside = document.createElement("p");
+    outside.textContent = "other";
+    document.body.append(list, outside);
+    const onPicked = vi.fn();
+    const onCancel = vi.fn();
+    startCriterionHintPick({
+      onPicked,
+      onCancel,
+      targetList: list,
+      resolveHint: () => "other",
+    });
+    vi.advanceTimersByTime(0);
+    outside.dispatchEvent(
+      new MouseEvent("mouseup", { bubbles: true, clientX: 1, clientY: 1 })
+    );
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onPicked).not.toHaveBeenCalled();
+    list.remove();
+    outside.remove();
+  });
+
   it("ピック後の click を抑止してリンク遷移を防ぐ", () => {
     vi.useFakeTimers();
     const table = document.createElement("table");

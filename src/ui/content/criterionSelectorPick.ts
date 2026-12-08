@@ -522,10 +522,12 @@ export function startCriterionSelectorPick(options: {
       return;
     }
     if (!(e.target instanceof Element) || !targetList.contains(e.target)) {
+      cancel();
       return;
     }
     const item = findContainingItem(e.target, targetList);
     if (!item) {
+      cancel();
       return;
     }
     const resolved = resolveSelectorPickFromTarget(e.target, item);

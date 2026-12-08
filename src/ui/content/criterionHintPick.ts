@@ -327,6 +327,14 @@ export function startCriterionHintPick(options: {
     if (eventTouchesListilChrome(e.target)) {
       return;
     }
+    if (
+      targetList &&
+      e.target instanceof Node &&
+      !targetList.contains(e.target)
+    ) {
+      cancel();
+      return;
+    }
     const tableCol = resolveTableColumnFromTarget(e.target, targetList);
     if (tableCol) {
       cleanup();

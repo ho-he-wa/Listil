@@ -180,4 +180,59 @@ describe("startSelectionPickMode", () => {
     expect(click.defaultPrevented).toBe(true);
     link.remove();
   });
+
+  it("空のリスト外クリックはピックを解除する", () => {
+    vi.useFakeTimers();
+    const list = document.createElement("ul");
+    const outside = document.createElement("p");
+    document.body.append(list, outside);
+    const onPicked = vi.fn();
+    const onCancel = vi.fn();
+    startSelectionPickMode({
+      onPicked,
+      onCancel,
+      targetList: list,
+      getSelection: () =>
+        ({
+          rangeCount: 1,
+          anchorNode: document.body,
+          toString: () => "",
+        }) as unknown as Selection,
+    });
+    vi.advanceTimersByTime(0);
+    outside.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onPicked).not.toHaveBeenCalled();
+    expect(isSelectionPickModeActive()).toBe(false);
+    list.remove();
+    outside.remove();
+  });
+
+  it("リスト外でもクリック語オプションなら取り込む", () => {
+    vi.useFakeTimers();
+    const list = document.createElement("ul");
+    const outside = document.createElement("p");
+    document.body.append(list, outside);
+    const onPicked = vi.fn();
+    const onCancel = vi.fn();
+    startSelectionPickMode({
+      onPicked,
+      onCancel,
+      targetList: list,
+      enableClickWord: true,
+      expandWordAtPoint: () => "outside-word",
+      getSelection: () =>
+        ({
+          rangeCount: 1,
+          anchorNode: document.body,
+          toString: () => "",
+        }) as unknown as Selection,
+    });
+    vi.advanceTimersByTime(0);
+    outside.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+    expect(onPicked).toHaveBeenCalledWith("outside-word");
+    expect(onCancel).not.toHaveBeenCalled();
+    list.remove();
+    outside.remove();
+  });
 });

@@ -252,6 +252,29 @@ describe("startCriterionSelectorPick", () => {
     expect(result.clientY).toBe(9);
   });
 
+  it("リスト外クリックはピックを解除する", () => {
+    vi.useFakeTimers();
+    const list = document.createElement("ul");
+    list.innerHTML = `<li><span class="distance">2.0km</span></li>`;
+    const outside = document.createElement("p");
+    document.body.append(list, outside);
+    const onPicked = vi.fn();
+    const onCancel = vi.fn();
+    startCriterionSelectorPick({
+      targetList: list,
+      onPicked,
+      onCancel,
+    });
+    vi.advanceTimersByTime(0);
+    outside.dispatchEvent(
+      new MouseEvent("mouseup", { bubbles: true, clientX: 1, clientY: 1 })
+    );
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onPicked).not.toHaveBeenCalled();
+    list.remove();
+    outside.remove();
+  });
+
   it("ピック後の click を抑止してリンク遷移を防ぐ", () => {
     vi.useFakeTimers();
     const list = document.createElement("ul");
