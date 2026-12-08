@@ -253,6 +253,44 @@ describe("startCriterionHintPick", () => {
     expect(result.clientY).toBe(10);
     table.remove();
   });
+
+  it("ピック後の click を抑止してリンク遷移を防ぐ", () => {
+    vi.useFakeTimers();
+    const table = document.createElement("table");
+    table.innerHTML = `
+      <thead><tr><th>Name</th><th><a href="https://example.com/col">Distance</a></th></tr></thead>
+      <tbody>
+        <tr><td>Shop A</td><td><a href="https://example.com/a">2.0km</a></td></tr>
+        <tr><td>Shop B</td><td><a href="https://example.com/b">1.5km</a></td></tr>
+      </tbody>
+    `;
+    document.body.appendChild(table);
+
+    const onPicked = vi.fn();
+    startCriterionHintPick({
+      onPicked,
+      targetList: table,
+      resolveHint: () => "2.0km",
+    });
+    vi.advanceTimersByTime(0);
+
+    const targetTd = table.querySelectorAll("tbody tr")[0].querySelectorAll("td")[1];
+    const link = targetTd.querySelector("a")!;
+    link.dispatchEvent(
+      new MouseEvent("mouseup", { bubbles: true, cancelable: true, clientX: 10, clientY: 10 })
+    );
+    expect(onPicked).toHaveBeenCalledTimes(1);
+
+    const click = new MouseEvent("click", {
+      bubbles: true,
+      cancelable: true,
+      clientX: 10,
+      clientY: 10,
+    });
+    link.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
+    table.remove();
+  });
 });
 
 describe("collectHintFieldValues", () => {

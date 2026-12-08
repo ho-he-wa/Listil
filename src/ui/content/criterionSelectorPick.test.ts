@@ -251,4 +251,38 @@ describe("startCriterionSelectorPick", () => {
     expect(result.clientX).toBe(8);
     expect(result.clientY).toBe(9);
   });
+
+  it("ピック後の click を抑止してリンク遷移を防ぐ", () => {
+    vi.useFakeTimers();
+    const list = document.createElement("ul");
+    list.innerHTML = `
+      <li><a class="distance" href="https://example.com/a">2.0km</a></li>
+      <li><a class="distance" href="https://example.com/b">1.5km</a></li>
+    `;
+    document.body.appendChild(list);
+    const onPicked = vi.fn();
+    startCriterionSelectorPick({
+      targetList: list,
+      onPicked,
+    });
+    vi.advanceTimersByTime(0);
+    const link = list.querySelector("a")!;
+    link.dispatchEvent(
+      new MouseEvent("mouseup", {
+        bubbles: true,
+        cancelable: true,
+        clientX: 8,
+        clientY: 9,
+      })
+    );
+    expect(onPicked).toHaveBeenCalledTimes(1);
+    const click = new MouseEvent("click", {
+      bubbles: true,
+      cancelable: true,
+      clientX: 8,
+      clientY: 9,
+    });
+    link.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
+  });
 });

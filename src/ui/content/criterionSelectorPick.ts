@@ -439,6 +439,19 @@ export function startCriterionSelectorPick(options: {
   const targetList = options.targetList;
   let armed = false;
   let finished = false;
+  let releaseClickBlock: number | null = null;
+
+  // mouseup のあとに来る click（<a> 遷移や onclick）を抑止する
+  const onClick = (e: MouseEvent) => {
+    if (!armed && !finished) {
+      return;
+    }
+    if (eventTouchesListilChrome(e.target)) {
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+  };
 
   const cleanup = () => {
     if (finished) {
@@ -450,6 +463,14 @@ export function startCriterionSelectorPick(options: {
     document.removeEventListener("mousemove", onMouseMove, true);
     document.removeEventListener("mouseup", onMouseUp, true);
     document.removeEventListener("keydown", onKeyDown, true);
+    if (releaseClickBlock != null) {
+      window.clearTimeout(releaseClickBlock);
+    }
+    // mouseup と同ジェスチャの click を食ってから外す（setTimeout(0) は click の後）
+    releaseClickBlock = window.setTimeout(() => {
+      document.removeEventListener("click", onClick, true);
+      releaseClickBlock = null;
+    }, 0);
     if (active?.cancel === cancel) {
       active = null;
     }
@@ -529,6 +550,7 @@ export function startCriterionSelectorPick(options: {
   document.documentElement.classList.add(PICK_ACTIVE_CLASS);
   document.addEventListener("mousemove", onMouseMove, true);
   document.addEventListener("mouseup", onMouseUp, true);
+  document.addEventListener("click", onClick, true);
   document.addEventListener("keydown", onKeyDown, true);
   window.setTimeout(() => {
     armed = true;
